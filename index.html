@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>יומן עבודה – C.T Projects</title>
+  <meta name="description" content="יומן עבודה – C.T Projects">
+  <meta name="theme-color" content="#f5c400">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="יומן עבודה">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    :root {
+      --gold: #f5c400;
+      --dark: #1a1a18;
+      --cream: #fff8e1;
+      --text: #f4f1e8;
+      --muted: #c8c2b0;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--dark);
+      color: var(--text);
+      font-family: "Segoe UI", "Assistant", "Heebo", "Arial Hebrew", Arial, sans-serif;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      min-height: 100dvh;
+    }
+    main {
+      width: min(420px, 100%);
+      text-align: center;
+    }
+    .icon {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 20px 0 6px;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .sub { margin: 0 0 28px; color: var(--muted); font-size: 0.95rem; }
+    .actions { display: flex; flex-direction: column; gap: 12px; }
+    button, .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+      width: 100%;
+    }
+    #installBtn {
+      background: var(--gold);
+      color: var(--dark);
+    }
+    #openBtn {
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+    }
+    #installBtn[hidden] { display: none; }
+    .hint {
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.55;
+      text-align: right;
+    }
+    .hint ol { margin: 8px 0 0; padding-inline-start: 1.2rem; }
+    .status {
+      margin-top: 16px;
+      min-height: 1.4em;
+      color: var(--cream);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="icon" src="icon-192.png" width="96" height="96" alt="יומן עבודה">
+    <h1>יומן עבודה</h1>
+    <p class="sub">C.T Projects</p>
+    <div class="actions">
+      <button type="button" id="installBtn" hidden>התקן כאפליקציה</button>
+      <button type="button" id="openBtn">פתח את היומן</button>
+    </div>
+    <p class="status" id="status"></p>
+    <div class="hint" id="hint">
+      כדי להתקין כמו תוכנה, פתחו את העמוד הזה ב-Chrome:
+      <ol>
+        <li>בטלפון: תפריט (⋮) ← התקנת אפליקציה / הוספה למסך הבית.</li>
+        <li>במחשב: סמל ההתקנה בשורת הכתובת, או תפריט ← התקנת יומן עבודה.</li>
+      </ol>
+      אחרי ההתקנה האפליקציה נפתחת בחלון משלה. הכניסה היא עם חשבון גוגל שלכם.
+    </div>
+  </main>
+  <script>
+    const EXEC_URL = "https://script.google.com/macros/s/AKfycbxYOkVbmODclf1UaRIiya5cUtwSTvUHMqfYNwZ7-0i_RcC81uShOIbGtuVUR6V2JY8X/exec";
+
+    function isStandalone() {
+      return window.matchMedia("(display-mode: standalone)").matches
+        || window.matchMedia("(display-mode: fullscreen)").matches
+        || window.matchMedia("(display-mode: minimal-ui)").matches
+        || window.navigator.standalone === true;
+    }
+
+    function openLog() {
+      location.replace(EXEC_URL);
+    }
+
+    /* Already-installed launches go straight to the live app.
+       First visits stay on this page so Chrome can offer "Install app". */
+    if (isStandalone()) {
+      openLog();
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(function () {});
+    }
+
+    var deferredPrompt = null;
+    var installBtn = document.getElementById("installBtn");
+    var openBtn = document.getElementById("openBtn");
+    var statusEl = document.getElementById("status");
+
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      deferredPrompt = event;
+      installBtn.hidden = false;
+    });
+
+    installBtn.addEventListener("click", function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(function () {
+        deferredPrompt = null;
+        installBtn.hidden = true;
+      });
+    });
+
+    window.addEventListener("appinstalled", function () {
+      statusEl.textContent = "האפליקציה הותקנה. אפשר לפתוח אותה מהסמל במסך הבית.";
+      installBtn.hidden = true;
+      deferredPrompt = null;
+    });
+
+    openBtn.addEventListener("click", openLog);
+  </script>
+</body>
+</html>

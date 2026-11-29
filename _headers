@@ -1,0 +1,10 @@
+# Netlify / Cloudflare Pages style headers
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+
+/manifest.json
+  Content-Type: application/manifest+json; charset=utf-8
+
+/sw.js
+  Content-Type: application/javascript; charset=utf-8
+  Cache-Control: no-cache
