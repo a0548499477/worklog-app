@@ -9,8 +9,8 @@
   "orientation": "portrait-primary",
   "dir": "rtl",
   "lang": "he",
-  "theme_color": "#f5c400",
-  "background_color": "#1a1a18",
+  "theme_color": "#0B2137",
+  "background_color": "#EEF0F3",
   "icons": [
     {
       "src": "icon-192.png",
