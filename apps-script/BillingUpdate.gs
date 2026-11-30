@@ -386,13 +386,13 @@ function billingLog_(ss, updates, actionLabel, id, rowNumber) {
 function billingHtmlPage_() {
   billingAssertOwner_();
   try {
-    return HtmlService.createHtmlOutputFromFile('BillingUpdate')
+    return HtmlService.createHtmlOutputFromFile('BillingUpdatePage')
       .setTitle('עדכון סעיפים')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
   } catch (err) {
     return HtmlService.createHtmlOutput(
       '<!DOCTYPE html><html lang="he" dir="rtl"><meta charset="utf-8"><body style="font-family:Arial,sans-serif;padding:24px">' +
-      '<p>חסר קובץ HTML בשם BillingUpdate. מעתיקים אליו את billing.html מהריפו, בלי לשנות את השם.</p></body></html>'
+      '<p>חסר קובץ HTML בשם BillingUpdatePage. מעתיקים אליו את billing.html מהריפו, בלי לשנות את השם.</p></body></html>'
     );
   }
 }
