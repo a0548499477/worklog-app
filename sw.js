@@ -1,8 +1,9 @@
 /* Work-log PWA wrapper: cache the shell only, never the Google Apps Script app. */
-const CACHE = "worklog-shell-v3";
+const CACHE = "worklog-shell-v4";
 const SHELL = [
   "./",
   "./index.html",
+  "./billing.html",
   "./manifest.webmanifest",
   "./manifest.json",
   "./icon-192.png",
