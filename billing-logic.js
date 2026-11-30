@@ -137,10 +137,14 @@
   function explicitStatus(item) {
     var raw = keepLines(item && item.status);
     if (!raw) return '';
-    var parts = raw.split(/\s+/);
+    var lines = raw.split('\n');
     var i;
-    for (i = parts.length - 1; i >= 0; i--) {
-      if (parts[i] === 'מאושר' || parts[i] === 'לבדיקה') return parts[i];
+    for (i = lines.length - 1; i >= 0; i--) {
+      var line = lines[i].replace(/^\s+|\s+$/g, '');
+      if (!line) continue;
+      if (line === 'מאושר') return 'מאושר';
+      if (line === 'לבדיקה') return 'לבדיקה';
+      return '';
     }
     return '';
   }

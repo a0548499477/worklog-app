@@ -44,9 +44,18 @@ assert.strictEqual(Logic.inferStatus({ notes: 'לבדיקה — חסר מחיר'
 assert.strictEqual(Logic.inferStatus({ notes: '✓ הושלם | תוספת דלת ב-N39, לבדיקה', status: '' }), '');
 assert.strictEqual(Logic.inferStatus({ notes: 'לבדיקה — חסר מחיר', status: 'מאושר' }), 'מאושר');
 assert.strictEqual(Logic.inferStatus({ notes: 'הושלם', agreement: 'לבדיקה', status: '' }), 'לבדיקה');
+assert.strictEqual(Logic.explicitStatus({ status: 'מאושר' }), 'מאושר');
+assert.strictEqual(Logic.explicitStatus({ status: 'לבדיקה' }), 'לבדיקה');
 assert.strictEqual(Logic.explicitStatus({ status: 'לבדיקה\nמאושר' }), 'מאושר');
 assert.strictEqual(Logic.inferStatus({ status: 'לבדיקה\nמאושר', notes: 'לבדיקה — חסר מחיר' }), 'מאושר');
-assert.strictEqual(Logic.explicitStatus({ status: 'לבדיקה מאושר' }), 'מאושר');
+assert.strictEqual(Logic.explicitStatus({ status: 'לא מאושר' }), '');
+assert.strictEqual(Logic.explicitStatus({ status: 'מחיר לא מאושר' }), '');
+assert.strictEqual(Logic.explicitStatus({ status: 'מאושר חלקית' }), '');
+assert.strictEqual(Logic.explicitStatus({ status: 'לבדיקה — לא מאושר עדיין' }), '');
+assert.strictEqual(Logic.inferStatus({ status: 'לא מאושר', notes: '' }), '');
+assert.strictEqual(Logic.inferStatus({ status: 'מחיר לא מאושר', notes: '' }), '');
+assert.strictEqual(Logic.inferStatus({ status: 'מאושר חלקית', notes: '' }), '');
+assert.strictEqual(Logic.inferStatus({ status: 'לבדיקה — לא מאושר עדיין', notes: '' }), '');
 
 var pendingGaps = Logic.missingFlags({ price: null, qty: null, notes: 'לבדיקה — חסרה כמות', manual: null, status: '' });
 assert.deepStrictEqual(pendingGaps, { price: true, qty: true });
