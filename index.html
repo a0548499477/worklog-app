@@ -84,6 +84,10 @@
       color: var(--navy);
       border: 1px solid #D5DBE3;
     }
+    #billingBtn {
+      background: #4C2A6E;
+      color: #fff;
+    }
     #installBtn[hidden] { display: none; }
     .hint {
       margin-top: 22px;
@@ -109,6 +113,7 @@
     <div class="actions">
       <button type="button" id="installBtn" hidden>התקן כאפליקציה</button>
       <button type="button" id="openBtn">פתח את היומן</button>
+      <a class="btn" id="billingBtn" href="billing.html">עדכון סעיפים</a>
     </div>
     <p class="status" id="status"></p>
     <div class="hint" id="hint">
@@ -117,25 +122,14 @@
         <li>בטלפון: תפריט (⋮) ← התקנת אפליקציה / הוספה למסך הבית.</li>
         <li>במחשב: סמל ההתקנה בשורת הכתובת, או תפריט ← התקנת יומן עבודה.</li>
       </ol>
-      אחרי ההתקנה האפליקציה נפתחת בחלון משלה. הכניסה היא עם חשבון גוגל שלכם.
+      אחרי ההתקנה נשארים במסך הזה ובוחרים יומן או עדכון סעיפים. הכניסה ליומן היא עם חשבון גוגל שלכם.
     </div>
   </main>
   <script>
     const EXEC_URL = "https://script.google.com/macros/s/AKfycbxYOkVbmODclf1UaRIiya5cUtwSTvUHMqfYNwZ7-0i_RcC81uShOIbGtuVUR6V2JY8X/exec";
 
-    function isStandalone() {
-      return window.matchMedia("(display-mode: standalone)").matches
-        || window.matchMedia("(display-mode: fullscreen)").matches
-        || window.matchMedia("(display-mode: minimal-ui)").matches
-        || window.navigator.standalone === true;
-    }
-
     function openLog() {
       location.replace(EXEC_URL);
-    }
-
-    if (isStandalone()) {
-      openLog();
     }
 
     if ("serviceWorker" in navigator) {
