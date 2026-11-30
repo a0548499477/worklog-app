@@ -280,7 +280,11 @@
     var raw = value.replace(/%/g, '').replace(/\s/g, '');
     if (!raw || raw === '-' || raw === '+' || raw === '.') return null;
     // Israel: '.' is the decimal point, ',' is only a thousands separator.
-    if (raw.indexOf(',') !== -1) {
+    // A leading 0 before a comma cannot be thousands (0,750 is 0.75).
+    if (/^[-+]?0,/.test(raw)) {
+      raw = raw.replace(',', '.');
+      if (raw.indexOf(',') !== -1) return null;
+    } else if (raw.indexOf(',') !== -1) {
       if (!/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) return null;
       raw = raw.replace(/,/g, '');
     }
@@ -350,10 +354,13 @@
   }
 
   function explicitStatus(item) {
-    var raw = keepLines(item && item.status).replace(/\s+$/g, '');
+    var raw = keepLines(item && item.status);
     if (!raw) return '';
-    if (raw === 'מאושר' || /(^|\n)מאושר$/.test(raw)) return 'מאושר';
-    if (raw === 'לבדיקה' || /^לבדיקה(\b|[\s—\-–:,.]|$)/.test(raw)) return 'לבדיקה';
+    var parts = raw.split(/\s+/);
+    var i;
+    for (i = parts.length - 1; i >= 0; i--) {
+      if (parts[i] === 'מאושר' || parts[i] === 'לבדיקה') return parts[i];
+    }
     return '';
   }
 
@@ -593,17 +600,37 @@
     return cols;
   }
 
-  function assertFreeRow(block, target) {
+  function standardFormulaColumns(block) {
+    var cols = [COL.QTY_TOTAL];
+    var c;
+    for (c = COL.TOTAL; c <= COL.BALANCE; c++) cols.push(c);
+    if (block && block.amountCol) cols.push(block.amountCol);
+    return cols;
+  }
+
+  function isStandardRowFormula(formula, template, targetRow, col) {
+    if (!isFormula(formula) || !template || !template.formulas || !targetRow || !template.row) return false;
+    var source = template.formulas[col];
+    if (source === undefined) source = template.formulas[String(col)];
+    if (!isFormula(source)) return false;
+    return formula === shiftFormulaRow(source, template.row, targetRow);
+  }
+
+  function assertFreeRow(block, target, template) {
+    var standard = {};
+    standardFormulaColumns(block).forEach(function (col) { standard[col] = true; });
     freeColumns(block).forEach(function (col) {
-      if (!isBlank(cell(target, col)) || isFormula(formulaAt(target, col))) {
+      var formula = formulaAt(target, col);
+      if (standard[col] && isStandardRowFormula(formula, template, target.row, col)) return;
+      if (!isBlank(cell(target, col)) || formula) {
         throw new Error('השורה הפנויה לא ריקה. לא נדרס תוכן קיים');
       }
     });
   }
 
-  function rowIsFree(block, target) {
+  function rowIsFree(block, target, template) {
     try {
-      assertFreeRow(block, target);
+      assertFreeRow(block, target, template);
       return true;
     } catch (err) {
       return false;
@@ -736,7 +763,7 @@
       }
       var target = model.nextRow;
       if (!target || target.row < FIRST_ROW || target.row > LAST_ROW) throw new Error('אין שורה פנויה לסעיף חדש');
-      assertFreeRow(block, target);
+      assertFreeRow(block, target, model.template);
       if (!description) throw new Error('חסר תיאור לסעיף');
       var id = model.nextId || nextItemId(model.ids || []);
       if (!/^N\d+$/.test(id)) throw new Error('מזהה סעיף לא תקין');

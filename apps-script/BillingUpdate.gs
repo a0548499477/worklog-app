@@ -203,7 +203,7 @@ function billingGrid_(sheet) {
     var sheetRow = logic.FIRST_ROW + i;
     var id = logic.text(values[i][0]);
     if (!id) {
-      if (!nextRow && billingRowAvailable_(values[i], formulas[i], block)) {
+      if (!nextRow && billingRowAvailable_(values[i], formulas[i], block, template, sheetRow)) {
         nextRow = billingRowModel_(sheetRow, '', values[i], formulas[i], block);
       }
       continue;
@@ -234,8 +234,8 @@ function billingGrid_(sheet) {
   };
 }
 
-function billingRowAvailable_(values, formulas, block) {
-  return billingLogic_().rowIsFree(block, billingRowModel_(0, '', values, formulas, block));
+function billingRowAvailable_(values, formulas, block, template, sheetRow) {
+  return billingLogic_().rowIsFree(block, billingRowModel_(sheetRow, '', values, formulas, block), template);
 }
 
 function billingRowModel_(sheetRow, id, values, formulas, block) {
@@ -250,8 +250,8 @@ function billingRowModel_(sheetRow, id, values, formulas, block) {
   return {
     row: sheetRow,
     id: id,
-    status: block.statusCol && block.statusCol - 1 < values.length ? logic.text(values[block.statusCol - 1]) : '',
-    notes: block.notesCol ? logic.text(values[block.notesCol - 1]) : '',
+    status: block.statusCol && block.statusCol - 1 < values.length ? logic.keepLines(values[block.statusCol - 1]) : '',
+    notes: block.notesCol ? logic.keepLines(values[block.notesCol - 1]) : '',
     agreement: logic.text(values[11]),
     values: map,
     formulas: fmap
@@ -266,8 +266,6 @@ function billingItem_(record, block) {
     if (!col || col - 1 >= values.length) return '';
     return values[col - 1];
   }
-  var explicit = block.statusCol ? logic.text(at(block.statusCol)) : '';
-  if (explicit !== 'מאושר' && explicit !== 'לבדיקה') explicit = '';
   var item = {
     row: record.sheetRow,
     id: record.id,
@@ -285,7 +283,7 @@ function billingItem_(record, block) {
     manual: billingInputNumber_(at(block.manualCol)),
     manualIsFormula: block.manualCol ? logic.isFormula(formulas[block.manualCol - 1] || '') : false,
     proposal: block.proposalCol ? logic.keepLines(at(block.proposalCol)) : '',
-    status: explicit
+    status: block.statusCol ? logic.keepLines(at(block.statusCol)) : ''
   };
   item.statusView = logic.inferStatus(item);
   item.missing = logic.missingFlags(item);

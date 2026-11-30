@@ -44,6 +44,9 @@ assert.strictEqual(Logic.inferStatus({ notes: 'לבדיקה — חסר מחיר'
 assert.strictEqual(Logic.inferStatus({ notes: '✓ הושלם | תוספת דלת ב-N39, לבדיקה', status: '' }), '');
 assert.strictEqual(Logic.inferStatus({ notes: 'לבדיקה — חסר מחיר', status: 'מאושר' }), 'מאושר');
 assert.strictEqual(Logic.inferStatus({ notes: 'הושלם', agreement: 'לבדיקה', status: '' }), 'לבדיקה');
+assert.strictEqual(Logic.explicitStatus({ status: 'לבדיקה\nמאושר' }), 'מאושר');
+assert.strictEqual(Logic.inferStatus({ status: 'לבדיקה\nמאושר', notes: 'לבדיקה — חסר מחיר' }), 'מאושר');
+assert.strictEqual(Logic.explicitStatus({ status: 'לבדיקה מאושר' }), 'מאושר');
 
 var pendingGaps = Logic.missingFlags({ price: null, qty: null, notes: 'לבדיקה — חסרה כמות', manual: null, status: '' });
 assert.deepStrictEqual(pendingGaps, { price: true, qty: true });
@@ -65,6 +68,8 @@ assert.strictEqual(Logic.toNumber('1,200'), 1200);
 assert.strictEqual(Logic.toNumber('12,000.5'), 12000.5);
 assert.strictEqual(Logic.toNumber('0.750'), 0.75);
 assert.strictEqual(Logic.toNumber('1.250'), 1.25);
+assert.strictEqual(Logic.toNumber('1.25'), 1.25);
+assert.strictEqual(Logic.toNumber('0,750'), 0.75);
 assert.strictEqual(Logic.toNumber('1.200'), 1.2);
 assert.strictEqual(Logic.toNumber('1.200.000'), null);
 assert.strictEqual(Logic.toNumber('10.50'), 10.5);
@@ -182,6 +187,14 @@ assert.strictEqual(Logic.rowIsFree(block, { values: { 14: 'הערה' }, formulas
 assert.strictEqual(Logic.rowIsFree(block, { values: { 15: 1 }, formulas: {} }), false);
 assert.strictEqual(Logic.rowIsFree(block, { values: { 26: 'ישן' }, formulas: {} }), false);
 assert.strictEqual(Logic.rowIsFree(block, { values: { 33: 'סטטוס' }, formulas: {} }), false);
+var standardTemplate = { row: 49, formulas: { 5: '=IF(A49="",E49)', 7: '=G49', 11: '=K49', 30: '=AA49*F49' } };
+assert.strictEqual(Logic.rowIsFree(block, {
+  row: 50,
+  values: { 5: 0, 7: 8, 30: 3 },
+  formulas: { 5: '=IF(A50="",E50)', 7: '=G50', 11: '=K50', 30: '=AA50*F50' }
+}, standardTemplate), true);
+assert.strictEqual(Logic.rowIsFree(block, { row: 50, values: { 5: 9 }, formulas: {} }, standardTemplate), false);
+assert.strictEqual(Logic.rowIsFree(block, { row: 50, values: {}, formulas: { 5: '=SUM(Z1)' } }, standardTemplate), false);
 
 assert.throws(function () {
   Logic.planChange('add', {
@@ -217,6 +230,11 @@ var approved = modelFor(n3);
 approved.row.status = 'מאושר';
 assert.throws(function () {
   Logic.planChange('propose', approved, { row: 7, id: 'N3', proposal: 'עוד' });
+}, /כבר מאושר/);
+var appendedRead = modelFor(n3);
+appendedRead.row.status = 'לבדיקה\nמאושר';
+assert.throws(function () {
+  Logic.planChange('propose', appendedRead, { row: 7, id: 'N3', proposal: 'אחרי אישור' });
 }, /כבר מאושר/);
 
 var noted = modelFor(n3);
