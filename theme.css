@@ -1,0 +1,68 @@
+/* יומן עבודה – C.T Projects · עיצוב חם בצבעי הלוגו (כחול-אינדיגו וזהב), מעל העיצוב של האפליקציה החיה */
+:root{
+  --navy:#28296C;--navy-2:#2D2E76;--navy-deep:#1D1E52;--navy-hover:#3B3D8C;
+  --ink:#1E1F3D;--mut:#6E6858;--bg:#F7F3EA;--card:#FFFDF8;--line:#E9E1D0;
+  --orange:#8C7A26;--orange-2:#A8933A;--on-orange:#FFFFFF;
+  --gold-soft:#F3ECD6;
+  --ok:#2E9E5B;--ok-bg:#E8F5EC;--warn:#B7791F;--warn-bg:#FCF1DA;--bad:#C8463B;--bad-bg:#FBEAE7;
+  --shadow:0 10px 28px rgba(60,48,20,.07),0 1px 2px rgba(60,48,20,.06);
+  --radius:18px;--radius-sm:12px;
+}
+html,body{background:var(--bg)}
+body{-webkit-tap-highlight-color:transparent}
+header{background:rgba(255,253,248,.92);backdrop-filter:saturate(1.2) blur(8px);-webkit-backdrop-filter:saturate(1.2) blur(8px)}
+header .logo{font-size:0;gap:0}
+header .logo::before{content:"";display:block;width:120px;height:44px;background:url(logo.png) right center/contain no-repeat}
+.sitechip{background:var(--gold-soft);border-color:#E2D6B4;color:var(--navy)}
+.btn{border-radius:12px}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri:hover{background:var(--navy-hover)}
+.doc,.card,.kpi,.w{border-color:var(--line)}
+nav{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-deep) 100%)}
+nav a[aria-current]::after{background:var(--orange-2)}
+.badge{background:#C0392B}
+.spin{border-top-color:var(--orange-2)}
+@media(min-width:900px){
+  .brand{display:block;margin:16px 14px 10px;padding:14px 12px;background:var(--card);border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .brand-mark,.brand-text{display:none}
+  .brand::before{content:"";display:block;height:62px;background:url(logo.png) center/contain no-repeat}
+  .brand::after{content:"יומן עבודה";display:block;text-align:center;font-weight:800;color:var(--navy);font-size:14px;margin-top:6px}
+  header{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+/* ===== מסך כניסה ===== */
+body.wl-locked .app,body.wl-locked nav{display:none}
+#wl-login{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(1200px 600px at 50% -10%,#FFF8E6 0%,var(--bg) 60%)}
+.wl-card{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 24px 22px;box-shadow:var(--shadow);text-align:center}
+.wl-logo{width:min(260px,80%);height:auto;display:block;margin:0 auto 6px}
+.wl-card h1{margin:8px 0 8px;font-size:28px;color:var(--navy)}
+.wl-sub{color:var(--mut);margin:0 0 18px;line-height:1.6}
+.wl-err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 14px}
+#wl-paste{display:grid;gap:8px;text-align:right;margin-bottom:12px}
+#wl-paste label{font-weight:700;color:var(--ink)}
+#wl-paste input{font:inherit;font-size:15px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:48px}
+.wl-btn{font:inherit;font-weight:700;font-size:16px;border-radius:12px;padding:12px 16px;min-height:48px;border:1px solid var(--line);background:#fff;color:var(--navy);cursor:pointer;width:100%}
+.wl-btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.wl-btn.sm{width:auto;min-height:38px;padding:6px 12px;font-size:14px}
+.wl-btn[hidden]{display:none}
+.wl-help{text-align:right;color:var(--mut);font-size:14px;line-height:1.6;margin-top:14px;background:var(--gold-soft);border-radius:14px;padding:12px 14px}
+.wl-help ol{margin:6px 0 0;padding-inline-start:1.2rem}
+.wl-foot{color:var(--mut);font-size:12px;margin:18px 0 0}
+.wl-banner{position:fixed;inset:auto 10px calc(84px + env(safe-area-inset-bottom)) 10px;z-index:30;background:var(--card);border:1px solid #E2D6B4;border-radius:16px;padding:12px;box-shadow:var(--shadow);font-size:14px;line-height:1.5;display:grid;gap:10px}
+.wl-row{display:flex;gap:8px;flex-wrap:wrap}
+.wl-row .wl-btn{width:auto;flex:1}
+/* ===== לוח קישורים ===== */
+#wl-panel{position:fixed;inset:0;z-index:40;background:rgba(20,20,40,.45);display:grid;place-items:end center}
+#wl-panel[hidden]{display:none}
+.wl-sheet{background:var(--card);width:min(720px,100%);max-height:88dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:760px){#wl-panel{place-items:center}.wl-sheet{border-radius:22px}}
+.wl-head{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-16px;background:var(--card);padding:6px 0;z-index:1}
+.wl-head h2{margin:0;color:var(--navy)}
+.wl-x{border:0;background:var(--gold-soft);border-radius:999px;width:38px;height:38px;font-size:16px;cursor:pointer}
+.wl-u{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.wl-u-main{min-width:0}
+.wl-tag{display:inline-block;font-size:12px;background:var(--gold-soft);color:var(--navy);border-radius:999px;padding:1px 8px;margin-inline-start:4px}
+.wl-mut{color:var(--mut);font-size:13px}
+.wl-link{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:12px;margin:6px 0 10px;background:#fff}
+header .logo span,header .logo b{display:none}
+.meta .btn{white-space:nowrap}
+.side-foot svg g{stroke:#B9A55A}.side-foot svg circle{fill:#B9A55A}
