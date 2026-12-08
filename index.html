@@ -1700,7 +1700,7 @@ function lgCostPlus(T){
   const pctLine=cp.pct==null?"אחוז קבלן: לא נקבע":"אחוז קבלן "+lgPct(cp.pct)+(pctAmt!=null?" = "+ils(pctAmt):"");
   return `<div class="note" id="lg-cp" style="margin:10px 0"><b>לחיוב הלקוח: ${bill==null?"–":ils(bill)}</b>
     <div class="sub" style="margin:4px 0 0">${cp.method?"שיטת חיוב: "+esc(cp.method)+" · ":""}${cp.costs!=null?"סה״כ עלויות "+ils(cp.costs)+" · ":""}${esc(pctLine)}</div>
-    ${cp.folderUrl?`<div class="links"><a href="${esc(cp.folderUrl)}" target="_blank" rel="noopener">📁 תיקיית הפרויקט</a></div>`:""}</div>`;
+    ${(()=>{const pr=(LG.a02||{}).pricing;return pr&&pr.count?`<div class="sub" style="margin:4px 0 0"><span class="tag warn">ממתין למחיר: ${pr.count} פריטים</span> לא נכללו בחיוב: ${ils(pr.amount)} · בחיוב: ${ils(pr.base)} לפני אחוז קבלן</div>`:""})()}${cp.folderUrl?`<div class="links"><a href="${esc(cp.folderUrl)}" target="_blank" rel="noopener">📁 תיקיית הפרויקט</a></div>`:""}</div>`;
 }
 function vLedgerDash(){
   const T=LG.totals||{},st=LG.sheetTotals||null,s=lgSite();
@@ -1730,7 +1730,7 @@ function lgStBtns(e){
   return `<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px">${e.status!=="מאושר"&&!e.cancelled?`<button class="btn sm pri" type="button" data-lgd3="ok" data-k="ex" data-id="${esc(e.id)}">מאושר</button>`:""}${!e.cancelled?`<button class="btn sm" type="button" data-lgd3="no" data-k="ex" data-id="${esc(e.id)}">לא מאושר</button>`:""}<button class="btn sm" type="button" data-lgd3="edit" data-k="ex" data-id="${esc(e.id)}">שינוי</button></div><div class="row" style="margin-top:6px;flex-wrap:wrap">${lgPayChips(e)}</div>`;
 }
 function vLedgerInbox(){
-  const open=(LG.checks||[]).filter(c=>c.open),pend=lgPending(),pb=lgPendingBill(),pp=lgPendingPresence(),allN=pend.length+pb.length+pp.length,w=canLgWrite()&&LG.checksWritable;
+  const open=(LG.checks||[]).filter(c=>c.open),pend=lgPending(),pb=lgPendingBill(),px=lgPendingExpPrice(),pp=lgPendingPresence(),allN=pend.length+pb.length+px.length+pp.length,w=canLgWrite()&&LG.checksWritable;
   const banner=!LG.checksWritable?`<div class="note" style="margin:10px 0">צפייה בלבד — כדי לענות צריך להתאים את הגיליון (ראו רשימה)</div>`:!canLgWrite()?`<div class="note" style="margin:10px 0">צפייה בלבד — רק חנוך מאשר</div>`:"";
   const card=c=>{const key="lgc:"+c.row,can=w&&!!c.id;
     const who=lgCheckWho(c),supTxt=who.rep?"":String(c.supplier||"");
@@ -1740,8 +1740,8 @@ function vLedgerInbox(){
     return `<div class="item"><div class="qline"><h3>${q}</h3></div>${repLine}${can?`<div class="row lg-dec" style="margin:6px 0;flex-wrap:wrap;gap:6px">${lgDecBtns("ck",c.id)}</div>`:""}<details class="more" data-more="${esc(key)}"${MORE[key]?" open":""}><summary>פרטים</summary>${body}</details></div>`};
   const pcard=e=>`<div class="item"><div class="qline"><h3>${esc(e.id)} · ${short(e.date)} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · ${ils(e.gross)}</h3><div class="qbtns">${lgStTag(e)}</div></div><details class="more" data-more="lgp:${esc(e.id)}"${MORE["lgp:"+e.id]?" open":""}><summary>פרטים</summary><p>${esc(e.desc||"")}</p>${lgStBtns(e)}</details></div>`;
   const exSel=pend.length&&canLgWrite()?`<div class="row" style="margin:8px 0;gap:8px"><button class="btn sm" type="button" data-lgex-all>בחר הכל</button><button class="btn pri" type="button" data-lgex-go>מאושר – נבחרים</button></div>`:"";
-  const pcard2=e=>`<div class="item"><div class="qline">${canLgWrite()?`<input type="checkbox" data-lgex="${esc(e.id)}" ${LGEX[e.id]?"checked":""} style="margin-top:6px">`:""}<h3>${esc(e.id)} · ${short(e.date)} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · ${ils(e.gross)}</h3><div class="qbtns">${lgStTag(e)}</div></div><div class="row lg-dec" style="margin:6px 0;flex-wrap:wrap;gap:6px">${lgDecBtns("ex",e.id)}</div><div class="row" style="margin:2px 0;flex-wrap:wrap">${lgPayChips(e)}</div><details class="more" data-more="lgp:${esc(e.id)}"${MORE["lgp:"+e.id]?" open":""}><summary>פרטים</summary><p>${esc(lgT(e.desc||""))}</p></details></div>`;
-  return `<h1>אישורים</h1><p class="sub">${open.length} פתוחים בלשונית «לבדיקה»${pend.length?" · "+pend.length+" הוצאות ממתינות לאישור (רק «מאושר» נספר ללקוח)":""}${canLgWrite()&&pb.length?" · "+pb.length+" ימים בלי מחיר לגבייה":""}${canLgWrite()&&pp.length?" · "+pp.length+" נוכחות לאישור":""}</p>${banner}${open.length?open.map(card).join(""):'<p class="empty">אין פריטים פתוחים לבדיקה.</p>'}${pend.length?`<h2>הוצאות ממתינות לאישור — ${pend.length}</h2>${exSel}${pend.map(pcard2).join("")}`:""}${canLgWrite()&&pb.length?`<h2>פועלים בלי מחיר לגבייה — ${pb.length}</h2><p class="sub">אין מחיר בכרטיס הפועל לתאריך. בחר סכום לאישור.</p>${pb.map(lgPriceItem).join("")}`:""}${canLgWrite()&&pp.length?`<h2>נוכחות לאישור (בלי שעת יציאה) — ${pp.length}</h2><div class="row" style="margin:8px 0;gap:8px"><button class="btn sm" type="button" data-lgpr-all>בחר הכל</button><button class="btn pri" type="button" data-lgpr-go>מאושר – נבחרים</button></div>${pp.map(lgPresItem).join("")}`:""}${canLgWrite()?lgAlaaBlock():""}${allN===0&&!open.length?'<p class="empty">אין שום דבר שממתין לאישור.</p>':""}`;
+  const pcard2=e=>`<div class="item"><div class="qline">${canLgWrite()?`<input type="checkbox" data-lgex="${esc(e.id)}" ${LGEX[e.id]?"checked":""} style="margin-top:6px">`:""}<h3>${esc(e.id)} · ${short(e.date)} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · ${ils(e.gross)}</h3><div class="qbtns">${lgStTag(e)}${lgTwoTags(false,false)}</div></div><div class="row lg-dec" style="margin:6px 0;flex-wrap:wrap;gap:6px">${lgDecBtns("ex",e.id)}</div><div class="row" style="margin:2px 0;flex-wrap:wrap">${lgPayChips(e)}</div><details class="more" data-more="lgp:${esc(e.id)}"${MORE["lgp:"+e.id]?" open":""}><summary>פרטים</summary><p>${esc(lgT(e.desc||""))}</p></details></div>`;
+  return `<h1>אישורים</h1><p class="sub">${open.length} פתוחים בלשונית «לבדיקה»${pend.length?" · "+pend.length+" הוצאות ממתינות לאישור (רק «מאושר» נספר ללקוח)":""}${canLgWrite()&&pb.length+px.length?" · "+(pb.length+px.length)+" ממתינים למחיר":""}${canLgWrite()&&pp.length?" · "+pp.length+" נוכחות לאישור":""}</p>${banner}${open.length?open.map(card).join(""):'<p class="empty">אין פריטים פתוחים לבדיקה.</p>'}${pend.length?`<h2>הוצאות ממתינות לאישור — ${pend.length}</h2>${exSel}${pend.map(pcard2).join("")}`:""}${canLgWrite()&&pb.length+px.length?`<h2>ממתינים למחיר — ${pb.length+px.length}</h2><p class="sub">שני אישורים לכל פריט: «היה» (נספר כקיים, שכר לפועל כרגיל) ו«מחיר» (נכנס לחיוב הלקוח רק אחרי שחנוך מאשר מחיר).</p>${pb.map(lgPriceItem).join("")}${px.map(lgExpPriceItem).join("")}`:""}${canLgWrite()&&(lgApprovedExpPrice().length+lgApprovedAttPrice().length)?`<details class="more" data-more="lgpok"${MORE["lgpok"]?" open":""}><summary>מחיר מאושר — לעדכון (${lgApprovedExpPrice().length+lgApprovedAttPrice().length})</summary>${lgApprovedAttPrice().slice(0,30).map(lgPriceItem).join("")}${lgApprovedExpPrice().slice(0,30).map(lgExpPriceItem).join("")}</details>`:""}${canLgWrite()&&pp.length?`<h2>נוכחות לאישור (בלי שעת יציאה) — ${pp.length}</h2><div class="row" style="margin:8px 0;gap:8px"><button class="btn sm" type="button" data-lgpr-all>בחר הכל</button><button class="btn pri" type="button" data-lgpr-go>מאושר – נבחרים</button></div>${pp.map(lgPresItem).join("")}`:""}${canLgWrite()?lgAlaaBlock():""}${allN===0&&!open.length?'<p class="empty">אין שום דבר שממתין לאישור.</p>':""}`;
 }
 function lgSorted(){
   const q=LGq.trim();
@@ -1756,7 +1756,7 @@ function vLedgerExp(){
     <p>סכום ${ils(e.gross)} · מע״מ ${ils(e.vat)} · לפני מע״מ ${ils(e.net)}${e.vatBase?" · "+esc(e.vatBase):""}</p>
     ${canLgWrite()?`<label class="f" style="margin:6px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" data-lg-vat="${esc(e.id)}" ${e.vatIncl?"checked":""}><span>כולל מע״מ</span></label>`:e.vatIncl!=null?`<p class="sub">כולל מע״מ: ${e.vatIncl?"כן":"לא"}</p>`:""}
     <p class="sub">${[e.payMethod&&"אמצעי תשלום: "+esc(e.payMethod),lgPayerOf(e)&&"שילם: "+esc(lgPayerOf(e)),e.kind&&"סוג: "+esc(e.kind),(e.docType||e.docNo)&&"מסמך: "+esc([e.docType,e.docNo].filter(Boolean).join(" ")),e.source&&"מקור: "+esc(e.source),e.updated&&"עודכן: "+esc(e.updated)].filter(Boolean).join(" · ")}</p>
-    ${e.notes?`<p class="sub">${linkify(e.notes)}</p>`:""}${e.link?`<div class="links"><a href="${esc(e.link)}" target="_blank" rel="noopener">▶ פתח מסמך</a></div>`:""}${lgStBtns(e)}`;
+    ${e.notes?`<p class="sub">${linkify(e.notes)}</p>`:""}${e.link?`<div class="links"><a href="${esc(e.link)}" target="_blank" rel="noopener">▶ פתח מסמך</a></div>`:""}${lgExpPriceLine(e)}${lgStBtns(e)}`;
   const pager=pages>1?`<div class="row" style="justify-content:center;margin:10px 0"><button class="btn sm" type="button" data-lg-page="-1"${LGpage?"":" disabled"}>‹ הקודם</button><span class="sub">עמוד ${LGpage+1} מתוך ${pages}</span><button class="btn sm" type="button" data-lg-page="1"${LGpage<pages-1?"":" disabled"}>הבא ›</button></div>`:"";
   return `<div class="row sp"><h1 style="margin:0">הוצאות</h1>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div><p class="sub">${all.length} שורות · החדשות ראשונות · בוטלו לא נספרים בסכומים${lgModeTxt()}</p>
   <div class="row"><input id="lgq" type="search" placeholder="חיפוש: ספק, תיאור, מזהה…" value="${esc(LGq)}" style="flex:1 1 220px;width:auto" aria-label="חיפוש"></div>
@@ -2117,18 +2117,39 @@ function lgBillHist(w){
 }
 /* v3.19: «ממתין לאישור מחיר» — לבעלים בלבד; אין אישור אוטומטי (כל אישור = לחיצה + אישור) */
 let LGBX={};
-function lgPendingBill(){const a=lgA02();return a&&a.billCols&&a.billCols.attendance?(a.attendance||[]).filter(r=>r.bill&&r.bill.status!=="מאושר"&&r.bill.suggest==null&&r.bill.price==null).sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+function lgPendingBill(){const a=lgA02();return a&&a.billCols&&a.billCols.attendance?(a.attendance||[]).filter(r=>r.bill&&r.exists&&!r.bill.priceOk&&r.presence&&r.presence.status!=="בוטל").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+function lgPendingExpPrice(){const a=lgA02();return a&&a.pricing&&a.pricing.expCols?(LG.expenses||[]).filter(e=>!e.cancelled&&e.status==="מאושר"&&!e.priceOk&&String(e.supplier||"").trim()!=="פועלים").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+function lgApprovedExpPrice(){const a=lgA02();return a&&a.pricing&&a.pricing.expCols?(LG.expenses||[]).filter(e=>!e.cancelled&&e.status==="מאושר"&&e.priceOk&&String(e.supplier||"").trim()!=="פועלים").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+function lgApprovedAttPrice(){const a=lgA02();return a&&a.billCols&&a.billCols.attendance?(a.attendance||[]).filter(r=>r.bill&&r.exists&&r.bill.priceOk).sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+function lgPriceWaitN(){return lgPendingBill().length+lgPendingExpPrice().length}
+function lgTwoTags(ex,pok,price){return `<span class="tag ${ex?"ok":"warn"}">היה${ex?" ✓":": ממתין"}</span> <span class="tag ${pok?"ok":"warn"}">${pok?"מחיר: מאושר "+ils(price):ex?"ממתין למחיר":"מחיר: אחרי «היה»"}</span>`}
+function lgXpCtl(e){
+  if(!lgPriceOk())return e.priceOk?"":`<p class="sub">מחיר לגבייה מאשר רק חנוך.</p>`;
+  const id=esc(e.id);
+  return `<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><input id="lgxp-in-${id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="מחיר לגבייה ₪" value="${e.priceOk&&e.billPrice!=null?esc(e.billPrice):""}" style="max-width:150px"><button class="btn sm pri" type="button" data-lgxp-in="${id}">${e.priceOk?"לעדכן מחיר":"אשר מחיר"}</button>${e.priceOk?"":`<button class="btn sm" type="button" data-lgxp="${id}" data-p="${esc(e.gross)}" data-h="cost">אשר כמו העלות (${ils(e.gross)})</button>`}</div>`;
+}
+function lgExpPriceLine(e){
+  const a=lgA02();if(!a||!a.pricing||!a.pricing.expCols||e.cancelled||String(e.supplier||"").trim()==="פועלים")return "";
+  const ex=e.status==="מאושר";
+  return `<p class="sub">${lgTwoTags(ex,ex&&e.priceOk,e.billPrice)}</p>${ex?lgXpCtl(e):""}`;
+}
 function lgPriceItem(r){
-  const wd=r.bill.wageDay,k=r.row,at=`data-d="${esc(r.date)}" data-w="${esc(r.worker)}"`;
+  const b0=r.bill,wd=b0.wageDay,k=r.row,at=`data-d="${esc(r.date)}" data-w="${esc(r.worker)}"`,done=!!b0.priceOk;
   const b=(lbl,p,h)=>`<button class="btn sm" type="button" data-lgb="${k}" ${at} data-p="${p}" data-h="${h}">${lbl}</button>`;
-  const btns=(wd>0?b("+100 ("+ils(wd+100)+")",wd+100,"plus100")+b("+150 ("+ils(wd+150)+")",wd+150,"plus150"):"")+`<button class="btn sm pri" type="button" data-lgb-x="${k}">סכום אחר</button>`+(lgPriceOk()?`<button class="btn sm" type="button" data-lgd-open="${k}">שינוי</button>`:"");
+  const sg=b0.suggest!=null?b0.suggest:b0.priceSheet;
+  const btns=lgPriceOk()?((!done&&sg!=null?`<button class="btn sm pri" type="button" data-lgb="${k}" ${at} data-p="${sg}" data-h="profile">אשר ${ils(sg)} (מחיר הפרופיל)</button>`:"")+(!done&&wd>0?b("+100 ("+ils(wd+100)+")",wd+100,"plus100")+b("+150 ("+ils(wd+150)+")",wd+150,"plus150"):"")+`<button class="btn sm${done||sg!=null?"":" pri"}" type="button" data-lgb-x="${k}">${done?"לעדכן מחיר":"סכום אחר"}</button>`):`<span class="sub">מחיר לגבייה מאשר רק חנוך.</span>`;
   const other=LGBX[k]?`<div class="row" style="margin-top:6px"><input id="lgb-x-${k}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="מחיר ליום ₪" style="max-width:160px"><button class="btn sm pri" type="button" data-lgb-other="${k}" ${at}>אשר סכום</button></div>`:"";
-  return `<div class="item lg-pbar"><div class="qline"><h3>ממתין לאישור מחיר · ${esc(short(r.date))} · ${esc(r.worker)}</h3></div><p class="sub">אין מחיר לגבייה לפועל בתאריך זה. ${r.bill.factor!=null&&r.bill.factor!==1?Math.round(r.bill.factor*100)+"% מיום · ":""}שורה ${r.row}</p><div class="row" style="flex-wrap:wrap;gap:6px">${btns}</div>${other}</div>`;
+  const hint=done?"":(sg!=null?"מחיר בפרופיל: "+ils(sg)+" (הצעה בלבד — לא מאושר). ":"אין מחיר לגבייה לפועל בתאריך זה. ");
+  return `<div class="item lg-pbar"><div class="qline"><h3>${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgTwoTags(true,done,b0.priceSheet)}</div></div><p class="sub">${hint}${b0.factor>0&&b0.factor!==1?Math.round(b0.factor*100)+"% מיום · ":""}שורה ${r.row}</p><div class="row" style="flex-wrap:wrap;gap:6px">${btns}</div>${other}</div>`;
+}
+function lgExpPriceItem(e){
+  return `<div class="item lg-pbar"><div class="qline"><h3>${esc(e.id)} · ${esc(short(e.date))} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · עלות ${ils(e.gross)}</h3><div class="qbtns">${lgTwoTags(true,e.priceOk,e.billPrice)}</div></div>${e.priceOk?"":`<p class="sub">נספר כהוצאה שהייתה; לא נכנס לחיוב הלקוח עד שיאושר מחיר.</p>`}${lgXpCtl(e)}</div>`;
 }
 function lgPriceBar(){
   if(!canLgWrite())return "";
-  const L=lgPendingBill();if(!L.length)return "";
-  return `<div class="note" id="lg-pbar" style="border-color:var(--warn);margin:10px 0"><b>ממתין לאישור מחיר — ${L.length} ימי פועל</b><p class="sub" style="margin:2px 0 6px">רק כשאין מחיר בכרטיס הפועל לתאריך. מחיר שנרשם בפועלים מאושר מעצמו. (אישור גם במסך «אישורים»)</p>${L.slice(0,12).map(lgPriceItem).join("")}${L.length>12?`<p class="sub">ועוד ${L.length-12}…</p>`:""}</div>`;
+  const L=lgPendingBill(),X=lgPendingExpPrice(),n=L.length+X.length;if(!n)return "";
+  const pr=(lgA02()||{}).pricing||{},amt=pr.amount!=null?pr.amount:0;
+  return `<div class="note" id="lg-pbar" style="border-color:var(--warn);margin:10px 0"><b>ממתין למחיר — ${n} פריטים · ${ils(amt)} מחוץ לחיוב הלקוח</b><p class="sub" style="margin:2px 0 6px">אושר שהיה, אבל מחיר לגבייה עוד לא אושר. מחיר נכנס רק בלחיצה של חנוך ואז הסכומים מתעדכנים.</p>${L.slice(0,8).map(lgPriceItem).join("")}${X.slice(0,8).map(lgExpPriceItem).join("")}${n>16?`<p class="sub">ועוד… (מסך אישורים)</p>`:""}</div>`;
 }
 function lgPendingPresence(){const a=lgA02();return a&&a.hasAttendance?(a.attendance||[]).filter(r=>r.presence&&r.presence.status!=="מאושר").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
 function lgPresenceBar(){
@@ -2172,8 +2193,8 @@ function openLgPay(){
   <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lgpay-save>שמור</button><button class="btn" type="button" data-x>ביטול</button></div>`);
 }
 let LGEX={},LGPR={};
-function lgAllPendingN(){return lgPending().length+lgPendingBill().length+lgPendingPresence().length}
-const lgPresItem=r=>`<div class="item"><div class="qline"><input type="checkbox" data-lgpr="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}" ${LGPR[r.row]?"checked":""} style="margin-top:6px"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
+function lgAllPendingN(){return lgPending().length+lgPriceWaitN()+lgPendingPresence().length}
+const lgPresItem=r=>`<div class="item"><div class="qline"><input type="checkbox" data-lgpr="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}" ${LGPR[r.row]?"checked":""} style="margin-top:6px"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgTwoTags(false,false)} ${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
 function lgExpBar(){
   if(!canLgWrite())return "";
   const L=lgPending();if(!L.length)return "";
@@ -2437,7 +2458,7 @@ function vLgClients(){
   ${(LGU.users||[]).map(form).join("")}<h2>הוספת לקוח</h2>${form(null)}`;
 }
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-cl-refresh],[data-lgb],[data-lgb-x],[data-lgb-other],[data-lgu-save],[data-lgu-active],[data-lgu-prev],[data-lgu-copy],[data-lgu-rot]");if(!b)return;
+  const b=e.target.closest("[data-cl-refresh],[data-lgxp],[data-lgxp-in],[data-lgb],[data-lgb-x],[data-lgb-other],[data-lgu-save],[data-lgu-active],[data-lgu-prev],[data-lgu-copy],[data-lgu-rot]");if(!b)return;
   const d=b.dataset;
   if(b.hasAttribute("data-cl-refresh")){CL=null;CLerr="";return render()}
   if(!LG||!canLgWrite())return toast("פעולה של חנוך בלבד",true);
@@ -2447,6 +2468,13 @@ document.addEventListener("click",e=>{
     delete LGBX[row];
     return lgAct("אושר מחיר · "+w,()=>run("ledgerApprovePrice",row,dt,w,p,h),b,"bill:"+row);
   };
+  if(d.lgxp!=null||d.lgxpIn!=null){
+    if(!lgPriceOk())return toast("פעולה של הבעלים בלבד",true);
+    const id=d.lgxp!=null?d.lgxp:d.lgxpIn,x=document.getElementById("lgxp-in-"+id),p=d.lgxp!=null?+d.p:Number(x?x.value:"");
+    if(!(p>=0)||(d.lgxpIn!=null&&(!x||x.value==="")))return toast("מחיר לא תקין",true);
+    if(!confirm("לאשר מחיר לגבייה "+ils(p)+" ל"+id+"? הפריט ייכנס לחיוב הלקוח."))return;
+    return lgAct("אושר מחיר · "+id,()=>run("ledgerApproveExpensePrice",id,p,d.lgxp!=null?"cost":"other"),b,"xp:"+id);
+  }
   if(d.lgb!=null)return approve(+d.lgb,d.d,d.w,+d.p,d.h);
   if(d.lgbX!=null){LGBX[d.lgbX]=!LGBX[d.lgbX];return render()}
   if(d.lgbOther!=null){const x=document.getElementById("lgb-x-"+d.lgbOther);return approve(+d.lgbOther,d.d,d.w,Number(x?x.value:""),"other")}
