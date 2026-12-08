@@ -267,6 +267,57 @@ button,.btn,nav a{touch-action:manipulation}
 .bspin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-inline-end:6px}
 .loadinfo{font-size:11px;color:var(--mut);text-align:center;padding:0 0 8px;min-height:14px}
 .lg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:6px 0 12px}.lg-grid a{display:block;aspect-ratio:1/1;overflow:hidden;border-radius:8px;background:var(--line)}.lg-grid img{width:100%;height:100%;object-fit:cover;display:block}.lg-grid .lg-nothumb{display:flex;align-items:center;justify-content:center;padding:6px;font-size:12px;text-align:center}
+
+/* ===== v3.22: לוגו C.T Projects + עיצוב חם בצבעי הלוגו — זהה לאתר GitHub Pages (pages-site/theme.css): כחול-אינדיגו #28296C וזהב ===== */
+/* רקעים קרירים (אפור-כחלחל) → גוון קרם חם */
+.sitechip,.tag{background:#F3ECD6}
+th,.sec-box,.ot-ed,.navmore-grid a{background:#F8F4EA}
+.dash-kpi.spend{border-color:var(--navy);box-shadow:0 0 0 1px var(--navy) inset,var(--shadow)}
+.dash-kpi .pres.orange,.stay-card h3,.dash-kpi .stay-mini b{color:#6B5B20}
+:root{
+  --navy:#28296C;--navy-2:#2D2E76;--navy-deep:#1D1E52;--navy-hover:#3B3D8C;
+  --ink:#1E1F3D;--mut:#6E6858;--bg:#F7F3EA;--card:#FFFDF8;--line:#E9E1D0;
+  --orange:#8C7A26;--orange-2:#A8933A;--on-orange:#FFFFFF;
+  --gold-soft:#F3ECD6;
+  --ok:#2E9E5B;--ok-bg:#E8F5EC;--warn:#B7791F;--warn-bg:#FCF1DA;--bad:#C8463B;--bad-bg:#FBEAE7;
+  --shadow:0 10px 28px rgba(60,48,20,.07),0 1px 2px rgba(60,48,20,.06);
+  --radius:18px;--radius-sm:12px;
+}
+html,body{background:var(--bg);font-size:17px}
+body{-webkit-tap-highlight-color:transparent}
+.brand-logo{display:block;height:44px;width:auto;max-width:100%}
+.logo{gap:10px}
+.logo-app{font-weight:700;font-size:16px;color:var(--navy);padding-inline-start:10px;border-inline-start:2px solid var(--line);line-height:1.2}
+header{background:rgba(255,253,248,.94);border-bottom:3px solid var(--orange-2)}
+.sitechip{background:var(--gold-soft);border-color:#E2D6B4;color:var(--navy)}
+.btn{min-height:48px;border-radius:var(--radius-sm);font-weight:600}
+.btn.sm{min-height:44px;font-size:15px}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 5px 14px rgba(40,41,108,.22)}
+.btn.pri:hover{background:var(--navy-hover)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,nav a:focus-visible,.w:focus-visible{outline-color:var(--orange-2)}
+select,input,textarea{border-radius:var(--radius-sm)}
+.chip,.sitechip{min-height:42px}
+.w,.kpi,.note,.item,.check,.doc,.day,.chart-card,.table-card,.sec-card{border-radius:var(--radius);border-color:var(--line)}
+.navmore-grid a[aria-current]{background:var(--gold-soft)}
+.stay-card,.dash-kpi .stay-mini{background:#FBF6E6}
+.spin{border-top-color:var(--orange-2)}
+nav{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-deep) 100%)}
+nav a[aria-current]::after{background:var(--orange-2)}
+@media(max-width:899px){
+  nav a{font-size:12.5px;font-weight:600}
+  nav a svg{width:25px;height:25px;flex:0 0 25px}
+  nav a[aria-current]{background:rgba(255,255,255,.12)}
+  nav a[aria-current]::after{height:4px}
+}
+@media(max-width:360px){.brand-logo{height:38px}.logo-app{font-size:15px}}
+@media(min-width:900px){
+  .brand{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;margin:16px 14px 10px;padding:14px 12px;background:var(--card);border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .brand-card{display:flex;justify-content:center}
+  .brand-card .brand-logo{height:auto;width:100%;max-width:180px}
+  .brand-text{align-items:center;text-align:center}
+  .brand-text span{text-align:center;font-size:14px;font-weight:800;color:var(--navy)}
+  header{background:transparent;border-bottom:0}
+}
 </style>
 
 <link rel="stylesheet" href="theme.css">
@@ -274,26 +325,26 @@ button,.btn,nav a{touch-action:manipulation}
 <body>
 <div class="app">
   <aside class="side" aria-label="תפריט ראשי">
-    <div class="brand" dir="ltr">
-      <div class="brand-mark">CT</div>
-      <div class="brand-text"><strong>Projects</strong><span dir="rtl">יומן עבודה</span></div>
+    <div class="brand">
+      <div class="brand-card"><img class="brand-logo" src="data:image/png;base64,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" alt="C.T Projects" width="561" height="217"></div>
+      <div class="brand-text"><span dir="rtl">יומן עבודה</span></div>
     </div>
     <nav id="nav"></nav>
     <div class="side-foot"><svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <g stroke="#F88818" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".85">
+  <g stroke="#C9B458" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".85">
     <path d="M20 200 L70 200 L80 150 L120 150 L130 200 L180 200"/>
     <path d="M100 150 L100 40"/>
     <path d="M100 40 L170 70"/>
     <path d="M100 55 L40 85"/>
     <path d="M170 70 L170 120"/>
     <path d="M155 120 L185 120"/>
-    <circle cx="170" cy="70" r="4" fill="#F88818" stroke="none"/>
+    <circle cx="170" cy="70" r="4" fill="#C9B458" stroke="none"/>
   </g>
 </svg></div>
   </aside>
   <div class="stage">
     <header>
-      <div class="logo">יומן עבודה · <span dir="ltr"><b>CT</b> Projects</span></div>
+      <div class="logo"><img class="brand-logo" src="data:image/png;base64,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" alt="C.T Projects" width="561" height="217"><span class="logo-app">יומן עבודה</span></div>
       <button class="sitechip one" id="sitechip" type="button" data-site-chip title="אתר">A01</button>
       <div class="meta"><span id="meta">טוען…</span><button class="btn sm" id="refresh" type="button">רענן</button></div>
     </header>
@@ -513,7 +564,7 @@ function dayHours(r){
   if(r.frac!=null&&r.frac>0)return r.frac*8;
   return 0;
 }
-const CHART_C=["#0B2137","#F88818","#2BB39A","#22B45C","#5D6B7A","#4C7BD9"];
+const CHART_C=["#28296C","#918231","#2BB39A","#22B45C","#5D6B7A","#4C7BD9"];
 function shortLabel(s,n){s=String(s||"");return s.length<=n?s:s.slice(0,n-1)+"…"}
 function svgBars(items,opts){
   opts=opts||{};
@@ -550,12 +601,12 @@ function svgDonut(done,total){
   const t=total||1,p=Math.min(Math.max(done/t,0),1),r=26,c=2*Math.PI*r,dash=p*c;
   return `<svg viewBox="0 0 72 72" width="52" height="52" class="donut" direction="ltr" style="direction:ltr" aria-hidden="true">
     <circle cx="36" cy="36" r="${r}" fill="none" stroke="#E4E7EC" stroke-width="8"/>
-    <circle cx="36" cy="36" r="${r}" fill="none" stroke="#F88818" stroke-width="8" stroke-linecap="round"
+    <circle cx="36" cy="36" r="${r}" fill="none" stroke="#918231" stroke-width="8" stroke-linecap="round"
       stroke-dasharray="${dash.toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 36 36)"/>
   </svg>`;
 }
 
-const COL_MAT="#0B2137", COL_OTH="#2BB39A", COL_LAB="#F88818", COL_INC="#22B45C", COL_PEND="#D4890A";
+const COL_MAT="#28296C", COL_OTH="#2BB39A", COL_LAB="#918231", COL_INC="#22B45C", COL_PEND="#D4890A";
 function compactIls(n){
   const a=Math.abs(n), sign=n<0?"-":"";
   if(a>=1000000) return sign+"₪"+(a/1e6).toFixed(1)+"M";
@@ -831,7 +882,7 @@ function spendCubeHtml(role,sp,state,recon){
   const hint=load?"הוצאות הכספים לפני מע״מ · טוען כספים…":err?"כספים לא נטענו — מוצג שכר פועלים בלבד":
     "הוצאות הכספים לפני מע״מ"+(sp.handwritten.n?` · מתוכן ${ils(sp.handwritten.amount)} ב-${sp.handwritten.n} פתקים בכתב יד`:"")+
     (sp.pending.n?` · לא כולל ${sp.pending.n} ממתינות לאישור (${ils(sp.pending.amount)})`:"")+(sp.partial?" · מתעדכן":"");
-  return `<div class="dash-kpi spend" id="spend"><span class="ico" style="background:#E8EEF6;color:#0B2137"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg></span><div class="txt"><div class="l">הוצאתי עד היום על הפרויקט</div><div class="v">${val(sp.total)}</div>
+  return `<div class="dash-kpi spend" id="spend"><span class="ico" style="background:#ECEAF6;color:#28296C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg></span><div class="txt"><div class="l">הוצאתי עד היום על הפרויקט</div><div class="v">${val(sp.total)}</div>
     <div class="spend-b"><div><span>שכר פועלים:</span><b>${ils(sp.labor)}</b></div><div><span>חומרים וספקים:</span><b>${val(sp.materials)}</b></div><div><span>אחר:</span><b>${val(sp.other)}</b></div></div>
     ${recon&&!load&&!err?`<div class="hint recon">${esc(recon)}</div>`:""}<div class="hint">${esc(hint)}</div></div></div>`;
 }
@@ -873,18 +924,18 @@ function vDash(){
   const kpis=`<div class="dash-kpis">
     ${spendCube()}
     <div class="dash-kpi">${svgDonut(present,teamN)}<div class="txt"><div class="l">עובדים היום</div><div class="v">${present}/${teamN}</div>${presenceHtml(presenceNow())}${stayMini(stayCandidates())}</div></div>
-    <div class="dash-kpi">${ico("#FFF1E4","#F88818",'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>')}<div class="txt"><div class="l">עלות היום</div><div class="v">${ils(costToday)}</div></div></div>
+    <div class="dash-kpi">${ico("#F4EEDC","#766526",'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>')}<div class="txt"><div class="l">עלות היום</div><div class="v">${ils(costToday)}</div></div></div>
     <div class="dash-kpi">${ico("#E8F4F2","#2BB39A",'<path d="M3 7h7l2 3h9v9H3z"/>')}<div class="txt"><div class="l">חומרים השבוע</div><div class="v">${hasFin?ils(matWeek):"—"}</div></div></div>
     <div class="dash-kpi">${ico("#E8F7EE","#22B45C",'<path d="M4 19V5M10 19V9M16 19V7M22 19V11"/>')}<div class="txt"><div class="l">פועלים השבוע</div><div class="v">${ils(costWeek)}</div>${reconLine("עלות שכר השבוע",costWeek,(D.sheetKpis||{}).weekWage)?`<div class="hint recon">${esc(reconLine("עלות שכר השבוע",costWeek,(D.sheetKpis||{}).weekWage))}</div>`:""}</div></div>
     <div class="dash-kpi${incWeek>0?" up":""}">${ico("#E8F7EE","#22B45C",'<path d="M12 19V5M7 10l5-5 5 5"/>')}<div class="txt"><div class="l">הכנסות השבוע</div><div class="v">${hasFin?ils(incWeek):"—"}</div><div class="hint">${incHint}</div></div></div>
-    <div class="dash-kpi hot">${ico("#FFF1E4","#F88818",'<path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/>')}<div class="txt"><div class="l">לתשלום השבוע</div><div class="v">${ils(due)}</div></div></div>
+    <div class="dash-kpi hot">${ico("#F4EEDC","#766526",'<path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/>')}<div class="txt"><div class="l">לתשלום השבוע</div><div class="v">${ils(due)}</div></div></div>
     <div class="dash-kpi ${pl>=0?"up":"down"}">${ico(pl>=0?"#E8F7EE":"#FDECEC",pl>=0?"#22B45C":"#E23B3B",'<path d="M4 16l5-5 4 4 7-7"/>')}<div class="txt"><div class="l">${pl>=0?"רווח מול הכנסות שנכנסו":"הפסד מול הכנסות שנכנסו"}</div><div class="v">${hasFin?ils(pl):"—"}</div><div class="hint">הכנסות שהתקבלו פחות הוצאות מאושרות בכספים${pendingFin?` · לא כולל ${ils(pendingFin)} ממתינות לאישור`:""}</div></div></div>
-    <div class="dash-kpi">${ico("#FFF1E4","#F88818",'<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>')}<div class="txt"><div class="l">יתרה לגבייה</div><div class="v">${hasFin?ils(recvSum):"—"}</div></div></div>
+    <div class="dash-kpi">${ico("#F4EEDC","#766526",'<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>')}<div class="txt"><div class="l">יתרה לגבייה</div><div class="v">${hasFin?ils(recvSum):"—"}</div></div></div>
   </div>`;
 
   const dayItems=[];
   for(let i=0;i<7;i++){const d=addD(ws,i);const v=D.journal.filter(r=>r.date===d).reduce((a,r)=>a+wage(r),0);
-    dayItems.push({l:["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"][i],v,c:d===anchor?"#F88818":"#0B2137",show:v?num(v):""});}
+    dayItems.push({l:["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"][i],v,c:d===anchor?"#918231":"#28296C",show:v?num(v):""});}
   const bySite={};
   monthRows.forEach(r=>{const k=siteName(r.site)||"ללא אתר";bySite[k]=(bySite[k]||0)+wage(r)});
   const siteItems=Object.entries(bySite).sort((a,b)=>b[1]-a[1]).map(([l,v],i)=>({l,v,c:CHART_C[i%CHART_C.length],show:ils(v)}));
@@ -965,7 +1016,7 @@ function vDash(){
     ${kpis}
     <div class="dash-charts">
       <div class="chart-card chart-span"><h3>הכנסות מול הוצאות לפי שבוע</h3><p class="sub">עמודה שמאל בכל שבוע: חומרים + הוצאות אחרות + פועלים. ימין: הכנסות. ${moneySub}</p>${legend}${hasFin||weekGroups.some(g=>g.lab||g.inc)?svgStack(weekGroups,{label:"הכנסות מול הוצאות שבועיות"}):'<p class="chart-empty">אין נתונים לתרשים</p>'}</div>
-      <div class="chart-card chart-span"><h3>האם ההוצאות חוצות את ההכנסות</h3><p class="sub">מצטבר מתחילת הנתונים · קו ירוק הכנסות שהתקבלו, קו כהה הוצאות מאושרות בכספים</p><div class="chart-legend"><span><i style="background:${COL_INC}"></i>הכנסות מצטברות</span><span><i style="background:#0B2137"></i>הוצאות מאושרות בכספים</span></div>${hasFin?svgLines([{c:COL_INC,pts:lineInc},{c:"#0B2137",pts:lineExp}],{label:"הכנסות מול הוצאות מצטברות",cross,crossLabel:cross>=0?"חצייה":""}):'<p class="chart-empty">אין נתוני כספים</p>'}${crossNote}</div>
+      <div class="chart-card chart-span"><h3>האם ההוצאות חוצות את ההכנסות</h3><p class="sub">מצטבר מתחילת הנתונים · קו ירוק הכנסות שהתקבלו, קו כהה הוצאות מאושרות בכספים</p><div class="chart-legend"><span><i style="background:${COL_INC}"></i>הכנסות מצטברות</span><span><i style="background:#28296C"></i>הוצאות מאושרות בכספים</span></div>${hasFin?svgLines([{c:COL_INC,pts:lineInc},{c:"#28296C",pts:lineExp}],{label:"הכנסות מול הוצאות מצטברות",cross,crossLabel:cross>=0?"חצייה":""}):'<p class="chart-empty">אין נתוני כספים</p>'}${crossNote}</div>
       <div class="chart-card"><h3>עלות לפי יום</h3><p class="sub">שכר פועלים השבוע ${short(ws)}–${short(we)}</p>${svgBars(dayItems,{label:"עלות לפי יום בשבוע"})}</div>
       <div class="chart-card"><h3>עלות לפי אתר</h3><p class="sub">שכר פועלים החודש ${ym.replace("-","/")}</p>${svgHBars(siteItems,{label:"עלות לפי אתר החודש"})}</div>
       <div class="chart-card chart-span"><h3>שעות לפי פועל</h3><p class="sub">השבוע הנוכחי · משעות הדיווח או מ־התחלה/סיום</p>${svgBars(hourItems,{label:"שעות לפי פועל"})}</div>
@@ -1504,14 +1555,24 @@ function permStrip(html){
 function blockedPage(){
   return `<div class="load"><div><b>אין הרשאה לאפליקציה</b><p class="sub">החשבון ${esc((ME&&ME.email)||"לא זוהה")} לא מורשה. אם זו טעות — פנה לחנוך שיוסיף אותך במסך «משתמשים».</p></div></div>`;
 }
-function readMe(){try{const o=JSON.parse(localStorage.getItem(LS_ME)||"null");return o&&!o.blocked&&o.role&&o.role!=="worker"&&Array.isArray(o.views)?o:null}catch(e){return null}}
-function writeMe(me){try{if(me&&!me.blocked&&me.role!=="worker")localStorage.setItem(LS_ME,JSON.stringify(me));else if(localStorage.removeItem)localStorage.removeItem(LS_ME)}catch(e){}}
+/* v3.23: תצוגה שמורה — אף פעם לא של לקוח. אחרי permWhoAmI: משתמש אחר מזה שבתצוגה השמורה (אותו דפדפן) → מוחקים ומתחילים נקי (boot) */
+function wipeLocalData(){try{LS_KEYS.concat(LS_OLD_KEYS,[LS_ME]).forEach(k=>localStorage.removeItem&&localStorage.removeItem(k));const ks=[];for(let i=0;i<(localStorage.length||0);i++){const k=localStorage.key(i);if(k&&k.indexOf(LS_KEYS[0])===0)ks.push(k)}ks.forEach(k=>localStorage.removeItem(k))}catch(e){}}
+function readMe(){try{const o=JSON.parse(localStorage.getItem(LS_ME)||"null");if(!o)return null;if(o.client){wipeLocalData();return null}
+  return !o.blocked&&o.role&&o.role!=="worker"&&Array.isArray(o.views)?o:null}catch(e){return null}}
+function writeMe(me){try{if(me&&!me.blocked&&me.role!=="worker"&&!me.client)localStorage.setItem(LS_ME,JSON.stringify(me));else if(localStorage.removeItem)localStorage.removeItem(LS_ME)}catch(e){}}
+function sameMe(a,b){return !!(a&&b&&String(a.email||"")===String(b.email||"")&&a.role===b.role&&!!a.client===!!b.client)}
 /* ----- v3.13: בורר אתרים. הרשימה (רק האתרים שמותר לראות) מגיעה ב-permWhoAmI (ME.sites) — בלי סבב נוסף ----- */
 const LS_SITE="worklog-site-v313:";
 let SITEFORM=null;
-function sitesOf(me){return me&&Array.isArray(me.sites)&&me.sites.length?me.sites:[{code:"A01",name:"ברסלב"}]}
+/* v3.23: לקוח — רק האתרים שלו, אף פעם לא A01 */
+function sitesOf(me){if(me&&me.client)return Array.isArray(me.sites)?me.sites:[];return me&&Array.isArray(me.sites)&&me.sites.length?me.sites:[{code:"A01",name:"ברסלב"}]}
 function storedSite(me){try{return localStorage.getItem(LS_SITE+String((me&&me.email)||""))||""}catch(e){return ""}}
-function pickSite(me){const s=storedSite(me),L=sitesOf(me);return s&&L.some(x=>x.code===s)?s:L.some(x=>x.code==="A01")?"A01":L[0].code}
+/* v3.23: שמור ומותר → האתר הראשון שמותר (defaultSite מהשרת: לקוח / משתמש מוגבל) → A01 → הראשון */
+function pickSite(me){const s=storedSite(me),L=sitesOf(me);if(!L.length)return "";
+  if(s&&L.some(x=>x.code===s))return s;
+  const d=me&&me.defaultSite;if(d&&L.some(x=>x.code===d))return d;
+  if(me&&me.client)return L[0].code;
+  return L.some(x=>x.code==="A01")?"A01":L[0].code}
 function curSite(){return sitesOf(ME).find(x=>x.code===SITE)||{code:SITE,name:""}}
 function paintSite(){
   const el=$("#sitechip");if(!el)return;
@@ -1544,7 +1605,8 @@ function siteFormHtml(){
 }
 /** מעבר אתר: מנקה את כל מצב הלקוח וטוען מחדש (מסך טעינה רגיל) */
 function switchSite(code){
-  if(!sitesOf(ME).some(s=>s.code===code))code="A01";
+  /* v3.23: לא מותר → האתר הראשון שמותר (לקוח: לא A01) */
+  if(!sitesOf(ME).some(s=>s.code===code))code=pickSite(ME)||"A01";
   SITE=code;
   try{localStorage.setItem(LS_SITE+String((ME&&ME.email)||""),code)}catch(e){}
   loadSeq++;D=null;rendered=false;staleChecked=false;REGMARK=false;PREF=false;
@@ -1646,7 +1708,7 @@ function vLedgerDash(){
   const see=canSeeSpend(ME.role);
   const A2=LG.a02||null,AT=A2&&A2.totals?A2.totals:null;
   const warns=[].concat(A2&&A2.warnings?A2.warnings.map(x=>x.message):[],lgRateWarn()?[lgRateWarn()]:[]);
-  const cube=see?`<div class="dash-kpi spend" id="spend"><span class="ico" style="background:#E8EEF6;color:#0B2137"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg></span><div class="txt"><div class="l">הוצאתי עד היום על הפרויקט</div><div class="v">${ils(AT?AT.project:T.gross)}</div>
+  const cube=see?`<div class="dash-kpi spend" id="spend"><span class="ico" style="background:#ECEAF6;color:#28296C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V10l7-6 7 6v11M9 21v-6h6v6"/></svg></span><div class="txt"><div class="l">הוצאתי עד היום על הפרויקט</div><div class="v">${ils(AT?AT.project:T.gross)}</div>
     <div class="spend-b"><div><span>שכר פועלים:</span><b>${ils(AT?AT.wages:T.labor)}</b></div>${cats.map(c=>`<div><span>${esc(c.category)}:</span><b>${ils(c.gross)}</b></div>`).join("")}</div>
     <div class="hint">${esc(line)}</div>${sheetLine?`<div class="hint recon">${esc(sheetLine)}</div>`:""}<div class="hint">כולל מע״מ · ${num(T.count)} הוצאות${T.cancelled?" · "+T.cancelled+" בוטלו (לא נספרו)":""}${AT?" · הוצאות "+ils(AT.expenses)+" + שכר פועלים "+ils(AT.wages):""}</div></div></div>`:"";
   const kpi=(l,v,h)=>`<div class="dash-kpi"><div class="txt"><div class="l">${l}</div><div class="v">${v}</div>${h?`<div class="hint">${h}</div>`:""}</div></div>`;
@@ -1656,26 +1718,28 @@ function vLedgerDash(){
     ${LG.budgetTotal?`<tr><td><b>${esc(LG.budgetTotal.category)}</b></td><td class="num"><b>${LG.budgetTotal.planned==null?"":ils(LG.budgetTotal.planned)}</b></td><td class="num"><b>${LG.budgetTotal.actual==null?"":ils(LG.budgetTotal.actual)}</b></td><td class="num"><b>${LG.budgetTotal.remaining==null?"":ils(LG.budgetTotal.remaining)}</b></td></tr>`:""}</tbody></table></div></div>`;
   const sup=(T.bySupplier||[]).map((x,i)=>({l:x.supplier,v:x.gross,c:CHART_C[i%CHART_C.length],show:compactIls(x.gross)}));
   return `<div class="dash-head"><div><h1>דשבורד</h1><p class="sub">${esc(s.code||"")} · ${esc(s.name||"")} · יומן הוצאות${lgModeTxt()}</p></div>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div>
-  ${lgDupWarn()}${lgPriceBar()}${lgPresenceBar()}${lgExpBar()}${see?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
+  ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgExpBar()}${see?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
   <div class="dash-kpis">${lgTodayCard()}${cube}${kpi("הוצאות בגיליון",num(T.count),"")}${kpi("פתוחים לבדיקה",num(LG.openChecks||0),'<button type="button" class="dash-more" data-view="inbox">לרשימה ‹</button>')}</div>
   <div class="dash-charts">${budget}<div class="chart-card"><h3>ספקים מובילים</h3><p class="sub">כולל מע״מ</p>${svgHBars(sup,{label:"ספקים מובילים"})}</div></div>`;
 }
 const lgStTag=e=>e.status?`<span class="tag${e.cancelled?" bad":e.status==="מאושר"?" ok":e.status==="ממתין לאישור"?" warn":""}">${esc(e.status)}</span>`:"";
 function lgStBtns(e){
   if(!canLgWrite()||!e.id)return "";
-  return `<div class="row" style="margin-top:6px">${e.status!=="מאושר"&&!e.cancelled?`<button class="btn sm pri" type="button" data-lg-st="מאושר" data-lg-id="${esc(e.id)}">אשר</button>`:""}${!e.cancelled?`<button class="btn sm" type="button" data-lg-st="בוטל" data-lg-id="${esc(e.id)}">בטל</button>`:""}</div>`;
+  return `<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px">${e.status!=="מאושר"&&!e.cancelled?`<button class="btn sm pri" type="button" data-lgd3="ok" data-k="ex" data-id="${esc(e.id)}">מאושר</button>`:""}${!e.cancelled?`<button class="btn sm" type="button" data-lgd3="no" data-k="ex" data-id="${esc(e.id)}">לא מאושר</button>`:""}<button class="btn sm" type="button" data-lgd3="edit" data-k="ex" data-id="${esc(e.id)}">שינוי</button></div><div class="row" style="margin-top:6px;flex-wrap:wrap">${lgPayChips(e)}</div>`;
 }
 function vLedgerInbox(){
   const open=(LG.checks||[]).filter(c=>c.open),pend=lgPending(),pb=lgPendingBill(),pp=lgPendingPresence(),allN=pend.length+pb.length+pp.length,w=canLgWrite()&&LG.checksWritable;
-  const banner=!LG.checksWritable?`<div class="note" style="margin:10px 0">צפייה בלבד — כדי לענות צריך להתאים את הגיליון (ראו רשימה)</div>`:!canLgWrite()?`<div class="note" style="margin:10px 0">צפייה בלבד — רק חנוך מסמן «טופל» ומאשר</div>`:"";
+  const banner=!LG.checksWritable?`<div class="note" style="margin:10px 0">צפייה בלבד — כדי לענות צריך להתאים את הגיליון (ראו רשימה)</div>`:!canLgWrite()?`<div class="note" style="margin:10px 0">צפייה בלבד — רק חנוך מאשר</div>`:"";
   const card=c=>{const key="lgc:"+c.row,can=w&&!!c.id;
-    const q=(c.id?esc(c.id)+" · ":"")+esc(c.topic||"שאלה")+(c.supplier?" · "+esc(c.supplier):"")+(c.guessAmount!=null?" · "+ils(c.guessAmount):"");
-    const body=`<p class="sub">${c.date?`<span class="tag">${fmt(c.date)}</span> · `:""}<span class="tag warn">${esc(c.status||"ללא סטטוס")}</span> · שורה ${c.row}</p>${c.reason?`<p>${linkify(c.reason)}</p>`:""}${c.source?`<p class="sub">מקור: ${linkify(c.source)}</p>`:""}${c.answer?`<p class="sub">תשובת חנוך: ${linkify(c.answer)}</p>`:""}${c.notes?`<p class="sub">${linkify(c.notes)}</p>`:""}${can?`<label class="f"><span>תשובה (לא חובה)</span><input id="lgca-${esc(c.id)}" maxlength="1000"></label>`:""}`;
-    return `<div class="item"><div class="qline"><h3>${q}</h3>${can?`<div class="qbtns"><button class="btn sm pri" type="button" data-lg-close="${esc(c.id)}">טופל</button></div>`:""}</div><details class="more" data-more="${esc(key)}"${MORE[key]?" open":""}><summary>פרטים</summary>${body}</details></div>`};
+    const who=lgCheckWho(c),supTxt=who.rep?"":String(c.supplier||"");
+    const q=(c.id?esc(c.id)+" · ":"")+esc(lgT(c.topic||"שאלה"))+(who.rep?" · דווח ע״י עלא":supTxt?" · "+esc(lgT(supTxt)):"")+(c.guessAmount!=null?" · "+ils(c.guessAmount):"");
+    const repLine=who.rep?`<p class="sub lg-rep"><span class="tag">דווח ע״י עלא</span> עלא לא באתר${who.workers.length?" · פועלים: <b>"+who.workers.map(esc).join(" · ")+"</b>":""}</p>`:"";
+    const body=`<p class="sub">${c.date?`<span class="tag">${fmt(c.date)}</span> · `:""}<span class="tag warn">${esc(c.status||"ללא סטטוס")}</span> · שורה ${c.row}</p>${c.reason?`<p>${linkify(lgT(c.reason))}</p>`:""}${c.source?`<p class="sub">מקור: ${linkify(c.source)}</p>`:""}${c.answer?`<p class="sub">תשובת חנוך: ${linkify(c.answer)}</p>`:""}${c.notes?`<p class="sub">${linkify(c.notes)}</p>`:""}${can?`<label class="f"><span>תשובה (לא חובה)</span><input id="lgca-${esc(c.id)}" maxlength="1000"></label>`:""}`;
+    return `<div class="item"><div class="qline"><h3>${q}</h3></div>${repLine}${can?`<div class="row lg-dec" style="margin:6px 0;flex-wrap:wrap;gap:6px">${lgDecBtns("ck",c.id)}</div>`:""}<details class="more" data-more="${esc(key)}"${MORE[key]?" open":""}><summary>פרטים</summary>${body}</details></div>`};
   const pcard=e=>`<div class="item"><div class="qline"><h3>${esc(e.id)} · ${short(e.date)} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · ${ils(e.gross)}</h3><div class="qbtns">${lgStTag(e)}</div></div><details class="more" data-more="lgp:${esc(e.id)}"${MORE["lgp:"+e.id]?" open":""}><summary>פרטים</summary><p>${esc(e.desc||"")}</p>${lgStBtns(e)}</details></div>`;
-  const exSel=pend.length&&canLgWrite()?`<div class="row" style="margin:8px 0;gap:8px"><button class="btn sm" type="button" data-lgex-all>בחר הכל</button><button class="btn pri" type="button" data-lgex-go>אשר נבחרים</button></div>`:"";
-  const pcard2=e=>`<div class="item"><div class="qline">${canLgWrite()?`<input type="checkbox" data-lgex="${esc(e.id)}" ${LGEX[e.id]?"checked":""} style="margin-top:6px">`:""}<h3>${esc(e.id)} · ${short(e.date)} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · ${ils(e.gross)}</h3><div class="qbtns">${lgStTag(e)}${canLgWrite()?`<button class="btn sm pri" type="button" data-lg-st="מאושר" data-lg-id="${esc(e.id)}">אשר</button>`:""}</div></div><details class="more" data-more="lgp:${esc(e.id)}"${MORE["lgp:"+e.id]?" open":""}><summary>פרטים</summary><p>${esc(e.desc||"")}</p>${lgStBtns(e)}</details></div>`;
-  return `<h1>אישורים</h1><p class="sub">${open.length} פתוחים בלשונית «לבדיקה»${pend.length?" · "+pend.length+" הוצאות ממתינות לאישור (רק «מאושר» נספר ללקוח)":""}${canLgWrite()&&pb.length?" · "+pb.length+" ימים בלי מחיר לגבייה":""}${canLgWrite()&&pp.length?" · "+pp.length+" נוכחות לאישור":""}</p>${banner}${open.length?open.map(card).join(""):'<p class="empty">אין פריטים פתוחים לבדיקה.</p>'}${pend.length?`<h2>הוצאות ממתינות לאישור — ${pend.length}</h2>${exSel}${pend.map(pcard2).join("")}`:""}${canLgWrite()&&pb.length?`<h2>פועלים בלי מחיר לגבייה — ${pb.length}</h2><p class="sub">אין מחיר בכרטיס הפועל לתאריך. בחר סכום לאישור.</p>${pb.map(lgPriceItem).join("")}`:""}${canLgWrite()&&pp.length?`<h2>נוכחות לאישור (בלי שעת יציאה) — ${pp.length}</h2><div class="row" style="margin:8px 0;gap:8px"><button class="btn sm" type="button" data-lgpr-all>בחר הכל</button><button class="btn pri" type="button" data-lgpr-go>אשר נבחרים</button></div>${pp.map(lgPresItem).join("")}`:""}${allN===0&&!open.length?'<p class="empty">אין שום דבר שממתין לאישור.</p>':""}`;
+  const exSel=pend.length&&canLgWrite()?`<div class="row" style="margin:8px 0;gap:8px"><button class="btn sm" type="button" data-lgex-all>בחר הכל</button><button class="btn pri" type="button" data-lgex-go>מאושר – נבחרים</button></div>`:"";
+  const pcard2=e=>`<div class="item"><div class="qline">${canLgWrite()?`<input type="checkbox" data-lgex="${esc(e.id)}" ${LGEX[e.id]?"checked":""} style="margin-top:6px">`:""}<h3>${esc(e.id)} · ${short(e.date)} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · ${ils(e.gross)}</h3><div class="qbtns">${lgStTag(e)}</div></div><div class="row lg-dec" style="margin:6px 0;flex-wrap:wrap;gap:6px">${lgDecBtns("ex",e.id)}</div><div class="row" style="margin:2px 0;flex-wrap:wrap">${lgPayChips(e)}</div><details class="more" data-more="lgp:${esc(e.id)}"${MORE["lgp:"+e.id]?" open":""}><summary>פרטים</summary><p>${esc(lgT(e.desc||""))}</p></details></div>`;
+  return `<h1>אישורים</h1><p class="sub">${open.length} פתוחים בלשונית «לבדיקה»${pend.length?" · "+pend.length+" הוצאות ממתינות לאישור (רק «מאושר» נספר ללקוח)":""}${canLgWrite()&&pb.length?" · "+pb.length+" ימים בלי מחיר לגבייה":""}${canLgWrite()&&pp.length?" · "+pp.length+" נוכחות לאישור":""}</p>${banner}${open.length?open.map(card).join(""):'<p class="empty">אין פריטים פתוחים לבדיקה.</p>'}${pend.length?`<h2>הוצאות ממתינות לאישור — ${pend.length}</h2>${exSel}${pend.map(pcard2).join("")}`:""}${canLgWrite()&&pb.length?`<h2>פועלים בלי מחיר לגבייה — ${pb.length}</h2><p class="sub">אין מחיר בכרטיס הפועל לתאריך. בחר סכום לאישור.</p>${pb.map(lgPriceItem).join("")}`:""}${canLgWrite()&&pp.length?`<h2>נוכחות לאישור (בלי שעת יציאה) — ${pp.length}</h2><div class="row" style="margin:8px 0;gap:8px"><button class="btn sm" type="button" data-lgpr-all>בחר הכל</button><button class="btn pri" type="button" data-lgpr-go>מאושר – נבחרים</button></div>${pp.map(lgPresItem).join("")}`:""}${canLgWrite()?lgAlaaBlock():""}${allN===0&&!open.length?'<p class="empty">אין שום דבר שממתין לאישור.</p>':""}`;
 }
 function lgSorted(){
   const q=LGq.trim();
@@ -1689,7 +1753,7 @@ function vLedgerExp(){
   const det=e=>`<p>${esc([e.supplier,e.desc].filter(Boolean).join(" · "))}</p><p class="sub"><bdi>${esc(e.id)}</bdi> · שורה ${e.row}${e.category?" · "+esc(e.category):""}${e.status?` · <span class="tag${e.cancelled?"":" ok"}">${esc(e.status)}</span>`:""}</p>
     <p>סכום ${ils(e.gross)} · מע״מ ${ils(e.vat)} · לפני מע״מ ${ils(e.net)}${e.vatBase?" · "+esc(e.vatBase):""}</p>
     ${canLgWrite()?`<label class="f" style="margin:6px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" data-lg-vat="${esc(e.id)}" ${e.vatIncl?"checked":""}><span>כולל מע״מ</span></label>`:e.vatIncl!=null?`<p class="sub">כולל מע״מ: ${e.vatIncl?"כן":"לא"}</p>`:""}
-    <p class="sub">${[e.payMethod&&"אמצעי תשלום: "+esc(e.payMethod),e.payer&&"שילם: "+esc(e.payer),e.kind&&"סוג: "+esc(e.kind),(e.docType||e.docNo)&&"מסמך: "+esc([e.docType,e.docNo].filter(Boolean).join(" ")),e.source&&"מקור: "+esc(e.source),e.updated&&"עודכן: "+esc(e.updated)].filter(Boolean).join(" · ")}</p>
+    <p class="sub">${[e.payMethod&&"אמצעי תשלום: "+esc(e.payMethod),lgPayerOf(e)&&"שילם: "+esc(lgPayerOf(e)),e.kind&&"סוג: "+esc(e.kind),(e.docType||e.docNo)&&"מסמך: "+esc([e.docType,e.docNo].filter(Boolean).join(" ")),e.source&&"מקור: "+esc(e.source),e.updated&&"עודכן: "+esc(e.updated)].filter(Boolean).join(" · ")}</p>
     ${e.notes?`<p class="sub">${linkify(e.notes)}</p>`:""}${e.link?`<div class="links"><a href="${esc(e.link)}" target="_blank" rel="noopener">▶ פתח מסמך</a></div>`:""}${lgStBtns(e)}`;
   const pager=pages>1?`<div class="row" style="justify-content:center;margin:10px 0"><button class="btn sm" type="button" data-lg-page="-1"${LGpage?"":" disabled"}>‹ הקודם</button><span class="sub">עמוד ${LGpage+1} מתוך ${pages}</span><button class="btn sm" type="button" data-lg-page="1"${LGpage<pages-1?"":" disabled"}>הבא ›</button></div>`:"";
   return `<div class="row sp"><h1 style="margin:0">הוצאות</h1>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div><p class="sub">${all.length} שורות · החדשות ראשונות · בוטלו לא נספרים בסכומים${lgModeTxt()}</p>
@@ -1732,7 +1796,7 @@ function lgVatPreview(){
 const lgChips=(attr,list,cur)=>`<div class="chips">${list.map(x=>`<button class="chip${x===cur?" on":""}" type="button" ${attr}="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
 function openLgAdd(){
   const L=LG.lists||{};
-  if(!LGF)LGF={date:today(),supplier:"",desc:"",category:"",amount:"",vatMode:"excl",method:"",payer:(L.payers||[])[0]||"חנוך",type:(L.types||[])[0]||"עסקי",docType:"",docNo:"",link:"",note:""};
+  if(!LGF)LGF={date:today(),supplier:"",desc:"",category:"",amount:"",vatMode:"excl",method:"",payer:"חנוך",type:(L.types||[])[0]||"עסקי",docType:"",docNo:"",link:"",note:""};
   const f=LGF,VM=[["incl","כולל מע״מ"],["excl","לפני מע״מ"],["none","ללא מע״מ"]];
   secDlg(`${dlgHead("הוצאה חדשה")}<p class="sub">שורה חדשה בלשונית «הוצאות»${LG.nextIds?" · המזהה הבא: "+esc(LG.nextIds.expense):""} · סטטוס «נרשם» · מקור «אפליקציה». מע״מ ${lgPct(lgRate())} מ«הגדרות».</p>
   <label class="f"><span>תאריך</span><input id="lgf-date" type="date" value="${esc(f.date)}"></label>
@@ -1743,7 +1807,7 @@ function openLgAdd(){
   <div class="chips">${VM.map(([k,l])=>`<button class="chip${f.vatMode===k?" on":""}" type="button" data-lgf-vat="${k}">${l}</button>`).join("")}</div>
   <p class="sub" id="lgf-prev" style="margin-top:6px">${lgVatPreview()}</p>
   <div class="f" style="margin-top:8px"><span>אמצעי תשלום</span>${lgChips("data-lgf-m",L.payMethods||[],f.method)}</div>
-  <div class="f" style="margin-top:8px"><span>מי שילם</span>${lgChips("data-lgf-p",L.payers||[],f.payer)}</div>
+  <div class="f" style="margin-top:8px"><span>מי שילם</span>${lgChips("data-lgf-p",LG_PAYERS,f.payer)}</div>
   <div class="f" style="margin-top:8px"><span>סוג</span>${lgChips("data-lgf-t",L.types||[],f.type)}</div>
   <label class="f" style="margin-top:8px"><span>סוג מסמך</span><select id="lgf-docType"><option value="">—</option>${(L.docTypes||[]).map(x=>`<option value="${esc(x)}"${x===f.docType?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
   <label class="f" style="margin-top:8px"><span>מספר מסמך</span><input id="lgf-docNo" maxlength="60" value="${esc(f.docNo)}"></label>
@@ -1772,6 +1836,138 @@ function lgField(e){
 }
 document.addEventListener("input",lgField);
 document.addEventListener("change",lgField);
+/* ===== v3.25: «אישורים» באתר יומן הוצאות — מאושר / לא מאושר / שינוי, «מי שילם» עלא ↔ חנוך, «דווח ע״י עלא». תוויות: «משלוח» בלבד ===== */
+const lgT=s=>String(s==null?"":s).replace(/\s*\(ספיישל\)/g,"").replace(/ספיישל/g,"משלוח").replace(/מונית/g,"משלוח");
+const LG_PAYERS=["עלא","חנוך"];
+function lgPayerOf(e){
+  const p=String(e.payer||"").trim();
+  if(/עלא/.test(p))return "עלא";
+  if(/חנוך/.test(p))return "חנוך";
+  if(p)return p;
+  return /(שילם|שולמה?)\s*(פעם אחת\s*)?(על ידי|ע״י|ע"י)?\s*עלא/.test(String(e.desc||"")+" "+String(e.notes||""))?"עלא":"";
+}
+const lgOwedAlaa=()=>(LG&&LG.expenses||[]).filter(e=>e&&!e.cancelled&&e.status==="מאושר"&&lgPayerOf(e)==="עלא");
+function lgPayChips(e){
+  const p=lgPayerOf(e);
+  if(!canLgWrite()||!e.id)return p?`<span class="sub">שילם: ${esc(p)}</span>`:"";
+  return `<span class="chips lg-pay"><span class="ql">מי שילם:</span>${LG_PAYERS.map(w=>`<button class="chip${p===w?" on":""}" type="button" data-lgpy="${esc(e.id)}" data-v="${w}">${w}</button>`).join("")}</span>${p==="עלא"&&!e.cancelled?` <span class="tag warn">חוב לעלא ${ils(e.gross)}</span>`:""}`;
+}
+function lgDecBtns(kind,id,d,w){
+  if(!canLgWrite())return "";
+  const at=`data-k="${kind}" data-id="${esc(id)}"${d!=null?` data-d="${esc(d)}" data-w="${esc(w)}"`:""}`;
+  return `<button class="btn sm pri" type="button" data-lgd3="ok" ${at}>מאושר</button><button class="btn sm" type="button" data-lgd3="no" ${at}>לא מאושר</button><button class="btn sm" type="button" data-lgd3="edit" ${at}>שינוי</button>`;
+}
+function lgCheckWho(c){
+  const sup=String(c.supplier||"").trim();
+  const rep=/(^|[^א-ת])עלא/.test(sup)||/^נוכחות\s*·\s*עלא/.test(String(c.topic||""));
+  const names=((LG&&LG.a02&&LG.a02.workers)||[]).map(w=>w.name).filter(Boolean);
+  const txt=String(c.reason||"")+" "+String(c.topic||"");
+  const workers=names.filter(n=>txt.indexOf(n)>=0);
+  return {rep,workers};
+}
+function lgAlaaBlock(){
+  const L=lgOwedAlaa();if(!L.length)return "";
+  const sum=L.reduce((s,e)=>s+(Number(e.gross)||0),0);
+  return `<h2>החזר לעלא — ${ils(sum)} (${L.length})</h2><p class="sub">הוצאות ששילם עלא ועדיין לא הוחזרו. אחרי שהחזרת לו — לחץ «חנוך» ואין חוב. הסכום ללקוח לא משתנה.</p>${L.map(e=>`<div class="item"><div class="qline"><h3>${esc(e.id)} · ${short(e.date)} · ${esc(shortLabel(lgT([e.supplier,e.desc].filter(Boolean).join(" · ")),44))} · ${ils(e.gross)}</h3></div><div class="row" style="margin-top:4px;flex-wrap:wrap">${lgPayChips(e)}</div></div>`).join("")}`;
+}
+function lgAlaaBar(){
+  if(!canLgWrite())return "";
+  const L=lgOwedAlaa();if(!L.length)return "";
+  const sum=L.reduce((s,e)=>s+(Number(e.gross)||0),0);
+  return `<div class="note" id="lg-alaa" style="border-color:var(--warn);margin:10px 0"><b>חוב לעלא: ${ils(sum)}</b> · ${L.length} הוצאות ששילם ועדיין לא הוחזרו <button type="button" class="dash-more" data-view="inbox">לרשימה ‹</button></div>`;
+}
+let LGE=null;
+function lgDlgVal(id){const el=document.getElementById(id);return el?String(el.value==null?"":el.value).trim():""}
+function openLgEditCheck(id){
+  const c=(LG.checks||[]).find(x=>x.id===id);if(!c)return toast("השורה לא נמצאה — רענן",true);
+  LGE={kind:"ck",id};
+  secDlg(`${dlgHead("שינוי · "+esc(id))}<p class="sub">עריכת שורה בלשונית «לבדיקה». המזהה, הסטטוס והמקור לא משתנים. השינוי נרשם בתיעוד.</p>
+  <label class="f"><span>נושא</span><input id="lge-topic" maxlength="200" value="${esc(lgT(c.topic))}"></label>
+  <label class="f" style="margin-top:8px"><span>ספק / מדווח</span><input id="lge-supplier" maxlength="120" value="${esc(lgT(c.supplier))}"></label>
+  <label class="f" style="margin-top:8px"><span>סכום משוער ₪</span><input id="lge-guess" type="number" step="0.01" min="0" inputmode="decimal" value="${c.guessAmount==null?"":esc(c.guessAmount)}"></label>
+  <label class="f" style="margin-top:8px"><span>תיאור / סיבה</span><textarea id="lge-reason" rows="4" maxlength="2000">${esc(lgT(c.reason))}</textarea></label>
+  <label class="f" style="margin-top:8px"><span>הערות</span><textarea id="lge-notes" rows="2" maxlength="2000">${esc(c.notes||"")}</textarea></label>
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lge-save>שמור</button><button class="btn" type="button" data-x>ביטול</button></div>`);
+}
+function openLgEditExp(id){
+  const e=(LG.expenses||[]).find(x=>x.id===id);if(!e)return toast("ההוצאה לא נמצאה — רענן",true);
+  const cats=[...new Set(((LG.lists||{}).categories||[]).concat(e.category?[e.category]:[]))];
+  const p=lgPayerOf(e);
+  LGE={kind:"ex",id,payer:p};
+  secDlg(`${dlgHead("שינוי · "+esc(id))}<p class="sub">${e.status==="מאושר"?"ההוצאה מאושרת — שינוי סכום ישנה את החיוב ללקוח. ":""}המע״מ מחושב מחדש באותו יחס. השינוי נרשם בתיעוד.</p>
+  <label class="f"><span>ספק</span><input id="lge-supplier" maxlength="120" value="${esc(lgT(e.supplier))}"></label>
+  <label class="f" style="margin-top:8px"><span>תיאור</span><input id="lge-desc" maxlength="500" value="${esc(lgT(e.desc))}"></label>
+  <label class="f" style="margin-top:8px"><span>קטגוריה</span><select id="lge-category"><option value="">—</option>${cats.map(x=>`<option value="${esc(x)}"${x===e.category?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
+  <label class="f" style="margin-top:8px"><span>סכום כולל מע״מ ₪</span><input id="lge-amount" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(e.gross)}"></label>
+  <div class="f" style="margin-top:8px"><span>מי שילם</span><div class="chips">${LG_PAYERS.map(w=>`<button class="chip${p===w?" on":""}" type="button" data-lge-pay="${w}">${w}</button>`).join("")}</div></div>
+  <label class="f" style="margin-top:8px"><span>הערות</span><textarea id="lge-notes" rows="2" maxlength="2000">${esc(e.notes||"")}</textarea></label>
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lge-save>שמור</button><button class="btn" type="button" data-x>ביטול</button></div>`);
+}
+function openLgEditPres(row){
+  const r=(lgA02()&&lgA02().attendance||[]).find(x=>x.row===+row);if(!r)return toast("השורה לא נמצאה — רענן",true);
+  LGE={kind:"pr",row:r.row,date:r.date,worker:r.worker};
+  secDlg(`${dlgHead("שינוי נוכחות · "+esc(r.worker)+" · "+esc(short(r.date)))}<p class="sub">שעות והערה בלבד. אם נרשמת יציאה — הנוכחות מאושרת כמו תמיד (כלל היציאה). השינוי נרשם בתיעוד.</p>
+  <div class="grid2"><label class="f"><span>שעת התחלה</span><input id="lge-start" type="time" value="${esc(r.start||"")}"></label><label class="f"><span>שעת סיום</span><input id="lge-end" type="time" value="${esc(r.end||"")}"></label></div>
+  <label class="f" style="margin-top:8px"><span>הערה</span><input id="lge-note" maxlength="500" value="${esc(r.notes||"")}"></label>
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lge-save>שמור</button>${lgPriceOk()?`<button class="btn" type="button" data-lgd-open="${r.row}">שינוי מחיר</button>`:""}<button class="btn" type="button" data-x>ביטול</button></div>`);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-lgd3],[data-lgpy],[data-lge-save],[data-lge-pay]");if(!b||!LG||!isLedger())return;
+  const d=b.dataset;
+  if(!canLgWrite())return toast("פעולה של מנהל בלבד",true);
+  if(d.lgePay!=null){if(!LGE)return;LGE.payer=d.lgePay;b.parentNode.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));return}
+  if(d.lgpy){
+    const id=d.lgpy,w=d.v,x=(LG.expenses||[]).find(y=>y.id===id);
+    if(x&&lgPayerOf(x)===w)return;
+    const q=w==="חנוך"?"חנוך שילם / החזיר לעלא את "+id+"? החוב לעלא יתבטל. הסכום ללקוח לא משתנה.":"לסמן שעלא שילם את "+id+"? עלא זכאי להחזר. הסכום ללקוח לא משתנה.";
+    if(!confirm(q))return;
+    return lgAct(id+" · שילם: "+w,()=>run("ledgerSetExpensePayer",id,w),b,"payer:"+id);
+  }
+  if(d.lgd3){
+    const k=d.k,id=d.id,a=d.lgd3;
+    if(k==="ck"){
+      const el=document.getElementById("lgca-"+id),ans=el?String(el.value||"").trim():"";
+      if(a==="edit")return openLgEditCheck(id);
+      const dec=a==="ok"?"מאושר":"לא מאושר";
+      if(a==="no"&&!confirm("לסמן «לא מאושר» ל-"+id+"? השורה לא נמחקת, רק מסומנת «בוטל»."))return;
+      return lgAct(id+" · "+dec,()=>run("ledgerDecideCheck",id,dec,ans),b,"ck:"+id);
+    }
+    if(k==="ex"){
+      if(a==="edit")return openLgEditExp(id);
+      if(a==="ok"){if(!confirm("לאשר את "+id+"? ההוצאה תיספר ללקוח."))return;return lgAct(id+" · מאושר",()=>run("ledgerSetExpenseStatus",id,"מאושר"),b,"st:"+id)}
+      if(!confirm("לסמן «לא מאושר» ל-"+id+"? ההוצאה לא נמחקת, רק מסומנת «בוטל» ולא תיספר בסכומים."))return;
+      return lgAct(id+" · לא מאושר",()=>run("ledgerSetExpenseStatus",id,"בוטל"),b,"st:"+id);
+    }
+    if(k==="pr"){
+      const row=+id,dt=d.d,w=d.w;
+      if(a==="edit")return openLgEditPres(row);
+      if(a==="ok"){if(!confirm("לאשר נוכחות של "+w+" ב-"+dt+"? (אין שעת יציאה)"))return;return lgAct("אושרה נוכחות · "+w,()=>run("ledgerApprovePresence",row,dt,w),b,"pres:"+row)}
+      if(!confirm("לסמן «לא מאושר» לנוכחות של "+w+" ב-"+dt+"? השורה לא נמחקת, רק מסומנת «בוטל». נוסחאות השכר בגיליון לא משתנות."))return;
+      return lgAct("נוכחות · לא מאושר · "+w,()=>run("ledgerRejectPresence",row,dt,w),b,"presno:"+row);
+    }
+    if(k==="pb"){return lgPriceOk()?openLgDay(+id):toast("פעולה של הבעלים בלבד",true)}
+    return;
+  }
+  if(b.hasAttribute("data-lge-save")&&LGE){
+    const E=LGE;let call,label;
+    if(E.kind==="ck"){
+      const g=lgDlgVal("lge-guess");
+      const o={topic:lgDlgVal("lge-topic"),supplier:lgDlgVal("lge-supplier"),guessAmount:g,reason:lgDlgVal("lge-reason"),notes:lgDlgVal("lge-notes")};
+      call=()=>run("ledgerEditCheck",E.id,o);label=E.id+" · עודכן";
+    }else if(E.kind==="ex"){
+      const am=lgDlgVal("lge-amount");
+      if(am!==""&&!(Number(am)>0))return toast("סכום לא תקין",true);
+      const o={supplier:lgDlgVal("lge-supplier"),desc:lgDlgVal("lge-desc"),category:lgDlgVal("lge-category"),amount:am,payer:E.payer||"",notes:lgDlgVal("lge-notes")};
+      if(!confirm("לשמור שינויים ב-"+E.id+"?"))return;
+      call=()=>run("ledgerEditExpense",E.id,o);label=E.id+" · עודכן";
+    }else if(E.kind==="pr"){
+      const o={start:lgDlgVal("lge-start"),end:lgDlgVal("lge-end"),note:lgDlgVal("lge-note")};
+      call=()=>run("ledgerEditPresence",E.row,E.date,E.worker,o);label="עודכנה נוכחות · "+E.worker;
+    }else return;
+    $("#dlg").close();LGE=null;
+    return lgAct(label,call,b,"edit:"+(E.id||E.row));
+  }
+});
 function lgAct(label,call,b,key){
   return act(res=>(res&&res.message)||label,call,{btn:b,key:"lg:"+key,noRefresh:true,done:()=>{if(isLedger())loadLedger(true)}});
 }
@@ -1903,7 +2099,7 @@ function vLgWork(){
   const card=w=>{
     const key="lgw:"+w.row,m=lgMethTxt(w.method);
     const line=`${esc(w.name)} · ${esc(m)} · ${w.base==null?"–":ils(w.base)}${lgIsQty(w.method)?"":w.ot!=null?" · ש״נ "+ils(w.ot)+"/ש׳":""}`;
-    const tags=`<span class="tag${w.active?" ok":""}">${w.active?"פעיל":"לא פעיל"}</span>${w.planned?`<span class="tag warn">שינוי מתוכנן מ-${esc(short(w.planned.from))}</span>`:""}${lgA02().billCols&&lgA02().billCols.workers?(w.bill!=null?`<span class="tag ok">לגבייה ${ils(w.bill)}/יום</span>`:'<span class="tag warn">אין מחיר לגבייה</span>'):""}`;
+    const tags=`<span class="tag${w.active?" ok":""}">${w.active?"פעיל":"לא פעיל"}</span>${w.todayStatus?`<span class="tag${w.todayStatus==="נמצא היום"?" ok":w.todayStatus==="ממתין לאישור"?" warn":""}">${esc(w.todayStatus)}</span>`:""}${w.planned?`<span class="tag warn">שינוי מתוכנן מ-${esc(short(w.planned.from))}</span>`:""}${lgA02().billCols&&lgA02().billCols.workers?(w.bill!=null?`<span class="tag ok">לגבייה ${ils(w.bill)}/יום</span>`:'<span class="tag warn">אין מחיר לגבייה</span>'):""}`;
     const btns=canLgWrite()?`${w.pendingApply||w.billPendingApply?`<button class="btn sm pri" type="button" data-lgw-apply="${esc(w.name)}">החל עכשיו</button>`:""}<button class="btn sm" type="button" data-lgw-edit="${esc(w.name)}">עריכה</button>${lgPriceOk()?`<button class="btn sm" type="button" data-lgw-price="${esc(w.name)}">✏️ שנה מחיר</button>`:""}`:"";
     const hist=(w.history||[]).map(h=>`<div class="sub">${h.from?esc(h.from):"קודם"}: ${esc(lgRateTxt(h.method,h.base,h.ot))}</div>`).join("");
     const body=`<p class="sub">${w.phone?"טלפון: <bdi>"+esc(w.phone)+"</bdi> · ":""}${w.lang?"שפה: "+esc(w.lang)+" · ":""}${w.start?"התחלה: "+esc(w.start)+" · ":""}שורה ${w.row}</p>${w.planned?`<p class="sub">מתוכנן מ-${esc(w.planned.from)}: ${esc(lgRateTxt(w.planned.method,w.planned.base,w.planned.ot))}</p>`:""}${w.pendingApply?`<p class="sub">הגיע זמנו: ${esc(lgRateTxt(w.pendingApply.method,w.pendingApply.base,w.pendingApply.ot))} (מ-${esc(w.pendingApply.from)}) — בגיליון עדיין התעריף הקודם</p>`:""}${w.notes?`<p class="sub">${linkify(w.notes)}</p>`:""}${hist?`<p class="sub"><b>היסטוריית תעריפים</b></p>${hist}`:""}${lgBillHist(w)}`;
@@ -1923,7 +2119,7 @@ function lgPendingBill(){const a=lgA02();return a&&a.billCols&&a.billCols.attend
 function lgPriceItem(r){
   const wd=r.bill.wageDay,k=r.row,at=`data-d="${esc(r.date)}" data-w="${esc(r.worker)}"`;
   const b=(lbl,p,h)=>`<button class="btn sm" type="button" data-lgb="${k}" ${at} data-p="${p}" data-h="${h}">${lbl}</button>`;
-  const btns=(wd>0?b("+100 ("+ils(wd+100)+")",wd+100,"plus100")+b("+150 ("+ils(wd+150)+")",wd+150,"plus150"):"")+`<button class="btn sm pri" type="button" data-lgb-x="${k}">סכום אחר</button>`+(lgPriceOk()?`<button class="btn sm" type="button" data-lgd-open="${k}">✏️ שנה מחיר</button>`:"");
+  const btns=(wd>0?b("+100 ("+ils(wd+100)+")",wd+100,"plus100")+b("+150 ("+ils(wd+150)+")",wd+150,"plus150"):"")+`<button class="btn sm pri" type="button" data-lgb-x="${k}">סכום אחר</button>`+(lgPriceOk()?`<button class="btn sm" type="button" data-lgd-open="${k}">שינוי</button>`:"");
   const other=LGBX[k]?`<div class="row" style="margin-top:6px"><input id="lgb-x-${k}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="מחיר ליום ₪" style="max-width:160px"><button class="btn sm pri" type="button" data-lgb-other="${k}" ${at}>אשר סכום</button></div>`:"";
   return `<div class="item lg-pbar"><div class="qline"><h3>ממתין לאישור מחיר · ${esc(short(r.date))} · ${esc(r.worker)}</h3></div><p class="sub">אין מחיר לגבייה לפועל בתאריך זה. ${r.bill.factor!=null&&r.bill.factor!==1?Math.round(r.bill.factor*100)+"% מיום · ":""}שורה ${r.row}</p><div class="row" style="flex-wrap:wrap;gap:6px">${btns}</div>${other}</div>`;
 }
@@ -1936,7 +2132,7 @@ function lgPendingPresence(){const a=lgA02();return a&&a.hasAttendance?(a.attend
 function lgPresenceBar(){
   if(!canLgWrite())return "";
   const L=lgPendingPresence();if(!L.length)return "";
-  const one=r=>`<div class="item"><div class="qline"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns"><button class="btn sm pri" type="button" data-lgp-ok="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}">אשר נוכחות</button>${lgPriceOk()?`<button class="btn sm" type="button" data-lgd-open="${r.row}">✏️ שנה מחיר</button>`:""}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
+  const one=r=>`<div class="item"><div class="qline"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
   return `<div class="note" id="lg-pres" style="border-color:var(--warn);margin:10px 0"><b>ממתין לאישור נוכחות — ${L.length}</b><p class="sub" style="margin:2px 0 6px">אם נרשמה יציאה, הנוכחות מאושרת אוטומטית.</p>${L.slice(0,12).map(one).join("")}${L.length>12?`<p class="sub">ועוד ${L.length-12}…</p>`:""}</div>`;
 }
 /* ===== v3.19.2: «תשלומים מהלקוח» — הבעלים בלבד. הנתונים (כולל אסמכתא / הערות) נטענים לפי דרישה מ-ledgerPaymentsList ולא נמצאים בצילום של הלקוח ===== */
@@ -1975,12 +2171,12 @@ function openLgPay(){
 }
 let LGEX={},LGPR={};
 function lgAllPendingN(){return lgPending().length+lgPendingBill().length+lgPendingPresence().length}
-const lgPresItem=r=>`<div class="item"><div class="qline"><input type="checkbox" data-lgpr="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}" ${LGPR[r.row]?"checked":""} style="margin-top:6px"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns"><button class="btn sm pri" type="button" data-lgp-ok="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}">אשר נוכחות</button>${lgPriceOk()?`<button class="btn sm" type="button" data-lgd-open="${r.row}">✏️ שנה מחיר</button>`:""}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
+const lgPresItem=r=>`<div class="item"><div class="qline"><input type="checkbox" data-lgpr="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}" ${LGPR[r.row]?"checked":""} style="margin-top:6px"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
 function lgExpBar(){
   if(!canLgWrite())return "";
   const L=lgPending();if(!L.length)return "";
-  const one=e=>`<label class="item" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-lgex="${esc(e.id)}" ${LGEX[e.id]?"checked":""}><span><b>${esc(e.id)}</b> · ${esc(short(e.date))} · ${esc(e.supplier||"")} · ${ils(e.gross)} · <span class="tag warn">${esc(e.status||"ללא סטטוס")}</span> · <button class="btn sm pri" type="button" data-lg-st="מאושר" data-lg-id="${esc(e.id)}">אשר</button></span></label>`;
-  return `<div class="note" id="lg-exbar" style="border-color:var(--warn);margin:10px 0"><b>הוצאות ממתינות לאישור — ${L.length}</b><p class="sub" style="margin:2px 0 6px">רק הוצאה «מאושר» נספרת ללקוח. אין אישור אוטומטי.</p>${L.slice(0,20).map(one).join("")}${L.length>20?`<p class="sub">ועוד ${L.length-20}… (מסך אישורים)</p>`:""}<div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-lgex-go>אשר נבחרים</button></div></div>`;
+  const one=e=>`<label class="item" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-lgex="${esc(e.id)}" ${LGEX[e.id]?"checked":""}><span><b>${esc(e.id)}</b> · ${esc(short(e.date))} · ${esc(e.supplier||"")} · ${ils(e.gross)} · <span class="tag warn">${esc(e.status||"ללא סטטוס")}</span> · <button class="btn sm pri" type="button" data-lg-st="מאושר" data-lg-id="${esc(e.id)}">מאושר</button></span></label>`;
+  return `<div class="note" id="lg-exbar" style="border-color:var(--warn);margin:10px 0"><b>הוצאות ממתינות לאישור — ${L.length}</b><p class="sub" style="margin:2px 0 6px">רק הוצאה «מאושר» נספרת ללקוח. אין אישור אוטומטי.</p>${L.slice(0,20).map(one).join("")}${L.length>20?`<p class="sub">ועוד ${L.length-20}… (מסך אישורים)</p>`:""}<div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-lgex-go>מאושר – נבחרים</button></div></div>`;
 }
 /* v3.19: «פועלים היום» — מספר ושמות; אין נוכחות היום → היום האחרון שיש בו נוכחות */
 function lgTodayCard(){
@@ -1989,8 +2185,11 @@ function lgTodayCard(){
   let d=a.today,rows=att.filter(r=>r.date===d),last=false;
   if(!rows.length){const ds=att.map(r=>r.date).filter(x=>x<=a.today).sort();d=ds.length?ds[ds.length-1]:"";rows=d?att.filter(r=>r.date===d):[];last=true}
   const names=[...new Set(rows.map(r=>r.worker))];
-  const head=last?(d?"אין נוכחות היום · יום אחרון "+short(d):"אין נוכחות עדיין"):"פועלים היום";
-  return `<div class="dash-kpi" id="lg-today"><div class="txt"><div class="l">${esc(head)}</div><div class="v">${num(names.length)}</div><div class="hint">${names.length?esc(names.join(" · ")):"—"}</div></div></div>`;
+  // v3.25.1: נוכחות של היום נספרת גם לפני יציאה — «באתר · ממתין ליציאה» (בלי שכר עד היציאה)
+  const noExit=[...new Set(rows.filter(r=>!(r.presence&&r.presence.hasExit)).map(r=>r.worker))];
+  const head=last?(d?"אין נוכחות היום · יום אחרון "+short(d):"אין נוכחות עדיין"):(noExit.length?"פועלים היום · באתר · ממתין ליציאה":"פועלים היום");
+  const hint=names.length?esc(names.join(" · "))+(noExit.length&&!last?" · ממתין ליציאה: "+esc(noExit.join(" · ")):""):"—";
+  return `<div class="dash-kpi" id="lg-today"><div class="txt"><div class="l">${esc(head)}</div><div class="v">${num(names.length)}</div><div class="hint">${hint}</div></div></div>`;
 }
 function lgBaseLabel(m){const x=LG_METH.find(y=>y[0]===m);return "תעריף בסיס ₪ "+(x?x[2]:"")}
 function openLgWorker(name){
@@ -2209,6 +2408,21 @@ async function loadLgU(){
   try{LGU=await runTimed("ledgerClientUsers",20000)}catch(e){LGUerr=errText(e)}
   finally{LGUload=false;if(view==="lgclients")softRender()}
 }
+/* v3.23: קישור אישי לתצוגת הלקוח הנפרדת — בלי כניסה לגוגל ובלי מסך הרשאות */
+function lguMailto(u){const p=u.portal;if(!p||!p.url)return "";
+  const subj="קישור לצפייה ביומן העבודה – "+((LGU&&LGU.siteName)||"ירושלים 6");
+  const body=["שלום"+(u.name?" "+u.name:"")+",","","זה הקישור האישי שלך לצפייה בהתקדמות העבודה ובסיכומים בפרויקט ירושלים 6:",p.url,"",
+    "איך נכנסים: לוחצים על הקישור, והוא נפתח בדפדפן בטלפון או במחשב.","לא צריך חשבון Google, לא צריך סיסמה ולא צריך לאשר שום גישה.","",
+    "הקישור אישי, נא לא להעביר אותו לאחרים.","","בברכה,","חנוך טייטלבוים · C.T Projects"].join("\r\n");
+  return "mailto:"+encodeURIComponent(u.email).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body)}
+function lguPortalHtml(u){const k=u.email,p=u.portal;
+  if(!p||!p.url)return `<div class="lgu-portal" style="margin-top:10px;border-top:1px solid #e5e5e5;padding-top:8px"><p class="sub" style="margin:0 0 6px">קישור אישי (בלי כניסה לגוגל): עוד לא נוצר.</p><div class="row"><button class="btn pri" type="button" data-lgu-rot="${esc(k)}" data-has="0">צור קישור</button></div></div>`;
+  return `<div class="lgu-portal" style="margin-top:10px;border-top:1px solid #e5e5e5;padding-top:8px"><p class="sub" style="margin:0 0 6px">קישור אישי ללקוח — נפתח בלי כניסה לגוגל ובלי מסך הרשאות${p.at?" · נוצר "+esc(p.at):""}${u.active?"":" · הלקוח מושבת, הקישור לא עובד"}</p>
+    <input id="lgu-link-${esc(k)}" value="${esc(p.url)}" readonly dir="ltr" style="width:100%;font-size:12px" onclick="this.select()">
+    <div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn" type="button" data-lgu-copy="${esc(k)}">העתק קישור</button><a class="btn" href="${esc(lguMailto(u))}" target="_blank" rel="noopener" data-lgu-mail="${esc(k)}">שלח הזמנה במייל</a><button class="btn" type="button" data-lgu-rot="${esc(k)}" data-has="1">צור קישור חדש</button></div></div>`}
+function lguCopy(k){const el=document.getElementById("lgu-link-"+k);if(!el)return;const v=el.value;
+  const ok=()=>toast("הקישור הועתק"),manual=()=>{try{el.focus();el.select();el.setSelectionRange&&el.setSelectionRange(0,v.length);if(document.execCommand&&document.execCommand("copy"))return ok()}catch(e){}toast("סמן את הקישור והעתק ידנית",true)};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(v).then(ok,manual)}catch(e){}manual()}
 function vLgClients(){
   if(!LGU){if(LGUerr)return `<p class="empty">שגיאה: ${esc(LGUerr)}</p>`;if(!LGUload)setTimeout(loadLgU,0);return '<div class="load"><div><div class="spin"></div>טוען לקוחות…</div></div>'}
   const L=LGU.labels||{},keys=Object.keys(L);
@@ -2216,12 +2430,12 @@ function vLgClients(){
     return `<div class="item"><div class="row sp"><h3>${u?esc(u.name||u.email):"לקוח חדש"}</h3>${u?`<span class="tag ${u.active?"ok":""}">${u.active?"פעיל":"מושבת"}</span>`:""}</div>
     <div class="grid2"><label class="f"><span>אימייל Google</span><input id="lgu-email-${esc(k)}" value="${esc(u?u.email:"")}" ${u?"readonly":""} dir="ltr"></label><label class="f"><span>שם</span><input id="lgu-name-${esc(k)}" value="${esc(u?u.name:"")}"></label></div>
     <p class="sub" style="margin:8px 0 2px">מה הלקוח רואה:</p><div class="grid2">${keys.map(x=>`<label class="f"><span><input type="checkbox" data-lgu-v="${esc(k)}" value="${esc(x)}" ${vs.includes(x)?"checked":""} style="width:auto;min-height:0"> ${esc(L[x])}</span></label>`).join("")}</div>
-    <div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-lgu-save="${esc(k)}">שמור</button>${u?`<button class="btn" type="button" data-lgu-active="${esc(k)}" data-on="${u.active?0:1}">${u.active?"השבת":"הפעל"}</button><button class="btn" type="button" data-lgu-prev="${esc(k)}">מה הוא רואה</button>`:'<button class="btn" type="button" data-lgu-prev="">תצוגה מקדימה</button>'}</div></div>`};
-  return `<h1>לקוחות — צפייה בלבד</h1><p class="sub">כניסה עם חשבון Google (האימייל כאן). הלקוח רואה רק את ${esc(LGU.site||"A02")} ורק את מה שסימנת — אף פעם לא שכר, היסטוריית שכר או מסך השכר. האכיפה בשרת. אין לשתף איתו את הגיליונות עצמם.</p>
+    <div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-lgu-save="${esc(k)}">שמור</button>${u?`<button class="btn" type="button" data-lgu-active="${esc(k)}" data-on="${u.active?0:1}">${u.active?"השבת":"הפעל"}</button><button class="btn" type="button" data-lgu-prev="${esc(k)}">מה הוא רואה</button>`:'<button class="btn" type="button" data-lgu-prev="">תצוגה מקדימה</button>'}</div>${u?lguPortalHtml(u):""}</div>`};
+  return `<h1>לקוחות — צפייה בלבד</h1><p class="sub">ללקוח יש קישור אישי (למטה בכל לקוח) — נפתח בלי חשבון Google ובלי מסך הרשאות. כניסה עם חשבון Google לאפליקציה הזו עדיין אפשרית (האימייל כאן). הלקוח רואה רק את ${esc(LGU.site||"A02")} ורק את מה שסימנת — אף פעם לא שכר, היסטוריית שכר או מסך השכר. האכיפה בשרת. אין לשתף איתו את הגיליונות עצמם.</p>
   ${(LGU.users||[]).map(form).join("")}<h2>הוספת לקוח</h2>${form(null)}`;
 }
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-cl-refresh],[data-lgb],[data-lgb-x],[data-lgb-other],[data-lgu-save],[data-lgu-active],[data-lgu-prev]");if(!b)return;
+  const b=e.target.closest("[data-cl-refresh],[data-lgb],[data-lgb-x],[data-lgb-other],[data-lgu-save],[data-lgu-active],[data-lgu-prev],[data-lgu-copy],[data-lgu-rot]");if(!b)return;
   const d=b.dataset;
   if(b.hasAttribute("data-cl-refresh")){CL=null;CLerr="";return render()}
   if(!LG||!canLgWrite())return toast("פעולה של חנוך בלבד",true);
@@ -2244,6 +2458,11 @@ document.addEventListener("click",e=>{
     if(!on&&!confirm("להשבית את "+k+"? המשתמש לא יימחק."))return;
     let msg="נשמר";
     return act(()=>msg,async()=>{LGU=await run("ledgerSaveClientUser",{email:u.email,name:u.name,views:u.views,active:on});msg=(LGU&&LGU.message)||"נשמר"},{btn:b,key:"lgu:"+k,noRefresh:true,done:()=>softRender()})}
+  if(d.lguCopy!=null)return lguCopy(d.lguCopy);
+  if(d.lguRot!=null){const k=d.lguRot,has=d.has==="1";
+    if(!confirm(has?"ליצור קישור חדש ל-"+k+"?\nהקישור הקודם יפסיק לעבוד (תוך דקה), וצריך לשלוח ללקוח את החדש.":"ליצור קישור אישי ל-"+k+"?"))return;
+    let msg="נוצר קישור";
+    return act(()=>msg,async()=>{LGU=await run("ledgerClientPortalRotate",k);msg=(LGU&&LGU.message)||"נוצר קישור"},{btn:b,key:"lgu:rot:"+k,noRefresh:true,done:()=>softRender()})}
   if(d.lguPrev!=null){const em=d.lguPrev;
     return act(()=>"תצוגה מקדימה",async()=>{const x=await run("ledgerClientData",em);secDlg(dlgHead("מה הלקוח רואה"+(em?" · "+em:""))+clientHtml(x))},{btn:b,key:"lgu:prev",noRefresh:true})}
 });
@@ -2259,6 +2478,10 @@ async function boot(){
     try{LS_KEYS.forEach(k=>localStorage.removeItem&&localStorage.removeItem(k))}catch(e){}
     return;
   }
+  /* v3.23: התצוגה השמורה הייתה של משתמש אחר (או לקוח) — מבטלים טעינה שרצה, מוחקים נתונים שמורים, ומתחילים נקי */
+  if(cachedMe&&!sameMe(cachedMe,ME)){loadSeq++;D=null;rendered=false;wipeLocalData();writeMe(ME);SITE=pickSite(ME);paintSite();
+    if(ME.role==="worker"){view="att";$("#meta").textContent=(ME.name||ME.email)+" · נוכחות";render();return}
+    view=siteViews()[0];return load()}
   writeMe(ME);
   /* v3.13: האתר השמור — רק אם עדיין מותר (אחרת A01). שינוי מול התצוגה השמורה → טעינה מחדש לאתר הנכון */
   const want=pickSite(ME);
