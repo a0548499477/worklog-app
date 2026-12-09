@@ -467,7 +467,18 @@ function weekCalc(ws){
     return {n,days:inW.length,ot:inW.reduce((a,r)=>a+(String(r.otOk).trim()==="כן"?otHours(r):0),0),g,prev,paid,left:prev+g-paid};
   }).sort((a,b)=>b.g-a.g);
 }
-const today=()=>iso(new Date());
+/* v3.25.6: «היום» = היום לפי ירושלים (לא שעון המכשיר) */
+const today=()=>{try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jerusalem",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}catch(e){return iso(new Date())}};
+/* v3.25.6: «נוכחות יומית» (דיווחי בוקר בלי שורת יומן עדיין) — תצוגה בלבד, בלי אישור ובלי סכום */
+const NOEXIT="אין עדיין שעת יציאה";
+const attOnly=()=>((D&&D.attendance)||[]).filter(a=>a&&a.date&&a.worker&&!a.inJournal);
+const attRowsOn=d=>attOnly().filter(a=>a.date===d).map(a=>({att:true,row:"att"+a.row,date:a.date,worker:a.worker,start:a.start||"",end:a.end||"",note:a.note||"",status:"ממתין לאישור",site:"",desc:a.desc||""}));
+const attPend=()=>{const from=addD(today(),-14);return attOnly().filter(a=>a.date>=from).sort((x,y)=>y.date.localeCompare(x.date)||x.row-y.row)};
+const attTags=r=>`<span class="tag warn">ממתין לאישור</span>${String(r.end||"").trim()?"":` <span class="tag">${NOEXIT}</span>`}`;
+function attPendHtml(){
+  const L=attPend();
+  return L.map(a=>`<div class="item"><div class="row sp"><h3>${esc(a.worker)}</h3>${attTags(a)}</div><p class="sub">${fmt(a.date)} · <span dir="ltr">${esc(a.start||"—")}–${esc(a.end||"—")}</span>${String(a.end||"").trim()?"":" · "+NOEXIT}</p>${a.note?`<p class="sub">${esc(a.note)}</p>`:""}</div>`).join("");
+}
 // v3.6: שורת יומן מאושרת = ✔ בעמודת «אושר», או חותמת אישור באפליקציה, או «מאושר (NN%)» עם NN ≥ 90,
 // או «מאושר» בלי אחוז כשהביטחון לא מתחת ל-90%.
 // השרת מחשב r.approved (Dashboard.gs); כאן גיבוי לנתונים שמורים ישנים.
@@ -534,7 +545,7 @@ function renderMoreSheet(rest,n){
   if(!moreOpen||!rest.length){el.hidden=true;el.innerHTML="";return}
   el.innerHTML=moreSheetHtml(rest,n);el.hidden=false;
 }
-function nav(){if(ME&&ME.client){$("#nav").innerHTML="";return}if(isLedger())return ledgerNav();const n=D?inboxItems().length:0;
+function nav(){if(ME&&ME.client){$("#nav").innerHTML="";return}if(isLedger())return ledgerNav();const n=D?inboxItems().length+attPend().length:0;
   const tabs=TABS.filter(([k])=>ME&&!ME.blocked&&tabOk(k));
   const compact=isMobileNav()&&tabs.length>5;
   let items=tabs,rest=[];
@@ -550,7 +561,7 @@ function nav(){if(ME&&ME.client){$("#nav").innerHTML="";return}if(isLedger())ret
 }
 const confColor=c=>c==null?"var(--mut)":c>=.9?"var(--ok)":c>=.7?"var(--warn)":"var(--bad)";
 const stTag=r=>/בוטל|נדחה/.test(r.status)?`<span class="tag">${/נדחה/.test(r.status)?"נדחה":"בוטל"}</span>`:r.autoReg?'<span class="tag ok">✔ יום רגיל (אוטומטי)</span>':String(r.ok).trim()==="✔"?'<span class="tag ok">✔ אושר</span>':journalApproved(r)?`<span class="tag ok">${esc(r.status||"אושר")}</span>`:`<span class="tag warn">${esc(r.status||"ללא סטטוס")}</span>`;
-const dates=()=>[...new Set(D.journal.map(r=>r.date).filter(valid))].sort();
+const dates=()=>[...new Set(D.journal.map(r=>r.date).concat(attOnly().map(a=>a.date)).filter(valid))].sort();
 // עדכון 9: טקסט חופשי בכרטיסים — קודם escape ואז כתובות http(s) לקישורים
 const linkify=v=>esc(String(v??"").slice(0,4000)).replace(/https?:\/\/[^\s<>"']+/g,u=>{const m=u.match(/^(.*?)([.,)\]]*)$/);return `<a href="${m[1]}" target="_blank" rel="noopener">${m[1]}</a>${m[2]}`});
 const linkBtns=ls=>ls&&ls.length?`<div class="links">${ls.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${/maps/.test(u)?"📍 מיקום":/folders/.test(u)?"📁 תיקייה":"▶ קובץ "+(i+1)}</a>`).join("")}</div>`:"";
@@ -694,7 +705,7 @@ function svgLines(series,opts){
    הגעה = יש שעת התחלה בלי שעת סיום; יציאה = לכל השורות של הפועל יש סיום. «נשארו» = בלי סיום אחרי 16:00 (שעון ירושלים).
    לא מבדילים בין «נשאר» ל«שכח לדווח יציאה». כרטיס ש״נ נפתח רק עם דיווח הסיום — לא כאן ----- */
 const PRES_CUT=16*60;
-const dashAnchor=()=>dates().includes(today())?today():(dates().slice(-1)[0]||today());
+const dashAnchor=()=>today(); /* v3.25.6: «היום» תמיד היום לפי ירושלים; אם אין נוכחות — אומרים זאת במפורש */
 function jlmMins(){
   const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusalem",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
   const g=t=>+((p.find(x=>x.type===t)||{}).value||0);
@@ -751,7 +762,7 @@ function presenceStatus(rows,nowMins,live,anchorDate){
 }
 function presenceNow(){
   const a=dashAnchor();
-  return presenceStatus(D.journal.filter(r=>r.date===a),jlmMins(),a===today(),a);
+  return presenceStatus(D.journal.filter(r=>r.date===a).concat(attRowsOn(a)),jlmMins(),a===today(),a);
 }
 function presenceHtml(st){
   return `<div id="pres" class="pres ${st.tone}"${st.text?"":" hidden"}><i></i><span id="pres-t">${st.html}</span></div><div id="pres-h" class="hint pres-h"${st.hint?"":" hidden"}>${esc(st.hint)}</div>`;
@@ -897,10 +908,13 @@ function vDash(){
   const anchor=dashAnchor();
   const ym=ymOf(anchor), ws=wkStart(anchor), we=addD(ws,6);
   const todayRows=D.journal.filter(r=>r.date===anchor);
+  const attToday=attRowsOn(anchor);
+  const noExitN=todayRows.filter(r=>String(r.start||"").trim()&&!String(r.end||"").trim()&&wage(r)===0).length+attToday.filter(r=>!String(r.end||"").trim()).length;
+  const lastDay=dates().filter(d=>d<anchor).slice(-1)[0]||"";
   const weekRows=D.journal.filter(r=>r.date>=ws&&r.date<=we);
   const monthRows=D.journal.filter(r=>inMonth(r.date,ym));
-  const present=new Set(todayRows.map(r=>r.worker)).size;
-  const teamN=(D.workers||[]).length||present;
+  const present=new Set(todayRows.concat(attToday).map(r=>r.worker)).size;
+  const teamN=Math.max((D.workers||[]).length,present);
   const costToday=todayRows.reduce((a,r)=>a+wage(r),0);
   const costWeek=weekRows.reduce((a,r)=>a+wage(r),0);
   const costMonth=monthRows.reduce((a,r)=>a+wage(r),0);
@@ -924,8 +938,8 @@ function vDash(){
   presenceTimer();PRES_STAY=staySig();
   const kpis=`<div class="dash-kpis">
     ${spendCube()}
-    <div class="dash-kpi">${svgDonut(present,teamN)}<div class="txt"><div class="l">עובדים היום</div><div class="v">${present}/${teamN}</div>${presenceHtml(presenceNow())}${stayMini(stayCandidates())}</div></div>
-    <div class="dash-kpi">${ico("#F4EEDC","#766526",'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>')}<div class="txt"><div class="l">עלות היום</div><div class="v">${ils(costToday)}</div></div></div>
+    <div class="dash-kpi">${svgDonut(present,teamN)}<div class="txt"><div class="l">עובדים היום</div><div class="v">${present}/${teamN}</div>${presenceHtml(presenceNow())}${(!todayRows.length&&!attToday.length)?`<div class="pres gray"><i></i><span>אין נוכחות רשומה להיום (${short(anchor)})${lastDay?" · הדיווח האחרון: "+short(lastDay):""}</span></div>`:""}${attToday.length?`<div class="hint">${attToday.length} ממתינים לאישור${attToday.some(r=>!r.end)?" · "+NOEXIT:""}</div>`:""}${stayMini(stayCandidates())}</div></div>
+    <div class="dash-kpi">${ico("#F4EEDC","#766526",'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>')}<div class="txt"><div class="l">עלות היום</div>${(costToday===0&&noExitN)?`<div class="v" style="font-size:15px;line-height:1.3">${NOEXIT}</div>`:`<div class="v">${ils(costToday)}</div>${noExitN?`<div class="hint">ל-${noExitN} עדיין ${NOEXIT.replace("אין עדיין","אין")}</div>`:""}`}</div></div>
     <div class="dash-kpi">${ico("#E8F4F2","#2BB39A",'<path d="M3 7h7l2 3h9v9H3z"/>')}<div class="txt"><div class="l">חומרים השבוע</div><div class="v">${hasFin?ils(matWeek):"—"}</div></div></div>
     <div class="dash-kpi">${ico("#E8F7EE","#22B45C",'<path d="M4 19V5M10 19V9M16 19V7M22 19V11"/>')}<div class="txt"><div class="l">פועלים השבוע</div><div class="v">${ils(costWeek)}</div>${reconLine("עלות שכר השבוע",costWeek,(D.sheetKpis||{}).weekWage)?`<div class="hint recon">${esc(reconLine("עלות שכר השבוע",costWeek,(D.sheetKpis||{}).weekWage))}</div>`:""}</div></div>
     <div class="dash-kpi${incWeek>0?" up":""}">${ico("#E8F7EE","#22B45C",'<path d="M12 19V5M7 10l5-5 5 5"/>')}<div class="txt"><div class="l">הכנסות השבוע</div><div class="v">${hasFin?ils(incWeek):"—"}</div><div class="hint">${incHint}</div></div></div>
@@ -944,9 +958,9 @@ function vDash(){
   weekRows.forEach(r=>{hoursBy[r.worker]=(hoursBy[r.worker]||0)+dayHours(r)});
   const hourItems=Object.entries(hoursBy).sort((a,b)=>b[1]-a[1]).map(([l,v],i)=>({l,v,c:CHART_C[i%CHART_C.length],show:num(v)+" ש׳"}));
 
-  const att=todayRows.slice().sort((a,b)=>(a.start||"").localeCompare(b.start||""));
+  const att=todayRows.concat(attToday).sort((a,b)=>(a.start||"").localeCompare(b.start||""));
   const attCard=`<div class="table-card"><h3>נוכחות היום</h3><p class="sub">${fmt(anchor)}${sitesToday.length?" · "+esc(sitesToday.join(", ")):""}</p>
-    <div class="dash-list">${att.length?att.map(r=>`<button type="button" data-row="${r.row}"><span><div class="nm">${esc(r.worker)}</div><div class="meta"><span dir="ltr">${esc(r.start||"—")}–${esc(r.end||"—")}</span></div></span><span>${stTag(r)}</span></button>`).join(""):'<p class="empty">אין דיווחים להיום.</p>'}</div>
+    <div class="dash-list">${att.length?att.map(r=>r.att?`<div class="dash-row"><span><div class="nm">${esc(r.worker)}</div><div class="meta"><span dir="ltr">${esc(r.start||"—")}–${esc(r.end||"—")}</span>${r.end?"":" · "+NOEXIT}</div></span><span>${attTags(r)}</span></div>`:`<button type="button" data-row="${r.row}"><span><div class="nm">${esc(r.worker)}</div><div class="meta"><span dir="ltr">${esc(r.start||"—")}–${esc(r.end||"—")}</span></div></span><span>${stTag(r)}</span></button>`).join(""):'<p class="empty">אין דיווחים להיום.</p>'}</div>
     <button type="button" class="dash-more" data-view="today">ליום הזה ‹</button></div>`;
 
   const recent=[...D.journal].filter(r=>valid(r.date)).sort((a,b)=>b.date.localeCompare(a.date)||b.row-a.row).slice(0,8);
@@ -957,10 +971,10 @@ function vDash(){
 
   const expN=pendingExpenses().length,expSum=pendingExpenses().reduce((a,r)=>a+(+r.amount||0),0);
   const pendCard=`<div class="table-card"><h3>אישורים ממתינים</h3><p class="sub">${pending.length} פתוחים${expN?` · ${expN} הוצאות לבדיקה (${ils(expSum)})`:""} · גם ${openDocs.length} מסמכים בלי תשלום</p>
-    <div class="dash-list">${pending.length?pending.slice(0,6).map(x=>{
+    <div class="dash-list">${attPendHtml()}${pending.length?pending.slice(0,6).map(x=>{
       if(x.k==="stay")return `<button type="button" data-view="inbox"><span><div class="nm">נשארים אחרי 16:00</div><div class="meta">${esc(x.c.names.join(", "))}</div></span><span class="tag warn">הישארות</span></button>`;
       const c=qParts(x,true);return `<div class="dash-q"><span class="nm">${c.q}</span><span class="qbtns">${c.btns}</span></div>`;
-    }).join(""):'<p class="empty">אין מה לאשר.</p>'}</div>
+    }).join(""):(attPend().length?"":'<p class="empty">אין מה לאשר.</p>')}</div>
     <button type="button" class="dash-more" data-view="inbox">לכל האישורים ‹</button></div>`;
 
   const dueRows=wk.filter(x=>x.left>.01);
@@ -1029,16 +1043,18 @@ function vDash(){
 
 function vToday(){
   const ds=dates();if(!ds.includes(curDay))curDay=ds[ds.length-1]||"";
-  const rs=D.journal.filter(r=>r.date===curDay),i=ds.indexOf(curDay);
-  const cost=rs.reduce((a,r)=>a+wage(r),0),ws=wkStart(curDay),wk=weekCalc(ws);
+  const rsJ=D.journal.filter(r=>r.date===curDay),rs=rsJ.concat(attRowsOn(curDay)),i=ds.indexOf(curDay);
+  const noExitN=rsJ.filter(r=>String(r.start||"").trim()&&!String(r.end||"").trim()&&wage(r)===0).length+rs.filter(r=>r.att&&!String(r.end||"").trim()).length;
+  const noToday=!ds.includes(today())?`<p class="empty">אין נוכחות רשומה להיום (${short(today())}) — מוצג היום האחרון עם נתונים.</p>`:"";
+  const cost=rsJ.reduce((a,r)=>a+wage(r),0),ws=wkStart(curDay),wk=weekCalc(ws);
   const descs=[...new Set(rs.map(r=>r.desc).filter(Boolean))],links=[...new Set(rs.flatMap(r=>r.links))];
   return `<div class="row"><button class="btn sq" data-step="-1" ${i<=0?"disabled":""} aria-label="יום קודם">›</button><h1>${fmt(curDay)}</h1><button class="btn sq" data-step="1" ${i>=ds.length-1?"disabled":""} aria-label="יום הבא">‹</button></div>
-  <p class="sub">${rs.filter(r=>wage(r)>0).length} פועלים · ${esc([...new Set(rs.map(r=>siteName(r.site)))].join(", "))} · לחץ על פועל לפרטים ולתיקון</p>
-  <div class="crew">${rs.map(r=>`<button class="w" data-row="${r.row}"><div class="n">${esc(r.worker)}</div><div class="r">${ils(wage(r))}${otHours(r)?` · ${num(otHours(r))} ש״נ`:""}</div>
+  ${noToday}<p class="sub">${rs.filter(r=>r.att||wage(r)>0).length} פועלים · ${esc([...new Set(rs.map(r=>siteName(r.site)))].join(", "))} · לחץ על פועל לפרטים ולתיקון</p>
+  <div class="crew">${rs.map(r=>r.att?`<div class="w" style="cursor:default"><div class="n">${esc(r.worker)}</div><div class="r">${r.end?"":NOEXIT}</div><div class="t"><span dir="ltr">${esc(r.start||"—")}–${esc(r.end||"—")}</span></div><div style="margin-top:6px">${attTags(r)}</div></div>`:`<button class="w" data-row="${r.row}"><div class="n">${esc(r.worker)}</div><div class="r">${ils(wage(r))}${otHours(r)?` · ${num(otHours(r))} ש״נ`:""}</div>
    <div class="t"><span dir="ltr">${esc(r.start||"—")}–${esc(r.end||"—")}</span></div>
    <div class="t"><span class="dot" style="background:${confColor(r.conf)}"></span>${r.conf==null?"ביטחון לא נרשם":"ביטחון "+Math.round(r.conf*100)+"%"}</div><div style="margin-top:6px">${stTag(r)}</div></button>`).join("")}</div>${prDayLine(rs)}
   <details open><summary>מה נעשה היום</summary><div class="note">${descs.length?esc(descs[0]):"אין תיאור"}</div>${descs.length>1?`<p class="sub">יש ${descs.length} תיאורים שונים – פרטים בכרטיס כל פועל.</p>`:""}${linkBtns(links)}</details>
-  <h2>כסף</h2><div class="k"><div class="kpi"><div class="l">עלות פועלים היום</div><div class="v">${ils(cost)}</div></div>
+  <h2>כסף</h2><div class="k"><div class="kpi"><div class="l">עלות פועלים היום</div><div class="v">${(cost===0&&noExitN)?NOEXIT:ils(cost)}</div></div>
   <div class="kpi"><div class="l">ברוטו השבוע</div><div class="v">${ils(wk.reduce((a,x)=>a+x.g,0))}</div></div>
   <div class="kpi hot"><div class="l">לתשלום ביום שישי ${short(addD(ws,5))}</div><div class="v">${ils(wk.reduce((a,x)=>a+x.left,0))}</div></div></div>`;
 }
@@ -1219,7 +1235,8 @@ function vInbox(){
   const card=x=>{const c=qParts(x,false);return qWrap(c.key,c.q,c.btns,c.body,c.cls)};
   const q=(D.questions||[]).slice(-8).reverse(),aN=((D&&D.boardAlerts)||[]).length;
   return `<h1>אישורים</h1><p class="sub">${it.length} פתוחים${aN?` · ${aN} התראות מהגיליון`:""} · הוצאות נכתבות ללשונית כספים · שורות יומן נרשמות ביומן האישורים · עבודה מחוץ להסכם נכתבת ללשונית שלה${finNote("הוצאות")}${QXload?" · טוען עבודה מחוץ להסכם…":""}${QXerr?` · שגיאה בעבודה מחוץ להסכם: ${esc(QXerr)} <button class="btn sm" type="button" data-qx-reload>נסה שוב</button>`:""}</p>
-  ${it.length?it.map(card).join(""):'<p class="empty">אין מה לאשר. הכל סגור.</p>'}
+  ${attPend().length?`<h2>דיווחי בוקר — ממתינים לאישור</h2><p class="sub">נרשמו ב«נוכחות יומית» ועדיין בלי שורת יומן. אישור רק אחרי דיווח יציאה ואישור שלך — לא לפי שעון.</p>${attPendHtml()}`:""}
+  ${it.length?it.map(card).join(""):(attPend().length?"":'<p class="empty">אין מה לאשר. הכל סגור.</p>')}
   ${alertsBlock()}
   ${atBlock(false)}
   <h2>שאלות שנשלחו לפועלים</h2>${q.length?q.map(x=>`<div class="item"><div class="qline"><h3>${esc(x.worker)}: ${esc(shortLabel(x.question||"",50))}</h3><div class="qbtns"><span class="tag ${x.answer?"ok":"warn"}">${esc(x.status||"")}</span></div></div><details class="more"><summary>פרטים</summary><p>${esc(x.question)}</p><p class="sub">${esc(x.time)}${x.answer?" · תשובה: "+esc(x.answer):""}</p></details></div>`).join(""):'<p class="empty">עוד לא נשלחו שאלות. אפשר לשאול מתוך כרטיס של שורה.</p>'}`;
@@ -2530,7 +2547,7 @@ async function loadWD(quiet){
 function vAtt(){
   if(!WD){if(WDerr)return `<p class="empty">שגיאה: ${esc(WDerr)}</p>`;if(!WDload)setTimeout(loadWD,0);return '<div class="load"><div><div class="spin"></div>טוען את רשימת היום…</div></div>'}
   return `<h1>נוכחות היום</h1><p class="sub">${fmt(WD.today)} · הסימון נשמר בלשונית «נוכחות – אפליקציה». היומן היומי לא משתנה.</p>
-  <div class="crew">${WD.workers.map(w=>`<div class="w" style="cursor:default"><div class="n">${esc(w.name)}</div><div class="r">${w.reported?"דיווח היום ביומן":"עוד לא דיווח היום"}</div>
+  <div class="crew">${WD.workers.map(w=>`<div class="w" style="cursor:default"><div class="n">${esc(w.name)}</div><div class="r">${w.att?"דיווח בוקר: <span dir=\"ltr\">"+esc(w.att.start||"—")+"–"+esc(w.att.end||"—")+"</span>"+(w.att.end?"":" · "+NOEXIT):(w.reported?"דיווח היום ביומן":"עוד לא דיווח היום")}</div>
    <div class="t">${w.mark?`<span class="tag ${w.mark.present?"ok":"bad"}">${w.mark.present?"נוכח":"לא נוכח"} · ${esc(w.mark.time)}</span>`:'<span class="tag">לא סומן</span>'}</div>
    <div class="row" style="margin-top:8px"><button class="btn sm pri" type="button" data-att-mark="${esc(w.name)}" data-att-yes="1">נוכח</button><button class="btn sm" type="button" data-att-mark="${esc(w.name)}" data-att-yes="0">לא נוכח</button></div></div>`).join("")||'<p class="empty">אין פועלים פעילים.</p>'}</div>`;
 }
@@ -3147,7 +3164,7 @@ function bootStep(name){bootLast=name;window.__bootStep=name;if(!rendered){const
 function applyData(data,keep,bg){
   if(!data||!Array.isArray(data.journal))throw new Error("השרת החזיר נתונים בלי יומן");
   D=data;
-  if(!keep||!curDay){const ds=dates();curDay=ds[ds.length-1]||"";curWeek=wkStart(curDay||today())}
+  if(!keep||!curDay){const ds=dates();curDay=ds.includes(today())?today():(ds[ds.length-1]||"");curWeek=wkStart(curDay||today())}
   if(bg)softRender();else render();
   rendered=true;
 }
