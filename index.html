@@ -376,6 +376,12 @@ const fmt=s=>{if(!valid(s))return esc(s||"");const d=dt(s);return DOW[d.getDay()
 const short=s=>{if(!valid(s))return s||"";const d=dt(s);return d.getDate()+"."+(d.getMonth()+1)};
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const wkStart=s=>{const d=dt(s);d.setDate(d.getDate()-d.getDay());return iso(d)};
+/* v3.27: יום תשלום = «יום תשלום» ב«הגדרות» (חמישי; אתר בלי הגדרה = חמישי). שבוע תשלום = ראשון עד יום התשלום; עבודה אחרי יום התשלום (שישי / שבת) עוברת לשבוע התשלום הבא (כמו «עבודה שאחרי התשלום עוברת ליתרה של השבוע הבא» בהגדרות הגיליון) —
+   כלומר שישי קודם עד חמישי. payWs(d) = ראשון של שבוע התשלום שבו d משולם (שישי / שבת → השבוע הבא) */
+const PAY_DOW={"ראשון":0,"שני":1,"שלישי":2,"רביעי":3,"חמישי":4,"שישי":5,"שבת":6},DOW_NAME=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+const payOff=()=>{const p=String((typeof D!=="undefined"&&D&&D.settings&&D.settings.payday)||"").trim();return Object.prototype.hasOwnProperty.call(PAY_DOW,p)?PAY_DOW[p]:4};
+const payWs=d=>{const ws=wkStart(d);return dt(d).getDay()>payOff()?addD(ws,7):ws};
+const payDayOf=ws=>addD(ws,payOff());
 const addD=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const mins=t=>{const m=String(t||"").match(/(\d{1,2}):(\d{2})/);return m?+m[1]*60+ +m[2]:null};
 function errText(e){
@@ -403,7 +409,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.26.0";
+const CLIENT_VER="v3.27.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -471,7 +477,7 @@ function wage(r){
 const isWagePay=p=>!/בונוס/.test(p.type||"");
 function weekCalc(ws){
   /* v3.26: גם «נוכחות יומית» (שורות שאינן ביומן — attOnly, בלי כפילות) נספרת בשכר השבוע, כמו בקוביית ההוצאות */
-  const we=addD(ws,6),names=new Set();
+  const we=addD(ws,payOff()),names=new Set();
   const W=D.journal.filter(r=>wage(r)>0).map(r=>({n:r.worker,date:r.date,v:wage(r),ot:String(r.otOk).trim()==="כן"?otHours(r):0,att:false}))
     .concat(attOnly().filter(a=>attAmt(a)>0).map(a=>({n:a.worker,date:a.date,v:attAmt(a),ot:0,att:true})));
   W.forEach(x=>{if(x.date>=ws&&x.date<=we)names.add(x.n)});
@@ -527,18 +533,21 @@ function workRows(){
   return J.concat(A);
 }
 function payForecast(T,now){
+  /* v3.27: תקופת תשלום = שישי קודם … יום התשלום (חמישי). שישי / שבת קודמים (carry) נספרים בפועל; מהיום שאחרי יום התשלום — התחזית היא לתשלום הבא */
   T=T||today();now=now==null?jlmMins():now;
-  const ws=wkStart(T),thu=addD(ws,4),we=addD(ws,6);
-  const R=workRows().filter(r=>r.date>=ws&&r.date<=we);
+  const off=payOff(),ps=payWs(T),thu=addD(ps,off);
+  const all=workRows();
+  const R=all.filter(r=>r.date>=addD(ps,-2)&&r.date<=thu);
   const by=d=>R.filter(r=>r.date===d);
-  const worked=[...new Set(R.filter(r=>r.date<=T&&r.date<=thu&&(r.hasExit||r.amount>0)).map(r=>r.date))].sort();
-  const lastD=worked.slice(-1)[0]||"";
-  const baseMap={};by(lastD).forEach(r=>{if(r.hasExit||r.amount>0){const v=r.rate>0?r.rate:(r.amount||0);baseMap[r.worker]=Math.max(baseMap[r.worker]||0,v)}});
+  const lastD=[...new Set(all.filter(r=>r.date<=T&&r.date>=addD(T,-14)&&(r.hasExit||r.amount>0)).map(r=>r.date))].sort().slice(-1)[0]||"";
+  const baseMap={};all.filter(r=>r.date===lastD).forEach(r=>{if(r.hasExit||r.amount>0){const v=r.rate>0?r.rate:(r.amount||0);baseMap[r.worker]=Math.max(baseMap[r.worker]||0,v)}});
   const base=Object.keys(baseMap).map(w=>({w,rate:baseMap[w]}));
   const baseSum=base.reduce((a,x)=>a+x.rate,0);
+  const isWork=d=>{const g=dt(d).getDay();return g<=4||(g===5&&off>=5)};
   const days=[];let actual=0,est=0;
-  for(let i=0;i<5;i++){
-    const d=addD(ws,i),rows=by(d),a=rows.reduce((x,r)=>x+(r.amount||0),0);
+  for(let i=-2;i<=off;i++){
+    const d=addD(ps,i),rows=by(d),a=rows.reduce((x,r)=>x+(r.amount||0),0);
+    if(i<0){if(a>0){days.push({d,i,actual:a,est:0,kind:"carry",workers:[]});actual+=a}continue}
     if(d<T){days.push({d,i,actual:a,est:0,kind:"actual",workers:[]});actual+=a;continue}
     if(d===T){
       const open=rows.filter(r=>!r.hasExit&&!(r.amount>0));
@@ -546,35 +555,33 @@ function payForecast(T,now){
         const w2=open.map(r=>({w:r.worker,rate:r.rate>0?r.rate:(baseMap[r.worker]||0)}));
         const e=w2.reduce((x,o)=>x+o.rate,0);
         days.push({d,i,actual:a,est:e,kind:open.length?"arrived":"actual",workers:w2});actual+=a;est+=e;
-      }else if(now<16*60&&baseSum>0){days.push({d,i,actual:0,est:baseSum,kind:"est",workers:base});est+=baseSum}
+      }else if(now<16*60&&baseSum>0&&isWork(d)){days.push({d,i,actual:0,est:baseSum,kind:"est",workers:base});est+=baseSum}
       else days.push({d,i,actual:0,est:0,kind:"none",workers:[]});
       continue;
     }
-    days.push({d,i,actual:0,est:baseSum,kind:baseSum>0?"est":"none",workers:base});est+=baseSum;
+    const e=isWork(d)?baseSum:0;
+    days.push({d,i,actual:0,est:e,kind:e>0?"est":"none",workers:e>0?base:[]});est+=e;
   }
-  const extra=R.filter(r=>r.date>thu).reduce((x,r)=>x+(r.amount||0),0);
-  const final=T>thu||(T===thu&&est===0&&(by(T).length>0||now>=16*60));
-  return {T,ws,thu,days,actual,est,total:actual+est,final,base,baseSum,lastD,extra};
+  const final=T===thu&&est===0&&(by(T).length>0||now>=16*60);
+  return {T,ws:ps,thu,days,actual,est,total:actual+est,final,base,baseSum,lastD,payOff:off};
 }
 function forecastCard(){
   const F=payForecast();
-  const head=F.final?"תשלום ליום חמישי — סופי לשבוע":"צפי תשלום ליום חמישי — צפי, לא סופי";
-  const act=F.days.filter(x=>x.actual>0).map(x=>`${DOW_S[x.i]} ${short(x.d)} ${ils(x.actual)}`);
+  const dn=DOW_NAME[F.payOff],head=F.final?`תשלום ליום ${dn} — סופי לשבוע`:`צפי תשלום ליום ${dn} — צפי, לא סופי`;
+  const act=F.days.filter(x=>x.actual>0).map(x=>`${DOW_S[(x.i+7)%7]} ${short(x.d)}${x.kind==="carry"?" (שבוע קודם)":""} ${ils(x.actual)}`);
   const estD=F.days.filter(x=>x.est>0);
-  const estLine=x=>`<div class="dash-row"><span><div class="nm">${DOW_S[x.i]} ${short(x.d)} · ${x.kind==="arrived"?"הגיעו, אין עדיין שעת יציאה":"משוער"}</div><div class="meta">${x.workers.map(o=>esc(o.w)+" "+ils(o.rate)).join(" + ")}</div></span><b>${ils(x.est)}</b></div>`;
+  const estLine=x=>`<div class="dash-row"><span><div class="nm">${DOW_S[(x.i+7)%7]} ${short(x.d)} · ${x.kind==="arrived"?"הגיעו, אין עדיין שעת יציאה":"משוער"}</div><div class="meta">${x.workers.map(o=>esc(o.w)+" "+ils(o.rate)).join(" + ")}</div></span><b>${ils(x.est)}</b></div>`;
   const noBase=!F.final&&!F.baseSum&&F.days.some(x=>x.d>F.T)?`<p class="sub">אין יום עבודה השבוע עד עכשיו — אין בסיס להערכה של הימים שנשארו.</p>`:"";
-  return `<div class="table-card" id="fc"><h3>${head}</h3><p class="sub">שבוע ${short(F.ws)}–${short(F.thu)} · יום תשלום: חמישי ${short(F.thu)}${F.lastD&&estD.some(x=>x.kind==="est")?" · ההערכה לפי העובדים של "+fmt(F.lastD):""}</p>
+  return `<div class="table-card" id="fc"><h3>${head}</h3><p class="sub">שישי קודם–${dn} ${short(F.thu)} · יום תשלום: ${dn} ${short(F.thu)}${F.lastD&&estD.some(x=>x.kind==="est")?" · ההערכה לפי העובדים של "+fmt(F.lastD):""}</p>
     <div class="dash-list"><div class="dash-row"><span><div class="nm">בפועל עד היום</div><div class="meta">${act.length?act.join(" · "):"אין עדיין ימי עבודה השבוע"}</div></span><b>${ils(F.actual)}</b></div>
     ${estD.map(estLine).join("")}
     <div class="dash-row"><span><div class="nm"><b>${F.final?"סה״כ לשבוע":"סה״כ צפי"}</b></div><div class="meta">${F.final?"סופי":"בפועל "+ils(F.actual)+" + משוער "+ils(F.est)}</div></span><b>${ils(F.total)}</b></div></div>
-    ${noBase}${F.extra>0?`<p class="sub">עבודה בשישי / שבת השבוע: ${ils(F.extra)} — לא בצפי של חמישי.</p>`:""}</div>`;
+    ${noBase}<p class="sub">עבודה בשישי / שבת אחרי יום התשלום נכנסת לתשלום של השבוע הבא.</p></div>`;
 }
 function weekGraphHtml(){
-  const F=payForecast(),R=workRows();
-  const fri=addD(F.ws,5),friV=R.filter(r=>r.date===fri).reduce((a,r)=>a+(r.amount||0),0);
-  const items=F.days.map(x=>({l:DOW_S[x.i]+" "+short(x.d),v:x.actual+x.est,c:x.est>0&&!x.actual?"#B8BCD9":x.d===F.T?"#918231":"#28296C",show:(x.actual+x.est)?(x.est>0?"~":"")+num(x.actual+x.est):""}));
-  if(friV>0)items.push({l:DOW_S[5]+" "+short(fri),v:friV,c:fri===F.T?"#918231":"#28296C",show:num(friV)});
-  return `<div class="chart-card" id="wkg"><h3>עלות לפי יום</h3><p class="sub">שכר פועלים השבוע ${short(F.ws)}–${short(friV>0?fri:F.thu)} · יומן + «נוכחות יומית»${F.est>0?" · בהיר = משוער":""}</p>${svgBars(items,{label:"עלות לפי יום בשבוע"})}</div>`;
+  const F=payForecast();
+  const items=F.days.map(x=>({l:DOW_S[(x.i+7)%7]+" "+short(x.d),v:x.actual+x.est,c:x.est>0&&!x.actual?"#B8BCD9":x.d===F.T?"#918231":x.kind==="carry"?"#7C6FB0":"#28296C",show:(x.actual+x.est)?(x.est>0?"~":"")+num(x.actual+x.est):""}));
+  return `<div class="chart-card" id="wkg"><h3>עלות לפי יום</h3><p class="sub">שכר פועלים · שבוע תשלום ${short(F.ws)}–${short(F.thu)} · יומן + «נוכחות יומית»${F.est>0?" · בהיר = משוער":""}${F.days.some(x=>x.kind==="carry")?" · סגול = שישי/שבת משבוע קודם":""}</p>${svgBars(items,{label:"עלות לפי יום בשבוע"})}</div>`;
 }
 // v3.6: שורת יומן מאושרת = ✔ בעמודת «אושר», או חותמת אישור באפליקציה, או «מאושר (NN%)» עם NN ≥ 90,
 // או «מאושר» בלי אחוז כשהביטחון לא מתחת ל-90%.
@@ -860,7 +867,14 @@ function presenceStatus(rows,nowMins,live,anchorDate){
   }
   return out([[stay.length+" נמצאים בשטח · "+NOEXIT]].concat(left),"green");
 }
+/* v3.27: גם ב«יומן הוצאות» (A02) — שורות הנוכחות של היום מהגיליון (עמודת «שעת סיום») → אותו סטטוס «הלכו ב-HH:MM» / «נמצאים בשטח» */
+function lgPresRows(){
+  const a=lgA02();if(!a)return [];
+  const T=today();
+  return (a.attendance||[]).filter(o=>o.date===T&&o.worker&&!(o.presence&&o.presence.status==="בוטל")).map(o=>({worker:o.worker,start:o.start||"",end:o.end||"",date:o.date,status:"מאושר"}));
+}
 function presenceNow(){
+  if(typeof isLedger==="function"&&isLedger())return presenceStatus(lgPresRows(),jlmMins(),true,today());
   const a=dashAnchor();
   return presenceStatus(D.journal.filter(r=>r.date===a).concat(attRowsOn(a)),jlmMins(),a===today(),a);
 }
@@ -871,9 +885,10 @@ function presenceHtml(st){
 let PRES_T=0,PRES_STAY="";
 function presenceTick(){
   try{
-    if(!D)return;
+    const led=typeof isLedger==="function"&&isLedger();
+    if(!D&&!led)return;
     if((view==="dash"||view==="inbox")&&isAdmin()&&staySig()!==PRES_STAY){PRES_STAY=staySig();softRender();return}
-    if(view!=="dash")return;
+    if(view!=="dash"&&!(led&&view==="today"))return;
     const el=document.getElementById("pres"),t=document.getElementById("pres-t"),h=document.getElementById("pres-h");
     if(!el||!t)return;
     const st=presenceNow();
@@ -1008,7 +1023,7 @@ function spendCube(){
 }
 function vDash(){
   const anchor=dashAnchor();
-  const ym=ymOf(anchor), ws=wkStart(anchor), we=addD(ws,6);
+  const ym=ymOf(anchor), ws=wkStart(anchor), we=addD(ws,6), pws=payWs(anchor);
   const todayRows=D.journal.filter(r=>r.date===anchor);
   const attToday=attRowsOn(anchor);
   const noExitN=todayRows.filter(r=>String(r.start||"").trim()&&!String(r.end||"").trim()&&wage(r)===0).length+attToday.filter(r=>!String(r.end||"").trim()).length;
@@ -1021,7 +1036,7 @@ function vDash(){
   const costToday=todayRows.reduce((a,r)=>a+wage(r),0)+pendToday;
   const costWeek=weekRows.reduce((a,r)=>a+wage(r),0)+pendWeek;
   const costMonth=monthRows.reduce((a,r)=>a+wage(r),0)+pendMonth;
-  const wk=weekCalc(ws), due=wk.reduce((a,x)=>a+x.left,0);
+  const wk=weekCalc(pws), due=wk.reduce((a,x)=>a+x.left,0);
   const pending=inboxItems();
   const openDocs=(D.docs||[]).filter(d=>d.status&&!/שולם|אושר|סגור/.test(d.status));
   const sitesToday=[...new Set(todayRows.map(r=>siteName(r.site)).filter(Boolean))];
@@ -1081,7 +1096,7 @@ function vDash(){
     <button type="button" class="dash-more" data-view="inbox">לכל האישורים ‹</button></div>`;
 
   const dueRows=wk.filter(x=>x.left>.01);
-  const dueCard=`<div class="table-card"><h3>לתשלום השבוע</h3><p class="sub">יום תשלום ${esc(D.settings.payday||"שישי")} ${short(addD(ws,5))} · סה״כ ${ils(due)}</p>${reconLine("לתשלום ביום התשלום",due,(D.sheetKpis||{}).payDue)?`<p class="sub recon" style="color:var(--bad)">${esc(reconLine("לתשלום ביום התשלום",due,(D.sheetKpis||{}).payDue))}</p>`:""}
+  const dueCard=`<div class="table-card"><h3>לתשלום השבוע</h3><p class="sub">יום תשלום ${esc(DOW_NAME[payOff()])} ${short(payDayOf(pws))} · שישי–שבת עוברים לתשלום הבא · סה״כ ${ils(due)}</p>${reconLine("לתשלום ביום התשלום",due,(D.sheetKpis||{}).payDue)?`<p class="sub recon" style="color:var(--bad)">${esc(reconLine("לתשלום ביום התשלום",due,(D.sheetKpis||{}).payDue))}</p>`:""}
     <div class="dash-list">${dueRows.length?dueRows.map(x=>`<div class="dash-row"><span><div class="nm">${esc(x.n)}</div><div class="meta">${x.days} ימים${x.ot?" · "+num(x.ot)+" ש״נ":""}</div></span><b>${ils(x.left)}</b></div>`).join(""):'<p class="empty">אין יתרות לתשלום השבוע.</p>'}</div>
     <button type="button" class="dash-more" data-view="pay">לשכר השבועי ‹</button></div>`;
 
@@ -1149,7 +1164,7 @@ function vToday(){
   const rsJ=D.journal.filter(r=>r.date===curDay),rs=rsJ.concat(attRowsOn(curDay)),i=ds.indexOf(curDay);
   const noExitN=rsJ.filter(r=>String(r.start||"").trim()&&!String(r.end||"").trim()&&wage(r)===0).length+rs.filter(r=>r.att&&!String(r.end||"").trim()).length;
   const noToday=!ds.includes(today())?`<p class="empty">אין נוכחות רשומה להיום (${short(today())}) — מוצג היום האחרון עם נתונים.</p>`:"";
-  const cost=rsJ.reduce((a,r)=>a+wage(r),0)+rs.filter(r=>r.att).reduce((a,r)=>a+(r.amt||0),0),ws=wkStart(curDay),wk=weekCalc(ws);
+  const cost=rsJ.reduce((a,r)=>a+wage(r),0)+rs.filter(r=>r.att).reduce((a,r)=>a+(r.amt||0),0),ws=payWs(curDay),wk=weekCalc(ws);
   const descs=[...new Set(rs.map(r=>r.desc).filter(Boolean))],links=[...new Set(rs.flatMap(r=>r.links))];
   return `<div class="row"><button class="btn sq" data-step="-1" ${i<=0?"disabled":""} aria-label="יום קודם">›</button><h1>${fmt(curDay)}</h1><button class="btn sq" data-step="1" ${i>=ds.length-1?"disabled":""} aria-label="יום הבא">‹</button></div>
   ${noToday}<p class="sub">${rs.filter(r=>r.att||wage(r)>0).length} פועלים · ${esc([...new Set(rs.map(r=>siteName(r.site)))].join(", "))} · לחץ על פועל לפרטים ולתיקון</p>
@@ -1159,7 +1174,7 @@ function vToday(){
   <details open><summary>מה נעשה היום</summary><div class="note">${descs.length?esc(descs[0]):"אין תיאור"}</div>${descs.length>1?`<p class="sub">יש ${descs.length} תיאורים שונים – פרטים בכרטיס כל פועל.</p>`:""}${linkBtns(links)}</details>
   <h2>כסף</h2><div class="k"><div class="kpi"><div class="l">עלות פועלים היום</div><div class="v">${(cost===0&&noExitN)?NOEXIT:ils(cost)}</div></div>
   <div class="kpi"><div class="l">ברוטו השבוע</div><div class="v">${ils(wk.reduce((a,x)=>a+x.g,0))}</div></div>
-  <div class="kpi hot"><div class="l">לתשלום ביום שישי ${short(addD(ws,5))}</div><div class="v">${ils(wk.reduce((a,x)=>a+x.left,0))}</div></div></div>`;
+  <div class="kpi hot"><div class="l">לתשלום ביום ${DOW_NAME[payOff()]} ${short(payDayOf(ws))}</div><div class="v">${ils(wk.reduce((a,x)=>a+x.left,0))}</div></div></div>`;
 }
 const siteName=id=>{const s=(D.sites||[]).find(s=>s.id===id);return s?s.name:id||""};
 /* ----- v3.6 עדכון 5: תור «עבודה מחוץ להסכם» + נגן מדיה בכרטיס (iframe נוצר רק בלחיצה) ----- */
@@ -1368,8 +1383,8 @@ function vPay(){
   const weeks=[];for(let w=wkStart(ds[0]);w<=wkStart(ds[ds.length-1]);w=addD(w,7))weeks.push(w);
   if(!weeks.includes(curWeek))curWeek=weeks[weeks.length-1];
   const rows=weekCalc(curWeek),T=k=>rows.reduce((a,x)=>a+x[k],0),pp=D.payPage||{rows:[]};
-  return `<div class="row sp"><h1 style="margin:0">שכר שבועי</h1>${isAdmin()?'<button class="btn pri" type="button" data-pw-open="">＋ תשלום ששולם</button>':""}</div><p class="sub">ראשון–שבת · יום תשלום ${esc(D.settings.payday||"שישי")} · השכר לכל שורה נלקח מלשונית "חישוב שכר" בגיליון</p>
-  <select id="wk" style="width:auto" aria-label="שבוע">${weeks.slice().reverse().map(w=>`<option value="${w}" ${w===curWeek?"selected":""}>${short(w)} – ${short(addD(w,6))}</option>`).join("")}</select>
+  return `<div class="row sp"><h1 style="margin:0">שכר שבועי</h1>${isAdmin()?'<button class="btn pri" type="button" data-pw-open="">＋ תשלום ששולם</button>':""}</div><p class="sub">ראשון–${DOW_NAME[payOff()]} (שישי–שבת בשבוע הבא) · יום תשלום ${esc(D.settings.payday||"שישי")} · השכר לכל שורה נלקח מלשונית "חישוב שכר" בגיליון</p>
+  <select id="wk" style="width:auto" aria-label="שבוע">${weeks.slice().reverse().map(w=>`<option value="${w}" ${w===curWeek?"selected":""}>${short(w)} – ${short(addD(w,payOff()))}</option>`).join("")}</select>
   <div class="scroll" style="margin-top:12px"><table><thead><tr><th>פועל</th><th class="num">ימים</th><th class="num">ש״נ</th><th class="num">ברוטו ₪</th><th class="num">יתרה ₪</th><th class="num">שולם ₪</th><th class="num">נותר ₪</th></tr></thead>
   <tbody>${rows.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td class="num">${x.days}</td><td class="num">${x.ot?num(x.ot):"–"}</td><td class="num">${num(x.g)}</td><td class="num">${Math.abs(x.prev)>.01?num(x.prev):"–"}</td><td class="num">${x.paid?num(x.paid):"–"}</td><td class="num" style="${x.left>.01?"color:var(--bad);font-weight:700":""}">${Math.abs(x.left)<.01?"✔":num(x.left)}${isAdmin()?` <button class="btn sm" type="button" data-pw-open="${esc(x.n)}" data-amt="${x.left>.01?r2(x.left):""}">שולם</button>`:""}</td></tr>`).join("")}</tbody>
   <tfoot><tr><td>סה״כ</td><td class="num">${T("days")}</td><td class="num">${num(T("ot"))}</td><td class="num">${num(T("g"))}</td><td class="num">${num(T("prev"))}</td><td class="num">${num(T("paid"))}</td><td class="num">${num(T("left"))}</td></tr></tfoot></table></div>
@@ -1831,7 +1846,7 @@ function vLgToday(){
   const one=o=>{const ex=!!(o.presence&&o.presence.hasExit),amt=+(o.amount!=null?o.amount:(o.calc||0))||0;
     return `<div class="item"><div class="row sp"><h3>${esc(o.worker)}</h3>${ex?'<span class="tag ok">מאושר אוטומטית</span>':`<span class="tag">${NOEXIT}</span>`}</div><p class="sub"><span dir="ltr">${esc(o.start||"—")}–${esc(o.end||"—")}</span>${o.did?" · "+esc(o.did):""}${ex?" · "+ils(amt):""}${cfg.doubleApproval?" · מחיר ללקוח: "+esc(o.priceState||"—"):""}</p></div>`};
   return `<div class="dash-head"><div><h1>היום</h1><p class="sub">${fmt(T)} · ${esc(lgSite().code||"")} · ${A.length} פועלים · עלות ${ils(cost)}</p></div></div>
-  ${presenceHtml(presenceStatus(A.map(o=>({worker:o.worker,start:o.start||"",end:o.end||"",date:o.date,status:"מאושר"})),jlmMins(),true,T))}
+  ${presenceHtml(presenceNow())}
   ${A.length?A.map(one).join(""):`<p class="empty">אין נוכחות רשומה להיום (${short(T)}).</p>`}`;
 }
 function vLedgerDash(){
@@ -2345,7 +2360,7 @@ function lgTodayCard(){
   const noExit=[...new Set(rows.filter(r=>!(r.presence&&r.presence.hasExit)).map(r=>r.worker))];
   const head=last?(d?"אין נוכחות היום · יום אחרון "+short(d):"אין נוכחות עדיין"):(noExit.length?"פועלים היום · באתר · ממתין ליציאה":"פועלים היום");
   const hint=names.length?esc(names.join(" · "))+(noExit.length&&!last?" · ממתין ליציאה: "+esc(noExit.join(" · ")):""):"—";
-  return `<div class="dash-kpi" id="lg-today"><div class="txt"><div class="l">${esc(head)}</div><div class="v">${num(names.length)}</div><div class="hint">${hint}</div></div></div>`;
+  return `<div class="dash-kpi" id="lg-today"><div class="txt"><div class="l">${esc(head)}</div><div class="v">${num(names.length)}</div><div class="hint">${hint}</div>${last?"":presenceHtml(presenceNow())}</div></div>`;
 }
 function lgBaseLabel(m){const x=LG_METH.find(y=>y[0]===m);return "תעריף בסיס ₪ "+(x?x[2]:"")}
 function openLgWorker(name){
