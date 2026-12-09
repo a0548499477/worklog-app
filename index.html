@@ -403,7 +403,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.25.8";
+const CLIENT_VER="v3.26.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -470,16 +470,19 @@ function wage(r){
 }
 const isWagePay=p=>!/בונוס/.test(p.type||"");
 function weekCalc(ws){
+  /* v3.26: גם «נוכחות יומית» (שורות שאינן ביומן — attOnly, בלי כפילות) נספרת בשכר השבוע, כמו בקוביית ההוצאות */
   const we=addD(ws,6),names=new Set();
-  D.journal.forEach(r=>{if(r.date>=ws&&r.date<=we&&wage(r)>0)names.add(r.worker)});
+  const W=D.journal.filter(r=>wage(r)>0).map(r=>({n:r.worker,date:r.date,v:wage(r),ot:String(r.otOk).trim()==="כן"?otHours(r):0,att:false}))
+    .concat(attOnly().filter(a=>attAmt(a)>0).map(a=>({n:a.worker,date:a.date,v:attAmt(a),ot:0,att:true})));
+  W.forEach(x=>{if(x.date>=ws&&x.date<=we)names.add(x.n)});
   D.payments.forEach(p=>{if(isWagePay(p)&&p.date>=ws&&p.date<=we)names.add(p.worker)});
   return [...names].map(n=>{
-    const rs=D.journal.filter(r=>r.worker===n&&wage(r)>0),pays=D.payments.filter(p=>p.worker===n&&isWagePay(p));
-    const inW=rs.filter(r=>r.date>=ws&&r.date<=we);
-    const g=inW.reduce((a,r)=>a+wage(r),0);
-    const prev=rs.filter(r=>r.date<ws).reduce((a,r)=>a+wage(r),0)-pays.filter(p=>p.date<ws).reduce((a,p)=>a+p.amount,0);
+    const rs=W.filter(x=>x.n===n),pays=D.payments.filter(p=>p.worker===n&&isWagePay(p));
+    const inW=rs.filter(x=>x.date>=ws&&x.date<=we);
+    const g=inW.reduce((a,x)=>a+x.v,0);
+    const prev=rs.filter(x=>x.date<ws).reduce((a,x)=>a+x.v,0)-pays.filter(p=>p.date<ws).reduce((a,p)=>a+p.amount,0);
     const paid=pays.filter(p=>p.date>=ws&&p.date<=we).reduce((a,p)=>a+p.amount,0);
-    return {n,days:inW.length,ot:inW.reduce((a,r)=>a+(String(r.otOk).trim()==="כן"?otHours(r):0),0),g,prev,paid,left:prev+g-paid};
+    return {n,days:inW.length,attDays:inW.filter(x=>x.att).length,ot:inW.reduce((a,x)=>a+x.ot,0),g,prev,paid,left:prev+g-paid};
   }).sort((a,b)=>b.g-a.g);
 }
 /* v3.25.6: «היום» = היום לפי ירושלים (לא שעון המכשיר) */
@@ -495,6 +498,83 @@ const attTags=r=>String(r.end||"").trim()?`<span class="tag ok">מאושר או�
 function attPendHtml(){
   const L=attPend();
   return L.map(a=>`<div class="item"><div class="row sp"><h3>${esc(a.worker)}</h3>${attTags(a)}</div><p class="sub">${fmt(a.date)} · <span dir="ltr">${esc(a.start||"—")}–${esc(a.end||"—")}</span>${String(a.end||"").trim()?"":" · "+NOEXIT}</p></div>`).join("");
+}
+/* ===== v3.26: מודל אחיד לכל האתרים (A01 / A02 / A03) — ימי עבודה לשכר, גרף שבועי, «צפי תשלום ליום חמישי».
+   שבוע תשלום = כמו weekCalc / wkStart: ראשון עד שבת; יום התשלום חמישי (חנוך 9.12) = ראשון+4.
+   ההבדלים בין האתרים — רק ב-siteCfg() (הגדרות האתר מהשרת) ===== */
+const DOW_S=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const SITE_CFG_DEF={doubleApproval:false,clientBilling:false,portal:false,attendanceTab:true};
+function siteCfg(){
+  const c=(typeof curSite==="function"?curSite():null)||{};
+  const f=c.features||(LG&&LG.site&&LG.site.features)||(D&&D.site&&D.site.features)||null;
+  if(f)return Object.assign({},SITE_CFG_DEF,f);
+  /* בלי הגדרות מהשרת (נתונים שמורים ישנים) — לפי מה שיש בנתונים */
+  const a=LG&&LG.a02,cp=LG&&LG.costPlus,bill=!!(cp&&(cp.method||cp.pct!=null));
+  return Object.assign({},SITE_CFG_DEF,{doubleApproval:!!(a&&a.billCols&&a.billCols.attendance),clientBilling:bill,portal:bill});
+}
+function workRows(){
+  if(typeof isLedger==="function"&&isLedger()){
+    const A=(LG&&LG.a02&&LG.a02.attendance)||[];
+    return A.filter(o=>o&&o.date&&o.worker&&!(o.presence&&o.presence.status==="בוטל")).map(o=>{
+      const ex=!!(o.presence&&o.presence.hasExit)||!!String(o.end||"").trim(),ok=ex||!!(o.presence&&o.presence.status==="מאושר");
+      const amt=+(o.amount!=null?o.amount:(o.calc||0))||0;
+      return {date:o.date,worker:o.worker,amount:ok?amt:0,hasExit:ex,rate:o.rate&&/יומ/.test(o.rate.method||"")?(+o.rate.base||0):0,src:"a02"}});
+  }
+  if(!D)return [];
+  const J=(D.journal||[]).filter(r=>valid(r.date)&&r.worker&&!/בוטל|נדחה/.test(r.status||"")&&(wage(r)>0||(String(r.start||"").trim()&&!String(r.end||"").trim())))
+    .map(r=>({date:r.date,worker:r.worker,amount:wage(r),hasExit:wage(r)>0||!!String(r.end||"").trim(),rate:rateOf(r.worker,r.date),src:"journal"}));
+  const A=attOnly().map(a=>({date:a.date,worker:a.worker,amount:attAmt(a),hasExit:!!String(a.end||"").trim(),rate:rateOf(a.worker,a.date)||(+a.base||0),src:"att"}));
+  return J.concat(A);
+}
+function payForecast(T,now){
+  T=T||today();now=now==null?jlmMins():now;
+  const ws=wkStart(T),thu=addD(ws,4),we=addD(ws,6);
+  const R=workRows().filter(r=>r.date>=ws&&r.date<=we);
+  const by=d=>R.filter(r=>r.date===d);
+  const worked=[...new Set(R.filter(r=>r.date<=T&&r.date<=thu&&(r.hasExit||r.amount>0)).map(r=>r.date))].sort();
+  const lastD=worked.slice(-1)[0]||"";
+  const baseMap={};by(lastD).forEach(r=>{if(r.hasExit||r.amount>0){const v=r.rate>0?r.rate:(r.amount||0);baseMap[r.worker]=Math.max(baseMap[r.worker]||0,v)}});
+  const base=Object.keys(baseMap).map(w=>({w,rate:baseMap[w]}));
+  const baseSum=base.reduce((a,x)=>a+x.rate,0);
+  const days=[];let actual=0,est=0;
+  for(let i=0;i<5;i++){
+    const d=addD(ws,i),rows=by(d),a=rows.reduce((x,r)=>x+(r.amount||0),0);
+    if(d<T){days.push({d,i,actual:a,est:0,kind:"actual",workers:[]});actual+=a;continue}
+    if(d===T){
+      const open=rows.filter(r=>!r.hasExit&&!(r.amount>0));
+      if(rows.length){
+        const w2=open.map(r=>({w:r.worker,rate:r.rate>0?r.rate:(baseMap[r.worker]||0)}));
+        const e=w2.reduce((x,o)=>x+o.rate,0);
+        days.push({d,i,actual:a,est:e,kind:open.length?"arrived":"actual",workers:w2});actual+=a;est+=e;
+      }else if(now<16*60&&baseSum>0){days.push({d,i,actual:0,est:baseSum,kind:"est",workers:base});est+=baseSum}
+      else days.push({d,i,actual:0,est:0,kind:"none",workers:[]});
+      continue;
+    }
+    days.push({d,i,actual:0,est:baseSum,kind:baseSum>0?"est":"none",workers:base});est+=baseSum;
+  }
+  const extra=R.filter(r=>r.date>thu).reduce((x,r)=>x+(r.amount||0),0);
+  const final=T>thu||(T===thu&&est===0&&(by(T).length>0||now>=16*60));
+  return {T,ws,thu,days,actual,est,total:actual+est,final,base,baseSum,lastD,extra};
+}
+function forecastCard(){
+  const F=payForecast();
+  const head=F.final?"תשלום ליום חמישי — סופי לשבוע":"צפי תשלום ליום חמישי — צפי, לא סופי";
+  const act=F.days.filter(x=>x.actual>0).map(x=>`${DOW_S[x.i]} ${short(x.d)} ${ils(x.actual)}`);
+  const estD=F.days.filter(x=>x.est>0);
+  const estLine=x=>`<div class="dash-row"><span><div class="nm">${DOW_S[x.i]} ${short(x.d)} · ${x.kind==="arrived"?"הגיעו, אין עדיין שעת יציאה":"משוער"}</div><div class="meta">${x.workers.map(o=>esc(o.w)+" "+ils(o.rate)).join(" + ")}</div></span><b>${ils(x.est)}</b></div>`;
+  const noBase=!F.final&&!F.baseSum&&F.days.some(x=>x.d>F.T)?`<p class="sub">אין יום עבודה השבוע עד עכשיו — אין בסיס להערכה של הימים שנשארו.</p>`:"";
+  return `<div class="table-card" id="fc"><h3>${head}</h3><p class="sub">שבוע ${short(F.ws)}–${short(F.thu)} · יום תשלום: חמישי ${short(F.thu)}${F.lastD&&estD.some(x=>x.kind==="est")?" · ההערכה לפי העובדים של "+fmt(F.lastD):""}</p>
+    <div class="dash-list"><div class="dash-row"><span><div class="nm">בפועל עד היום</div><div class="meta">${act.length?act.join(" · "):"אין עדיין ימי עבודה השבוע"}</div></span><b>${ils(F.actual)}</b></div>
+    ${estD.map(estLine).join("")}
+    <div class="dash-row"><span><div class="nm"><b>${F.final?"סה״כ לשבוע":"סה״כ צפי"}</b></div><div class="meta">${F.final?"סופי":"בפועל "+ils(F.actual)+" + משוער "+ils(F.est)}</div></span><b>${ils(F.total)}</b></div></div>
+    ${noBase}${F.extra>0?`<p class="sub">עבודה בשישי / שבת השבוע: ${ils(F.extra)} — לא בצפי של חמישי.</p>`:""}</div>`;
+}
+function weekGraphHtml(){
+  const F=payForecast(),R=workRows();
+  const fri=addD(F.ws,5),friV=R.filter(r=>r.date===fri).reduce((a,r)=>a+(r.amount||0),0);
+  const items=F.days.map(x=>({l:DOW_S[x.i]+" "+short(x.d),v:x.actual+x.est,c:x.est>0&&!x.actual?"#B8BCD9":x.d===F.T?"#918231":"#28296C",show:(x.actual+x.est)?(x.est>0?"~":"")+num(x.actual+x.est):""}));
+  if(friV>0)items.push({l:DOW_S[5]+" "+short(fri),v:friV,c:fri===F.T?"#918231":"#28296C",show:num(friV)});
+  return `<div class="chart-card" id="wkg"><h3>עלות לפי יום</h3><p class="sub">שכר פועלים השבוע ${short(F.ws)}–${short(friV>0?fri:F.thu)} · יומן + «נוכחות יומית»${F.est>0?" · בהיר = משוער":""}</p>${svgBars(items,{label:"עלות לפי יום בשבוע"})}</div>`;
 }
 // v3.6: שורת יומן מאושרת = ✔ בעמודת «אושר», או חותמת אישור באפליקציה, או «מאושר (NN%)» עם NN ≥ 90,
 // או «מאושר» בלי אחוז כשהביטחון לא מתחת ל-90%.
@@ -541,7 +621,7 @@ const ICON={xo:'<path d="M12 3v18M3 12h18M5 5l14 14"/>',dash:'<path d="M4 4h7v7H
 const TABS=[["dash","דשבורד"],["today","היום"],["inbox","אישורים"],["xo","מחוץ להסכם"],["sec","סעיפים"],["log","יומן"],["pay","שכר"],["docs","מסמכים"],["team","פועלים"],["att","נוכחות"],["users","משתמשים"]];
 let view="dash";
 /* v3.17.2: תחתית ניווט במובייל — 5 כפתורים: דשבורד · יומן · סעיפים · כספים (אישורים) · עוד ☰. השאר ב«עוד» לפי סדר הגיוני. הרשאות (tabOk) כמו קודם. */
-const NAV_MAIN=["dash","log","sec","inbox"],NAV_MORE=["att","team","pay","docs","xo","today","users"];
+const NAV_MAIN=["dash","today","att","inbox"],NAV_MORE=["pay","log","sec","team","docs","xo","users"];
 const NAV_SHORT={inbox:"כספים"};
 const ICON_MORE='<path d="M4 7h16M4 12h16M4 17h16"/>';
 let moreOpen=false;
@@ -1055,12 +1135,12 @@ function vDash(){
     <div class="dash-charts">
       <div class="chart-card chart-span"><h3>הכנסות מול הוצאות לפי שבוע</h3><p class="sub">עמודה שמאל בכל שבוע: חומרים + הוצאות אחרות + פועלים. ימין: הכנסות. ${moneySub}</p>${legend}${hasFin||weekGroups.some(g=>g.lab||g.inc)?svgStack(weekGroups,{label:"הכנסות מול הוצאות שבועיות"}):'<p class="chart-empty">אין נתונים לתרשים</p>'}</div>
       <div class="chart-card chart-span"><h3>האם ההוצאות חוצות את ההכנסות</h3><p class="sub">מצטבר מתחילת הנתונים · קו ירוק הכנסות שהתקבלו, קו כהה הוצאות מאושרות בכספים</p><div class="chart-legend"><span><i style="background:${COL_INC}"></i>הכנסות מצטברות</span><span><i style="background:#28296C"></i>הוצאות מאושרות בכספים</span></div>${hasFin?svgLines([{c:COL_INC,pts:lineInc},{c:"#28296C",pts:lineExp}],{label:"הכנסות מול הוצאות מצטברות",cross,crossLabel:cross>=0?"חצייה":""}):'<p class="chart-empty">אין נתוני כספים</p>'}${crossNote}</div>
-      <div class="chart-card"><h3>עלות לפי יום</h3><p class="sub">שכר פועלים השבוע ${short(ws)}–${short(we)}</p>${svgBars(dayItems,{label:"עלות לפי יום בשבוע"})}</div>
+      ${weekGraphHtml()}
       <div class="chart-card"><h3>עלות לפי אתר</h3><p class="sub">שכר פועלים החודש ${ym.replace("-","/")}</p>${svgHBars(siteItems,{label:"עלות לפי אתר החודש"})}</div>
       <div class="chart-card chart-span"><h3>שעות לפי פועל</h3><p class="sub">השבוע הנוכחי · משעות הדיווח או מ־התחלה/סיום</p>${svgBars(hourItems,{label:"שעות לפי פועל"})}</div>
       ${hasFin?recvCard:""}
     </div>
-    <div class="dash-tables">${attCard}${pendCard}${dueCard}</div>
+    <div class="dash-tables">${attCard}${pendCard}${dueCard}${forecastCard()}</div>
     <div class="dash-tables" style="grid-template-columns:1fr">${recentCard}</div>`;
 }
 
@@ -1688,9 +1768,9 @@ let LG=null,LGload=false,LGerr="",LGq="",LGpage=0,LGD=null,LGDload=false,LGDerr=
 const LG_PAGE=50;
 const isLedger=()=>curSite().schema==="ledger";
 function ledgerChip(c){return c.code+" · "+String(c.name||"").split(" - ")[0]+(c.mode==="full"?"":" – צפייה בלבד")}
-const LG_TABS=[["dash","דשבורד",ICON.dash],["inbox","אישורים",ICON.inbox],["exp","הוצאות",ICON.docs],["lgwork","פועלים",ICON.team],["lgatt","נוכחות",ICON.att],["lgpay","שכר",ICON.log],["lgprice","מחירון",ICON.pay],["lgdocs","תיעודים",ICON.today],["lgpaid","תשלומים מהלקוח",ICON.pay],["lgclients","לקוחות",ICON.users]];
-const LG_A02_TABS=["lgwork","lgatt","lgpay"],LG_NAV_MAIN=["dash","lgatt","lgwork","inbox"];
-function ledgerTabs(){return ME&&!ME.blocked?LG_TABS.filter(([k])=>k==="lgclients"||k==="lgpaid"?(isAdmin()&&!!(LG&&LG.a02)&&SITE==="A02"):LG_A02_TABS.includes(k)&&!(LG&&LG.a02)?false:k==="dash"||k==="inbox"?siteViews().includes(k):siteViews().includes("dash")||siteViews().includes("inbox")):[]}
+const LG_TABS=[["dash","דשבורד",ICON.dash],["today","היום",ICON.today],["inbox","אישורים",ICON.inbox],["exp","הוצאות",ICON.docs],["lgwork","פועלים",ICON.team],["lgatt","נוכחות",ICON.att],["lgpay","שכר",ICON.log],["lgprice","מחירון",ICON.pay],["lgdocs","תיעודים",ICON.today],["lgpaid","תשלומים מהלקוח",ICON.pay],["lgclients","לקוחות",ICON.users]];
+const LG_A02_TABS=["today","lgwork","lgatt","lgpay"],LG_NAV_MAIN=["dash","today","lgatt","inbox"];
+function ledgerTabs(){return ME&&!ME.blocked?LG_TABS.filter(([k])=>k==="lgclients"||k==="lgpaid"?(isAdmin()&&!!(LG&&LG.a02)&&(k==="lgpaid"?siteCfg().clientBilling:siteCfg().portal)):LG_A02_TABS.includes(k)&&!(LG&&LG.a02)?false:k==="dash"||k==="inbox"?siteViews().includes(k):siteViews().includes("dash")||siteViews().includes("inbox")):[]}
 const lgFull=()=>!!(LG&&LG.site&&LG.site.mode==="full");
 const canLgWrite=()=>isAdmin()&&lgFull();
 const lgPending=()=>(LG&&LG.expenses||[]).filter(e=>e&&!e.cancelled&&e.status!=="מאושר");
@@ -1727,7 +1807,7 @@ function ledgerView(){
   const tabs=ledgerTabs().map(t=>t[0]);
   if(!tabs.includes(view))view=tabs[0]||"dash";
   const errs=(LG.errors||[]).length?`<div class="note" style="border-color:var(--bad);margin:10px 0"><b>הגיליון לא נקרא במלואו</b>\n${esc(LG.errors.join("\n"))}</div>`:"";
-  return errs+(view==="inbox"?vLedgerInbox():view==="exp"?vLedgerExp():view==="lgprice"?vLedgerPrice():view==="lgdocs"?vLedgerDocs():view==="lgwork"?vLgWork():view==="lgatt"?vLgAtt():view==="lgpay"?vLgPay():view==="lgclients"?vLgClients():view==="lgpaid"?vLgPaid():vLedgerDash());
+  return errs+(view==="inbox"?vLedgerInbox():view==="exp"?vLedgerExp():view==="lgprice"?vLedgerPrice():view==="lgdocs"?vLedgerDocs():view==="lgwork"?vLgWork():view==="lgatt"?vLgAtt():view==="lgpay"?vLgPay():view==="lgclients"?vLgClients():view==="today"?vLgToday():view==="lgpaid"?vLgPaid():vLedgerDash());
 }
 const lgSite=()=>LG.site||{};
 const lgPct=v=>v==null?"":(Math.abs(v)<=1.5?Math.round(v*1000)/10:Math.round(v*10)/10)+"%";
@@ -1742,6 +1822,17 @@ function lgCostPlus(T){
   return `<div class="note" id="lg-cp" style="margin:10px 0"><b>לחיוב הלקוח: ${bill==null?"–":ils(bill)}</b>
     <div class="sub" style="margin:4px 0 0">${cp.method?"שיטת חיוב: "+esc(cp.method)+" · ":""}${cp.costs!=null?"סה״כ עלויות "+ils(cp.costs)+" · ":""}${esc(pctLine)}</div>
     ${(()=>{const pr=(LG.a02||{}).pricing;return pr&&pr.count?`<div class="sub" style="margin:4px 0 0"><span class="tag warn">ממתין למחיר: ${pr.count} פריטים</span> לא נכללו בחיוב: ${ils(pr.amount)} · בחיוב: ${ils(pr.base)} לפני אחוז קבלן</div>`:""})()}${cp.folderUrl?`<div class="links"><a href="${esc(cp.folderUrl)}" target="_blank" rel="noopener">📁 תיקיית הפרויקט</a></div>`:""}</div>`;
+}
+/* v3.26: «היום» באתר עם גיליון הוצאות (A02) — אותו מסך כמו A01 / A03, מהנוכחות של האתר */
+function vLgToday(){
+  const T=today(),a=lgA02()||{},cfg=siteCfg();
+  const A=(a.attendance||[]).filter(o=>o.date===T&&!(o.presence&&o.presence.status==="בוטל")).sort((x,y)=>(x.start||"").localeCompare(y.start||""));
+  const cost=workRows().filter(r=>r.date===T).reduce((x,r)=>x+(r.amount||0),0);
+  const one=o=>{const ex=!!(o.presence&&o.presence.hasExit),amt=+(o.amount!=null?o.amount:(o.calc||0))||0;
+    return `<div class="item"><div class="row sp"><h3>${esc(o.worker)}</h3>${ex?'<span class="tag ok">מאושר אוטומטית</span>':`<span class="tag">${NOEXIT}</span>`}</div><p class="sub"><span dir="ltr">${esc(o.start||"—")}–${esc(o.end||"—")}</span>${o.did?" · "+esc(o.did):""}${ex?" · "+ils(amt):""}${cfg.doubleApproval?" · מחיר ללקוח: "+esc(o.priceState||"—"):""}</p></div>`};
+  return `<div class="dash-head"><div><h1>היום</h1><p class="sub">${fmt(T)} · ${esc(lgSite().code||"")} · ${A.length} פועלים · עלות ${ils(cost)}</p></div></div>
+  ${presenceHtml(presenceStatus(A.map(o=>({worker:o.worker,start:o.start||"",end:o.end||"",date:o.date,status:"מאושר"})),jlmMins(),true,T))}
+  ${A.length?A.map(one).join(""):`<p class="empty">אין נוכחות רשומה להיום (${short(T)}).</p>`}`;
 }
 function vLedgerDash(){
   const T=LG.totals||{},st=LG.sheetTotals||null,s=lgSite();
@@ -1761,8 +1852,9 @@ function vLedgerDash(){
     ${LG.budgetTotal?`<tr><td><b>${esc(LG.budgetTotal.category)}</b></td><td class="num"><b>${LG.budgetTotal.planned==null?"":ils(LG.budgetTotal.planned)}</b></td><td class="num"><b>${LG.budgetTotal.actual==null?"":ils(LG.budgetTotal.actual)}</b></td><td class="num"><b>${LG.budgetTotal.remaining==null?"":ils(LG.budgetTotal.remaining)}</b></td></tr>`:""}</tbody></table></div></div>`;
   const sup=(T.bySupplier||[]).map((x,i)=>({l:x.supplier,v:x.gross,c:CHART_C[i%CHART_C.length],show:compactIls(x.gross)}));
   return `<div class="dash-head"><div><h1>דשבורד</h1><p class="sub">${esc(s.code||"")} · ${esc(s.name||"")} · יומן הוצאות${lgModeTxt()}</p></div>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div>
-  ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgExpBar()}${see?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
+  ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgExpBar()}${see&&siteCfg().clientBilling?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
   <div class="dash-kpis">${lgTodayCard()}${cube}${kpi("הוצאות בגיליון",num(T.count),"")}${kpi("פתוחים לבדיקה",num(LG.openChecks||0),'<button type="button" class="dash-more" data-view="inbox">לרשימה ‹</button>')}</div>
+  ${lgA02()&&lgA02().hasAttendance?`<div class="dash-charts">${weekGraphHtml()}${forecastCard()}</div>`:""}
   <div class="dash-charts">${budget}<div class="chart-card"><h3>ספקים מובילים</h3><p class="sub">כולל מע״מ</p>${svgHBars(sup,{label:"ספקים מובילים"})}</div></div>`;
 }
 const lgStTag=e=>e.status?`<span class="tag${e.cancelled?" bad":e.status==="מאושר"?" ok":e.status==="ממתין לאישור"?" warn":""}">${esc(e.status)}</span>`:"";
@@ -2187,7 +2279,7 @@ function lgExpPriceItem(e){
   return `<div class="item lg-pbar"><div class="qline"><h3>${esc(e.id)} · ${esc(short(e.date))} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · עלות ${ils(e.gross)}</h3><div class="qbtns">${lgTwoTags(true,e.priceOk,e.billPrice)}</div></div>${e.priceOk?"":`<p class="sub">נספר כהוצאה שהייתה; לא נכנס לחיוב הלקוח עד שיאושר מחיר.</p>`}${lgXpCtl(e)}</div>`;
 }
 function lgPriceBar(){
-  if(!canLgWrite())return "";
+  if(!canLgWrite()||!siteCfg().doubleApproval)return "";
   const L=lgPendingBill(),X=lgPendingExpPrice(),n=L.length+X.length;if(!n)return "";
   const pr=(lgA02()||{}).pricing||{},amt=pr.amount!=null?pr.amount:0;
   return `<div class="note" id="lg-pbar" style="border-color:var(--warn);margin:10px 0"><b>ממתין למחיר — ${n} פריטים · ${ils(amt)} מחוץ לחיוב הלקוח</b><p class="sub" style="margin:2px 0 6px">אושר שהיה, אבל מחיר לגבייה עוד לא אושר. מחיר נכנס רק בלחיצה של חנוך ואז הסכומים מתעדכנים.</p>${L.slice(0,8).map(lgPriceItem).join("")}${X.slice(0,8).map(lgExpPriceItem).join("")}${n>16?`<p class="sub">ועוד… (מסך אישורים)</p>`:""}</div>`;

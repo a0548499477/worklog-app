@@ -1,5 +1,5 @@
 // יומן עבודה – מטמון מעטפת האפליקציה בלבד. לא נתונים ולא קריאות לשרת (אלה עוברים ישר לרשת).
-const C="wl-shell-f3dda5c5";
+const C="wl-shell-2a7e9d79";
 const FILES=["./","index.html","shim.js","app.js","theme.css","config.js","manifest.webmanifest","logo.png","icon-192.png","icon-512.png","icon-180.png","icon-32.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
