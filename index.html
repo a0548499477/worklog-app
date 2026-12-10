@@ -415,7 +415,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.30.2";
+const CLIENT_VER="v3.31.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -430,7 +430,7 @@ function checkClientVer(v){
   }catch(e){return false}
 }
 let SITE="A01";
-const SITE_MASTER_FNS=["permWhoAmI","admAddSite"];
+const SITE_MASTER_FNS=["permWhoAmI","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
 const runRaw=(fn,...a)=>new Promise((res,rej)=>{
   try{
     if(typeof google==="undefined"||!google.script||!google.script.run)throw new Error("google.script.run לא זמין");
@@ -712,7 +712,7 @@ function pendingExpenses(){
 }
 /* ----- תצוגה ----- */
 const ICON={xo:'<path d="M12 3v18M3 12h18M5 5l14 14"/>',dash:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',today:'<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>',inbox:'<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/>',log:'<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>',pay:'<path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/>',docs:'<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',team:'<path d="M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 3-5 6-5s6 2 6 5M16 11a2.5 2.5 0 100-5M18 14c2 .5 3 2 3 5"/>',sec:'<path d="M4 5h16M4 10h16M4 15h10M4 20h7M17 15l2 2 3-4"/>',att:'<path d="M9 11l3 3 8-8M20 12v7H4V5h11"/>',users:'<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6"/>'};
-const TABS=[["dash","דשבורד"],["today","היום"],["inbox","אישורים"],["xo","מחוץ להסכם"],["sec","סעיפים"],["log","יומן"],["pay","שכר"],["docs","מסמכים"],["team","פועלים"],["att","נוכחות"],["price","מחירון"],["users","משתמשים"]];
+const TABS=[["dash","דשבורד"],["today","היום"],["inbox","אישורים"],["xo","מחוץ להסכם"],["sec","סעיפים"],["log","יומן"],["pay","שכר"],["docs","מסמכים"],["team","פועלים"],["att","נוכחות"],["price","מחירון"],["users","משתמשים"],["pb","מחירון פריטים"]];
 let view="dash";
 /* v3.17.2: תחתית ניווט במובייל — 5 כפתורים: דשבורד · יומן · סעיפים · כספים (אישורים) · עוד ☰. השאר ב«עוד» לפי סדר הגיוני. הרשאות (tabOk) כמו קודם. */
 const NAV_MAIN=["dash","today","att","inbox"],NAV_MORE=["pay","log","sec","team","docs","xo","users"];
@@ -1872,9 +1872,9 @@ let LG=null,LGload=false,LGerr="",LGq="",LGpage=0,LGD=null,LGDload=false,LGDerr=
 const LG_PAGE=50;
 const isLedger=()=>curSite().schema==="ledger";
 function ledgerChip(c){return c.code+" · "+String(c.name||"").split(" - ")[0]+(c.mode==="full"?"":" – צפייה בלבד")}
-const LG_TABS=[["dash","דשבורד",ICON.dash],["today","היום",ICON.today],["inbox","אישורים",ICON.inbox],["exp","הוצאות",ICON.docs],["lgwork","פועלים",ICON.team],["lgatt","נוכחות",ICON.att],["lgpay","שכר",ICON.log],["lgprice","מחירון",ICON.pay],["lgdocs","תיעודים",ICON.today],["lgpaid","תשלומים מהלקוח",ICON.pay],["lgclients","לקוחות",ICON.users]];
+const LG_TABS=[["dash","דשבורד",ICON.dash],["today","היום",ICON.today],["inbox","אישורים",ICON.inbox],["exp","הוצאות",ICON.docs],["lgwork","פועלים",ICON.team],["lgatt","נוכחות",ICON.att],["lgpay","שכר",ICON.log],["lgprice","מחירון",ICON.pay],["lgdocs","תיעודים",ICON.today],["lgpaid","תשלומים מהלקוח",ICON.pay],["lgclients","לקוחות",ICON.users],["pb","מחירון פריטים",'<path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/>']];
 const LG_A02_TABS=["today","lgwork","lgatt","lgpay"],LG_NAV_MAIN=["dash","today","lgatt","inbox"];
-function ledgerTabs(){return ME&&!ME.blocked?LG_TABS.filter(([k])=>k==="lgclients"||k==="lgpaid"?(isAdmin()&&!!(LG&&LG.a02)&&(k==="lgpaid"?siteCfg().clientBilling:siteCfg().portal)):LG_A02_TABS.includes(k)&&!(LG&&LG.a02)?false:k==="dash"||k==="inbox"?siteViews().includes(k):siteViews().includes("dash")||siteViews().includes("inbox")):[]}
+function ledgerTabs(){return ME&&!ME.blocked?LG_TABS.filter(([k])=>k==="pb"?isOwnerMe():k==="lgclients"||k==="lgpaid"?(isAdmin()&&!!(LG&&LG.a02)&&(k==="lgpaid"?siteCfg().clientBilling:siteCfg().portal)):LG_A02_TABS.includes(k)&&!(LG&&LG.a02)?false:k==="dash"||k==="inbox"?siteViews().includes(k):siteViews().includes("dash")||siteViews().includes("inbox")):[]}
 const lgFull=()=>!!(LG&&LG.site&&LG.site.mode==="full");
 const canLgWrite=()=>isAdmin()&&lgFull();
 const lgPending=()=>(LG&&LG.expenses||[]).filter(e=>e&&!e.cancelled&&e.status!=="מאושר");
@@ -1911,7 +1911,7 @@ function ledgerView(){
   const tabs=ledgerTabs().map(t=>t[0]);
   if(!tabs.includes(view))view=tabs[0]||"dash";
   const errs=(LG.errors||[]).length?`<div class="note" style="border-color:var(--bad);margin:10px 0"><b>הגיליון לא נקרא במלואו</b>\n${esc(LG.errors.join("\n"))}</div>`:"";
-  return errs+(view==="inbox"?vLedgerInbox():view==="exp"?vLedgerExp():view==="lgprice"?vLedgerPrice():view==="lgdocs"?vLedgerDocs():view==="lgwork"?vLgWork():view==="lgatt"?vLgAtt():view==="lgpay"?vLgPay():view==="lgclients"?vLgClients():view==="today"?vLgToday():view==="lgpaid"?vLgPaid():vLedgerDash());
+  return errs+(view==="inbox"?vLedgerInbox():view==="exp"?vLedgerExp():view==="lgprice"?vLedgerPrice():view==="lgdocs"?vLedgerDocs():view==="lgwork"?vLgWork():view==="lgatt"?vLgAtt():view==="lgpay"?vLgPay():view==="lgclients"?vLgClients():view==="today"?vLgToday():view==="lgpaid"?vLgPaid():view==="pb"?vPb():vLedgerDash());
 }
 const lgSite=()=>LG.site||{};
 const lgPct=v=>v==null?"":(Math.abs(v)<=1.5?Math.round(v*1000)/10:Math.round(v*10)/10)+"%";
@@ -2858,7 +2858,7 @@ document.addEventListener("click",e=>{
 let XO=null,XOload=false,XOerr="",XOF=null,PEF=null,PWF=null;
 const XO_MULT=1.7,PAY_REASONS=["בונוס","קפה","עודף","אחר"],PAY_METHODS=["מזומן","העברה","ביט","פייבוקס","צ'ק","אשראי"];
 const canXo=()=>!!(ME&&!ME.blocked&&(ME.role==="admin"||(ME.role!=="worker"&&siteViews().includes("inbox"))));
-const tabOk=k=>k==="xo"?canXo():k==="price"?!!(ME&&!ME.blocked&&(ME.role==="admin"||ME.role==="controller")):!!(ME&&siteViews().includes(k));
+const tabOk=k=>k==="pb"?isOwnerMe():k==="xo"?canXo():k==="price"?!!(ME&&!ME.blocked&&(ME.role==="admin"||ME.role==="controller")):!!(ME&&siteViews().includes(k));
 async function loadXO(){
   if(XOload)return;XOload=true;XOerr="";if(view==="xo")softRender();
   try{const r=await runTimed("xoList",75000);if(!r||!Array.isArray(r.rows))throw new Error((r&&r.message)||"השרת החזיר רשימה ריקה");XO=r}
@@ -3011,7 +3011,250 @@ function vPrice(){
     return `<tr><td class="prl-item"><b>${esc(r.item)}</b></td><td>${esc(r.supplier)}</td><td>${r.date?short(r.date):""}</td><td>${esc(r.code||"")}</td><td class="num">${r.qty==null?"":num(r.qty)}${r.unit?" "+esc(r.unit):""}</td><td class="num">${r.price==null?"":ils(r.price)}</td><td class="num">${r.discount==null?"—":num(Math.round(r.discount*1000)/10)+"%"}</td><td class="num"><b>${up==null?"":ils(up)}</b></td><td class="num">${r.prevUnit==null?"—":ils(r.prevUnit)}</td><td class="num"${c!=null&&c>0?' style="color:var(--bad)"':""}>${pct(c)}</td><td>${esc(r.prevSupplier||"")||"—"}</td><td>${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">פתח</a>`:(r.docNo?esc(r.docNo):"")}</td></tr>`}).join("");
   return head+`<div class="table-card"><div class="scroll prl-scroll"><table class="prl-table"><thead><tr><th class="prl-item">פריט</th><th>ספק</th><th>תאריך</th><th>קוד פריט</th><th class="num">כמות</th><th class="num">מחיר יחידה לפני הנחה</th><th class="num">אחוז הנחה</th><th class="num">מחיר יחידה אחרי הנחה</th><th class="num">מחיר יחידה קודם</th><th class="num">שינוי % מהקנייה הקודמת</th><th>ספק קודם</th><th>קישור לתעודה</th></tr></thead><tbody>${body}</tbody></table></div><p class="sub">${rows.length} שורות · גלילה אופקית לכל העמודות · עמודת «פריט» נשארת קבועה${PRL.hasDiscountCol?"":" · אין בגיליון עמודת «אחוז הנחה» — מוצג «—»"}</p></div>`;
 }
-const VIEWS={dash:vDash,today:vToday,inbox:vInbox,xo:vXo,sec:vSec,log:vLog,pay:vPay,docs:vDocs,team:vTeam,att:vAtt,price:vPrice,users:vUsers};
+/* ===== v3.30-pb: «מחירון פריטים» — כל האתרים (חנוך בלבד). קניות מהמחירון המרכזי + קטלוג מוצרים וברקודים + קבוצות שקולות + סריקת ברקוד ===== */
+ICON.pb='<path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/>';
+let PB=null,PBload=false,PBerr="";
+const PBS={sub:"buy",q:"",sup:"",site:"",from:"",to:"",dir:"",scan:"",scanMsg:"",cam:false,gq:"",cq:""};
+const pbK=s=>String(s??"").replace(/\s+/g," ").trim().replace(/[״"׳']/g,'"').replace(/[–—]/g,"-").toLowerCase();
+const pbOk=()=>isOwnerMe();
+async function pbLoad(force){
+  if(PBload)return;PBload=true;PBerr="";if(view==="pb")softRender();
+  try{PB=await runTimed("pbData",90000,!!force);pbIndex()}catch(e){PBerr=errText(e)}
+  finally{PBload=false;if(view==="pb")softRender()}
+}
+function pbIndex(){
+  const rows=(PB.rows||[]).slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||a.row-b.row);
+  const last={};
+  rows.forEach(r=>{
+    const v=r.final!=null?r.final:r.price,k=pbK(r.item)+"|"+pbK(r.supplier);
+    r.v=v;
+    if(r.change==null){const p=last[k];r.chg=p!=null&&p>0&&v!=null?(v-p)/p:null}else r.chg=r.change;
+    if(v!=null)last[k]=v;
+  });
+  PB.rows=rows;
+  PB.byName={};rows.forEach(r=>{(PB.byName[pbK(r.item)]=PB.byName[pbK(r.item)]||[]).push(r)});
+  PB.prod={};(PB.products||[]).forEach(p=>PB.prod[p.id]=p);
+  PB.grp={};(PB.groups||[]).forEach(g=>PB.grp[g.code]=g);
+}
+function pbStats(rs){
+  const w=rs.filter(r=>r.v!=null);if(!w.length)return null;
+  let mn=w[0],mx=w[0];w.forEach(r=>{if(r.v<mn.v)mn=r;if(r.v>mx.v)mx=r});
+  const ls=w.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||b.row-a.row)[0];
+  return {n:w.length,min:mn,max:mx,last:ls};
+}
+const pbPct=x=>x==null?"—":(x>0?"▲ +":x<0?"▼ ":"")+num(Math.round(x*1000)/10)+"%";
+const pbPctSt=x=>x==null||x===0?"":x>0?' style="color:var(--bad);font-weight:700"':' style="color:var(--ok);font-weight:700"';
+const pbWho=r=>esc(r.supplier||"—")+(r.site?" · "+esc(r.site):"")+(r.date?" · "+short(r.date):"");
+function pbRowsTable(rs){
+  if(!rs.length)return '<p class="empty">אין קניות שמתאימות לסינון.</p>';
+  const body=rs.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||b.row-a.row).map(r=>`<tr><td>${esc(r.site)}</td><td>${esc(r.supplier)}</td><td>${r.date?short(r.date):""}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.code||"")}</td><td class="num">${r.qty==null?"":num(r.qty)}${r.unit?" "+esc(r.unit):""}</td><td class="num">${r.price==null?"":ils(r.price)}</td><td class="num">${r.disc==null?"—":num(Math.round((r.disc<=1?r.disc*100:r.disc)*10)/10)+"%"}</td><td class="num"><b>${r.v==null?"":ils(r.v)}</b></td><td class="num"${pbPctSt(r.chg)}>${pbPct(r.chg)}${r.prevSupplier&&r.prevSupplier!==r.supplier?`<br><small>קודם: ${esc(r.prevSupplier)}</small>`:""}</td><td>${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">פתח</a>`:esc(r.docNo||"")}</td></tr>`).join("");
+  return `<div class="table-card"><div class="scroll"><table><thead><tr><th>אתר</th><th>ספק</th><th>תאריך</th><th>פריט</th><th>קוד / מק״ט</th><th class="num">כמות</th><th class="num">מחיר לפני הנחה</th><th class="num">הנחה</th><th class="num">מחיר סופי</th><th class="num">שינוי מהקנייה הקודמת</th><th>תעודה</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
+function pbFiltered(){
+  const q=pbK(PBS.q);
+  return (PB.rows||[]).filter(r=>(!q||pbK(r.item+" "+r.code+" "+r.supplier).includes(q))&&(!PBS.sup||r.supplier===PBS.sup)&&(!PBS.site||r.site===PBS.site)&&(!PBS.from||String(r.date)>=PBS.from)&&(!PBS.to||String(r.date)<=PBS.to)&&(!PBS.dir||(PBS.dir==="up"?r.chg>0:r.chg<0)));
+}
+function pbBuyRes(){
+  const rs=pbFiltered(),up=rs.filter(r=>r.chg>0).length,dn=rs.filter(r=>r.chg<0).length;
+  const tot=rs.reduce((s,r)=>s+(r.v!=null&&r.qty!=null?r.v*r.qty:0),0);
+  return `<p class="sub">${rs.length} שורות · <span style="color:var(--bad)">▲ ${up} עליות</span> · <span style="color:var(--ok)">▼ ${dn} ירידות</span>${tot?" · סה״כ לפני מע״מ "+ils(tot):""}</p>${pbRowsTable(rs)}`;
+}
+function pbOpts(list,cur,all){return `<option value="">${all}</option>`+list.map(x=>`<option value="${esc(x)}"${x===cur?" selected":""}>${esc(x)}</option>`).join("")}
+function vPbBuy(){
+  const sups=[...new Set(PB.rows.map(r=>r.supplier).filter(Boolean))].sort(),sites=[...new Set(PB.rows.map(r=>r.site).filter(Boolean))].sort();
+  return `<div class="card" style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+  <label class="f" style="grid-column:1/-1"><span>חיפוש פריט / קוד / ספק</span><input id="pb-q" type="search" value="${esc(PBS.q)}" placeholder="למשל: מלט, דבק, 15501" aria-label="חיפוש"></label>
+  <label class="f"><span>ספק</span><select id="pb-sup">${pbOpts(sups,PBS.sup,"כל הספקים")}</select></label>
+  <label class="f"><span>אתר</span><select id="pb-site">${pbOpts(sites,PBS.site,"כל האתרים")}</select></label>
+  <label class="f"><span>מתאריך</span><input id="pb-from" type="date" value="${esc(PBS.from)}"></label>
+  <label class="f"><span>עד תאריך</span><input id="pb-to" type="date" value="${esc(PBS.to)}"></label>
+  <label class="f"><span>שינוי מחיר</span><select id="pb-dir"><option value="">הכל</option><option value="up"${PBS.dir==="up"?" selected":""}>רק עליות (אדום)</option><option value="down"${PBS.dir==="down"?" selected":""}>רק ירידות (ירוק)</option></select></label>
+  </div><div id="pb-res">${pbBuyRes()}</div>`;
+}
+/* ---- סריקה ---- */
+function pbMatch(code){
+  const c=String(code||"").replace(/\s/g,"");if(!c)return null;
+  const names=new Set(),pids=new Set();
+  (PB.barcodes||[]).filter(b=>b.code===c).forEach(b=>{if(b.name)names.add(pbK(b.name));if(b.pid)pids.add(b.pid)});
+  (PB.rows||[]).filter(r=>String(r.code||"").replace(/\s/g,"").toLowerCase()===c.toLowerCase()).forEach(r=>names.add(pbK(r.item)));
+  (PB.products||[]).filter(p=>String(p.ean||"").replace(/\s/g,"")===c||String(p.sku||"").split(/[\s(]/)[0]===c).forEach(p=>pids.add(p.id));
+  pids.forEach(id=>(PB.names||[]).filter(n=>n.pid===id).forEach(n=>names.add(pbK(n.name))));
+  if(!names.size&&!pids.size)return null;
+  const rows=[];names.forEach(k=>(PB.byName[k]||[]).forEach(r=>rows.push(r)));
+  return {names:[...names],pids:[...pids],rows};
+}
+function pbScanRes(){
+  if(!PBS.scan)return PBS.scanMsg?`<p class="sub">${esc(PBS.scanMsg)}</p>`:"";
+  const m=pbMatch(PBS.scan);
+  if(!m){
+    const items=[...new Set(PB.rows.map(r=>r.item))].sort();
+    return `<div class="card"><h3 style="margin-top:0">ברקוד ${esc(PBS.scan)} לא מוכר</h3><p class="sub">אפשר לשייך אותו לפריט שכבר קנית. השיוך נשמר בקטלוג (לשונית «ברקודים») ויעבוד בכל מכשיר.</p>
+    <label class="f"><span>פריט מהקניות</span><select id="pb-bc-name"><option value="">— בחר פריט —</option>${items.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></label>
+    <label class="f"><span>או מוצר מהקטלוג (לא חובה)</span><select id="pb-bc-pid"><option value="">— בלי —</option>${(PB.products||[]).map(p=>`<option value="${esc(p.id)}">${esc(p.brand+" · "+p.name+(p.grade?" · "+p.grade:""))}</option>`).join("")}</select></label>
+    <button class="btn pri" type="button" data-pb="bc-save">שייך ברקוד</button></div>`;
+  }
+  const st=pbStats(m.rows),prods=m.pids.map(id=>PB.prod[id]).filter(Boolean);
+  const grps=[...new Set(m.names.map(k=>((PB.names||[]).find(n=>pbK(n.name)===k)||{}).code).concat(prods.map(p=>p.grp)).filter(Boolean))];
+  return `<div class="card"><h3 style="margin-top:0">ברקוד ${esc(PBS.scan)}</h3>
+  ${prods.map(p=>`<p><b>${esc(p.brand)} · ${esc(p.name)}</b>${p.grade?" · "+esc(p.grade):""} <small>(${esc(p.ver||"")})</small></p>`).join("")}
+  <p class="sub">פריט בקניות: ${m.names.length?m.names.map(k=>esc((PB.byName[k]||[{item:k}])[0].item)).join(" · "):"—"}</p>
+  ${st?`<div class="dash-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+   <div class="card"><small>הזול ביותר</small><div style="font-size:1.3em;color:var(--ok)"><b>${ils(st.min.v)}</b></div><small>${pbWho(st.min)}</small></div>
+   <div class="card"><small>האחרון</small><div style="font-size:1.3em"><b>${ils(st.last.v)}</b></div><small>${pbWho(st.last)}</small></div>
+   <div class="card"><small>היקר ביותר</small><div style="font-size:1.3em;color:var(--bad)"><b>${ils(st.max.v)}</b></div><small>${pbWho(st.max)}</small></div>
+   <div class="card"><small>קניות</small><div style="font-size:1.3em"><b>${st.n}</b></div></div></div>`:'<p class="empty">עדיין אין קניות עם מחיר לפריט הזה.</p>'}
+  ${grps.length?`<p>מוצרים שקולים: ${grps.map(g=>`<button class="btn" type="button" data-pb="go-grp" data-pb-g="${esc(g)}">${esc((PB.grp[g]||{}).name||g)}</button>`).join(" ")}</p>`:""}
+  <button class="btn" type="button" data-pb="bc-del">בטל שיוך ברקוד</button></div>${pbRowsTable(m.rows)}`;
+}
+function vPbScan(){
+  return `<div class="card"><p class="sub">סורקים ברקוד במצלמה, מצלמים אותו, או מקלידים את המספר.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" data-pb="cam">📷 סרוק במצלמה</button>
+  <label class="btn" style="cursor:pointer">🖼 צלם ברקוד<input id="pb-file" type="file" accept="image/*" capture="environment" style="display:none"></label></div>
+  <div id="pb-cam" style="margin-top:8px;${PBS.cam?"":"display:none"}"><div id="pb-cam-box" style="max-width:420px"></div><button class="btn" type="button" data-pb="cam-stop">עצור מצלמה</button></div>
+  <div class="row" style="gap:8px;margin-top:8px"><input id="pb-bc" inputmode="numeric" placeholder="הקלד ברקוד" value="${esc(PBS.scan)}" aria-label="ברקוד" style="flex:1"><button class="btn pri" type="button" data-pb="bc-go">חפש</button></div></div>
+  <div id="pb-scan-res">${pbScanRes()}</div>`;
+}
+let PBcam=null;
+function pbLoadLib(){
+  return new Promise((res,rej)=>{
+    if(window.Html5Qrcode)return res();
+    const s=document.createElement("script");s.src="https:\/\/unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";s.onload=()=>res();s.onerror=()=>rej(new Error("לא נטענה ספריית הסריקה (אין אינטרנט?)"));document.head.appendChild(s);
+  });
+}
+function pbGotCode(t){
+  PBS.scan=String(t||"").replace(/\s/g,"");PBS.scanMsg="";pbCamStop();
+  const el=document.getElementById("pb-bc");if(el)el.value=PBS.scan;
+  const r=document.getElementById("pb-scan-res");if(r)r.innerHTML=pbScanRes();else softRender();
+}
+async function pbCamStart(){
+  try{
+    await pbLoadLib();
+    PBS.cam=true;const w=document.getElementById("pb-cam");if(w)w.style.display="";
+    PBcam=new Html5Qrcode("pb-cam-box");
+    await PBcam.start({facingMode:"environment"},{fps:10,qrbox:{width:260,height:140}},t=>pbGotCode(t),()=>{});
+  }catch(e){PBS.cam=false;pbCamStop();toast("המצלמה לא נפתחה: "+errText(e)+" · אפשר «צלם ברקוד» או להקליד",true)}
+}
+function pbCamStop(){
+  PBS.cam=false;const w=document.getElementById("pb-cam");if(w)w.style.display="none";
+  if(PBcam){const c=PBcam;PBcam=null;try{c.stop().then(()=>c.clear()).catch(()=>{})}catch(e){}}
+}
+async function pbScanFile(f){
+  if(!f)return;
+  try{
+    if("BarcodeDetector" in window){
+      try{const bmp=await createImageBitmap(f);const d=await new BarcodeDetector().detect(bmp);if(d&&d.length)return pbGotCode(d[0].rawValue)}catch(e){}
+    }
+    await pbLoadLib();
+    let box=document.getElementById("pb-file-box");if(!box){box=document.createElement("div");box.id="pb-file-box";box.style.display="none";document.body.appendChild(box)}
+    const h=new Html5Qrcode("pb-file-box");const t=await h.scanFile(f,false);try{h.clear()}catch(e){}
+    pbGotCode(t);
+  }catch(e){PBS.scanMsg="לא זוהה ברקוד בתמונה. נסה שוב קרוב יותר, עם אור, או הקלד את המספר.";const r=document.getElementById("pb-scan-res");if(r)r.innerHTML=pbScanRes()}
+}
+/* ---- קבוצות שקולות ---- */
+function pbGroupCard(g){
+  const prods=(PB.products||[]).filter(p=>p.grp===g.code),links=(PB.names||[]).filter(n=>n.code===g.code);
+  const prop=/הצעה/.test(g.status);
+  const pRows=prods.map(p=>{
+    const ln=links.filter(n=>n.pid===p.id),rs=[].concat(...ln.map(n=>PB.byName[pbK(n.name)]||[])),st=pbStats(rs);
+    return `<tr><td><b>${esc(p.brand)}</b></td><td>${esc(p.name)}</td><td>${esc(p.grade)}</td><td>${esc(p.diff||"")}</td><td class="num">${st?`<b>${ils(st.last.v)}</b><br><small>זול: ${ils(st.min.v)}</small>`:"<small>לא נקנה</small>"}</td><td><small>${esc(p.ver||"")}</small>${p.src?` · <a href="${esc(p.src)}" target="_blank" rel="noopener">מקור</a>`:""}</td></tr>`}).join("");
+  const nRows=links.map(n=>{
+    const rs=PB.byName[pbK(n.name)]||[],st=pbStats(rs),p=n.pid&&PB.prod[n.pid];
+    return `<tr><td><b>${esc(n.name)}</b>${p?`<br><small>${esc(p.brand+" · "+p.name)}</small>`:""}</td><td><small>${esc(n.where||[...new Set(rs.map(r=>r.supplier+" · "+r.site))].join(" / "))}</small></td><td class="num">${st?`<b>${ils(st.last.v)}</b><br><small>${pbWho(st.last)}</small>`:"<small>אין מחיר</small>"}</td><td class="num">${st?`${ils(st.min.v)}<br><small>${esc(st.min.supplier)}</small>`:""}</td><td><small>${esc(n.status||"")}</small></td><td><button class="btn" type="button" data-pb="unlink" data-pb-g="${esc(g.code)}" data-pb-n="${esc(n.name)}" aria-label="נתק">✕ נתק</button></td></tr>`}).join("");
+  return `<div class="card" id="pb-g-${esc(g.code)}"><div class="row sp"><h3 style="margin:0">${esc(g.name)} <small>${esc(g.code)}</small></h3>${prop?'<span class="tag warn">הצעה – לבדיקה</span>':'<span class="tag ok">'+esc(g.status||"מאושר")+"</span>"}</div>
+  <p class="sub">${[g.cat,g.grade&&"דרגה: "+g.grade,g.what].filter(Boolean).map(esc).join(" · ")}${g.note?"<br>"+esc(g.note):""}</p>
+  ${prods.length?`<div class="scroll"><table><thead><tr><th>יצרן</th><th>מוצר</th><th>דרגה</th><th>ההבדל</th><th class="num">שילמת (אחרון)</th><th>אימות</th></tr></thead><tbody>${pRows}</tbody></table></div>`:""}
+  <h4 style="margin:10px 0 4px">מה קנית בפועל (שמות בחנויות)</h4>
+  ${links.length?`<div class="scroll"><table><thead><tr><th>פריט כפי שנרשם</th><th>איפה</th><th class="num">אחרון</th><th class="num">הזול</th><th>סטטוס</th><th></th></tr></thead><tbody>${nRows}</tbody></table></div>`:'<p class="empty">עדיין לא קושרו קניות לקבוצה הזו.</p>'}
+  <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri" type="button" data-pb="link" data-pb-g="${esc(g.code)}">＋ קשר פריט</button>${prop?`<button class="btn" type="button" data-pb="approve" data-pb-g="${esc(g.code)}">✔ אשר קבוצה</button>`:`<button class="btn" type="button" data-pb="unapprove" data-pb-g="${esc(g.code)}">החזר להצעה</button>`}</div></div>`;
+}
+function pbGroupsRes(){
+  const q=pbK(PBS.gq);
+  const gs=(PB.groups||[]).filter(g=>!q||pbK(g.name+" "+g.cat+" "+g.grade+" "+(PB.products||[]).filter(p=>p.grp===g.code).map(p=>p.brand+" "+p.name).join(" ")+" "+(PB.names||[]).filter(n=>n.code===g.code).map(n=>n.name).join(" ")).includes(q));
+  return gs.length?gs.map(pbGroupCard).join(""):'<p class="empty">אין קבוצות שמתאימות לחיפוש.</p>';
+}
+function vPbGroups(){
+  return `<p class="sub">מוצרים של חברות שונות באותה דרגה, ושמות שונים שחנויות נותנות לאותו מוצר. קבוצה «הצעה – לבדיקה» היא הצעה שלי — מאשרים או מתקנים כאן.</p>
+  <div class="row" style="gap:8px"><input id="pb-gq" type="search" value="${esc(PBS.gq)}" placeholder="חיפוש קבוצה / מוצר" aria-label="חיפוש קבוצה" style="flex:1"><button class="btn" type="button" data-pb="new-grp">＋ קבוצה חדשה</button></div>
+  <div id="pb-g-res">${pbGroupsRes()}</div>`;
+}
+/* ---- קטלוג ---- */
+function pbCatRes(){
+  const q=pbK(PBS.cq),ps=(PB.products||[]).filter(p=>!q||pbK([p.brand,p.name,p.cat,p.grade,p.sku,p.ean,p.desc].join(" ")).includes(q));
+  if(!ps.length)return '<p class="empty">אין מוצרים שמתאימים לחיפוש.</p>';
+  return `<div class="table-card"><div class="scroll"><table><thead><tr><th>יצרן</th><th>שם מסחרי</th><th>קטגוריה</th><th>דרגה / תקן</th><th>אריזה</th><th>מק״ט / ברקוד</th><th>קבוצה</th><th>אימות</th></tr></thead><tbody>${ps.map(p=>`<tr><td><b>${esc(p.brand)}</b></td><td>${esc(p.name)}<br><small>${esc(p.desc)}</small></td><td>${esc(p.cat)}</td><td>${esc(p.grade)}</td><td>${esc(p.pack)}</td><td>${esc(p.sku)}${p.ean?"<br>"+esc(p.ean):""}</td><td>${p.grp?`<button class="btn" type="button" data-pb="go-grp" data-pb-g="${esc(p.grp)}">${esc((PB.grp[p.grp]||{}).name||p.grp)}</button>`:""}</td><td><small${/לא מאומת/.test(p.ver)?' style="color:var(--bad)"':""}>${esc(p.ver)}</small>${p.src?` · <a href="${esc(p.src)}" target="_blank" rel="noopener">מקור</a>`:""}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+function vPbCat(){
+  return `<input id="pb-cq" type="search" value="${esc(PBS.cq)}" placeholder="חיפוש: יצרן, דרגה (C2TE), מק״ט…" aria-label="חיפוש בקטלוג" style="width:100%"><div id="pb-c-res" style="margin-top:8px">${pbCatRes()}</div>`;
+}
+function vPb(){
+  if(!pbOk())return '<p class="empty">המסך הזה לחנוך בלבד.</p>';
+  if(!PB&&!PBload&&!PBerr)setTimeout(()=>pbLoad(),0);
+  const subs=[["buy","קניות"],["scan","סריקה"],["grp","קבוצות שקולות"],["cat","קטלוג"]];
+  const head=`<div class="row sp"><h1 style="margin:0">מחירון פריטים</h1><button class="btn" type="button" data-pb="reload">רענן</button></div>
+  <p class="sub">כל האתרים · מחירים לפני מע״מ · קניות מהמחירון המרכזי (קריאה בלבד) · קטלוג וקבוצות מגיליון הקטלוג${PB&&PB.at?" · עודכן "+esc(PB.at):""}</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${subs.map(([k,l])=>`<button class="btn${PBS.sub===k?" pri":""}" type="button" data-pb="sub" data-pb-s="${k}" ${PBS.sub===k?'aria-current="page"':""}>${l}</button>`).join("")}</div>`;
+  if(PBerr)return head+`<p class="empty">לא נטען: ${esc(PBerr)}</p>`;
+  if(!PB)return head+'<div class="load"><div><div class="spin"></div>טוען מחירון…</div></div>';
+  const errs=(PB.errors||[]).length?`<div class="note" style="border-color:var(--bad)">${esc(PB.errors.join(" · "))}</div>`:"";
+  return head+errs+(PBS.sub==="scan"?vPbScan():PBS.sub==="grp"?vPbGroups():PBS.sub==="cat"?vPbCat():vPbBuy());
+}
+function pbLinkDlg(code){
+  const g=PB.grp[code]||{name:code},linked=new Set((PB.names||[]).filter(n=>n.code===code).map(n=>pbK(n.name)));
+  const items=[...new Set(PB.rows.map(r=>r.item))].filter(x=>!linked.has(pbK(x))).sort();
+  secDlg(`${dlgHead("קישור פריט ל«"+esc(g.name)+"»")}<p class="sub">בחר פריט כפי שנרשם בקניות. אם הוא כבר בקבוצה אחרת, הוא יעבור לכאן.</p>
+  <input id="pb-l-q" type="search" placeholder="סינון רשימה" aria-label="סינון" style="width:100%">
+  <label class="f"><span>פריט מהקניות</span><select id="pb-l-name" size="8" style="width:100%">${items.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></label>
+  <label class="f"><span>מוצר בקטלוג (לא חובה)</span><select id="pb-l-pid"><option value="">— בלי —</option>${(PB.products||[]).filter(p=>p.grp===code).map(p=>`<option value="${esc(p.id)}">${esc(p.brand+" · "+p.name)}</option>`).join("")}</select></label>
+  <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" type="button" data-pb="link-save" data-pb-g="${esc(code)}">קשר</button><button class="btn" type="button" data-pb="dlg-x">ביטול</button></div>`);
+}
+function pbNewGrpDlg(){
+  secDlg(`${dlgHead("קבוצה חדשה")}<label class="f"><span>שם הקבוצה</span><input id="pb-ng-name" maxlength="120" placeholder="למשל: רובה אקרילית"></label>
+  <label class="f"><span>קטגוריה</span><input id="pb-ng-cat" maxlength="80"></label><label class="f"><span>דרגה משותפת</span><input id="pb-ng-grade" maxlength="40"></label>
+  <label class="f"><span>מה משותף</span><input id="pb-ng-what" maxlength="200"></label>
+  <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" type="button" data-pb="new-grp-save">צור</button><button class="btn" type="button" data-pb="dlg-x">ביטול</button></div>`);
+}
+async function pbAct(okMsg,fn,btn){
+  if(btn){btn.disabled=true;btn.textContent="שומר…"}
+  try{await fn();toast(okMsg);await pbLoad(true)}catch(e){toast(errText(e),true);if(btn){btn.disabled=false}softRender()}
+}
+document.addEventListener("click",e=>{
+  const b=e.target&&e.target.closest?e.target.closest("[data-pb]"):null;if(!b)return;
+  const a=b.dataset.pb,g=b.dataset.pbG||"";
+  if(a==="reload")return pbLoad(true);
+  if(a==="sub"){if(PBS.sub==="scan"&&b.dataset.pbS!=="scan")pbCamStop();PBS.sub=b.dataset.pbS||"buy";return render()}
+  if(a==="go-grp"){PBS.sub="grp";PBS.gq="";render();setTimeout(()=>{const el=document.getElementById("pb-g-"+g);if(el&&el.scrollIntoView)el.scrollIntoView({block:"start"})},50);return}
+  if(a==="cam")return pbCamStart();
+  if(a==="cam-stop")return pbCamStop();
+  if(a==="bc-go"){const el=document.getElementById("pb-bc");return pbGotCode(el?el.value:"")}
+  if(a==="bc-save"){const n=(document.getElementById("pb-bc-name")||{}).value||"",p=(document.getElementById("pb-bc-pid")||{}).value||"";if(!n&&!p)return toast("בחר פריט לשיוך",true);return pbAct("הברקוד שויך ונשמר בקטלוג",()=>run("pbSaveBarcode",PBS.scan,n,p),b)}
+  if(a==="bc-del"){if(!confirm("לבטל את שיוך הברקוד "+PBS.scan+"?"))return;return pbAct("השיוך בוטל",()=>run("pbRemoveBarcode",PBS.scan),b)}
+  if(a==="link")return pbLinkDlg(g);
+  if(a==="link-save"){const n=(document.getElementById("pb-l-name")||{}).value||"",p=(document.getElementById("pb-l-pid")||{}).value||"";if(!n)return toast("בחר פריט",true);
+    const rs=PB.byName[pbK(n)]||[],where=[...new Set(rs.map(r=>r.site+" · "+r.supplier))].join(", ");
+    try{$("#dlg").close()}catch(x){}return pbAct("הפריט קושר לקבוצה",()=>run("pbLinkName",n,g,p,where),null)}
+  if(a==="unlink"){const n=b.dataset.pbN||"";if(!confirm("לנתק את «"+n+"» מהקבוצה?"))return;return pbAct("הפריט נותק מהקבוצה",()=>run("pbUnlinkName",n,g),b)}
+  if(a==="approve")return pbAct("הקבוצה אושרה",()=>run("pbSetGroupStatus",g,true),b);
+  if(a==="unapprove")return pbAct("הקבוצה הוחזרה להצעה",()=>run("pbSetGroupStatus",g,false),b);
+  if(a==="new-grp")return pbNewGrpDlg();
+  if(a==="new-grp-save"){const v=id=>((document.getElementById(id)||{}).value||"").trim();if(!v("pb-ng-name"))return toast("חסר שם קבוצה",true);
+    const args=[v("pb-ng-name"),v("pb-ng-cat"),v("pb-ng-grade"),v("pb-ng-what")];try{$("#dlg").close()}catch(x){}return pbAct("הקבוצה נוצרה",()=>run("pbAddGroup",...args),null)}
+  if(a==="dlg-x"){try{$("#dlg").close()}catch(x){}return}
+});
+function pbField(e){
+  const t=e.target;if(!t||!t.id||!/^pb-/.test(t.id)||!PB)return;
+  const id=t.id,v=t.value;
+  const put=(sel,html)=>{const el=document.getElementById(sel);if(el)el.innerHTML=html};
+  if(id==="pb-q"){PBS.q=v;return put("pb-res",pbBuyRes())}
+  if(id==="pb-sup"||id==="pb-site"||id==="pb-from"||id==="pb-to"||id==="pb-dir"){PBS[id.slice(3)]=v;return put("pb-res",pbBuyRes())}
+  if(id==="pb-gq"){PBS.gq=v;return put("pb-g-res",pbGroupsRes())}
+  if(id==="pb-cq"){PBS.cq=v;return put("pb-c-res",pbCatRes())}
+  if(id==="pb-file"&&e.type==="change"){return pbScanFile(t.files&&t.files[0])}
+  if(id==="pb-l-q"){const q=pbK(v),s=document.getElementById("pb-l-name");if(s)[].slice.call(s.options||[]).forEach(o=>{o.hidden=!!q&&!pbK(o.value).includes(q)});return}
+}
+document.addEventListener("input",pbField);
+document.addEventListener("change",pbField);
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="pb-bc"){e.preventDefault();pbGotCode(e.target.value)}});
+const VIEWS={dash:vDash,today:vToday,inbox:vInbox,xo:vXo,sec:vSec,log:vLog,pay:vPay,docs:vDocs,team:vTeam,att:vAtt,price:vPrice,users:vUsers,pb:vPb};
 /* ===== v3.20: «✏️ שנה מחיר» — הבעלים בכל אתר; יוסי רק באתר שיש לו בו גישה מלאה (A03). השרת אוכף (priceEditAssert_); כאן רק מסתירים ===== */
 const PR_=()=>(ME&&ME._pr)||{};
 const isOwnerMe=()=>!!(ME&&!ME.blocked&&ME.role==="admin"&&String(ME.email||"").toLowerCase()===(PR_().o||"\u0000"));
@@ -3183,7 +3426,7 @@ function render(){
    (במובייל: touchstart על כפתור ישן שהוחלף = אין click), והמקלדת לא נסגרת. הערכים שהוקלדו נשמרים בכל מקרה
    (OTED לש"נ, DRAFT לשאר השדות). */
 let renderWanted=false,ptrHold=false,ptrT=0,typeHold=false,typeT=0;
-const EDIT_ID=/^(ot[eha]|jn|exp-amt|qn|qd|ans|e|sa|sd|sp|sr|u)-/;
+const EDIT_ID=/^(pb|ot[eha]|jn|exp-amt|qn|qd|ans|e|sa|sd|sp|sr|u)-/;
 const DRAFT_ID=/^(jn|exp-amt|qn|qd|ans)-/;
 function editingNow(){
   if(ptrHold||typeHold)return true;
