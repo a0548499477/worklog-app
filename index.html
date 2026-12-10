@@ -274,7 +274,7 @@ button,.btn,nav a{touch-action:manipulation}
 .btn[disabled],.btn[aria-busy="true"]{opacity:.65;cursor:progress}
 .bspin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-inline-end:6px}
 .loadinfo{font-size:11px;color:var(--mut);text-align:center;padding:0 0 8px;min-height:14px}
-.lg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:6px 0 12px}.lg-grid a{display:block;aspect-ratio:1/1;overflow:hidden;border-radius:8px;background:var(--line)}.lg-grid img{width:100%;height:100%;object-fit:cover;display:block}.lg-grid .lg-nothumb{display:flex;align-items:center;justify-content:center;padding:6px;font-size:12px;text-align:center}
+.lg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin:6px 0 12px}.lg-grid a{display:block;aspect-ratio:1/1;overflow:hidden;border-radius:8px;background:var(--line)}.lg-grid img{width:100%;height:100%;object-fit:cover;display:block}.lg-cell{display:flex;flex-direction:column;gap:4px;min-width:0}.lg-cap{font-size:11px;color:var(--muted,#666);line-height:1.25;overflow-wrap:anywhere}.lg-cell .btn{width:100%;justify-content:center}.lg-grid .lg-nothumb{display:flex;align-items:center;justify-content:center;padding:6px;font-size:12px;text-align:center}
 
 /* ===== v3.22: לוגו C.T Projects + עיצוב חם בצבעי הלוגו — זהה לאתר GitHub Pages (pages-site/theme.css): כחול-אינדיגו #28296C וזהב ===== */
 /* רקעים קרירים (אפור-כחלחל) → גוון קרם חם */
@@ -380,8 +380,13 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const num=n=>Number(n||0).toLocaleString("he-IL",{maximumFractionDigits:2});const ils=n=>{const v=+n||0;return v<0?"\u2066−₪"+num(-v)+"\u2069":"₪"+num(v)};
 const DOW=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
 const dt=s=>new Date(s+"T12:00:00");const valid=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"");
-const fmt=s=>{if(!valid(s))return esc(s||"");const d=dt(s);return DOW[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)};
-const short=s=>{if(!valid(s))return s||"";const d=dt(s);return d.getDate()+"."+(d.getMonth()+1)};
+/* v3.31.3: באתר «יומן הוצאות» (A02) בלבד — כל תאריך מוצג עם היום: «יום ד׳ 09/12/2026». תצוגה בלבד; מה שנכתב לגיליון לא משתנה. */
+const DOW_AB=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const dwFmt=s=>{if(!valid(s))return s||"";const d=dt(s);return "יום "+DOW_AB[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()};
+const dwOn=()=>{try{return typeof isLedger==="function"&&isLedger()}catch(e){return false}};
+const dwSpan=(id,v)=>dwOn()?`<span class="sub dw" data-dw-for="${id}">${esc(dwFmt(String(v||"")))}</span>`:"";
+const fmt=s=>{if(!valid(s))return esc(s||"");if(dwOn())return dwFmt(s);const d=dt(s);return DOW[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)};
+const short=s=>{if(!valid(s))return s||"";if(dwOn())return dwFmt(s);const d=dt(s);return d.getDate()+"."+(d.getMonth()+1)};
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const wkStart=s=>{const d=dt(s);d.setDate(d.getDate()-d.getDay());return iso(d)};
 /* v3.27: יום תשלום = «יום תשלום» ב«הגדרות» (חמישי; אתר בלי הגדרה = חמישי). שבוע תשלום = ראשון עד יום התשלום; עבודה אחרי יום התשלום (שישי / שבת) עוברת לשבוע התשלום הבא (כמו «עבודה שאחרי התשלום עוברת ליתרה של השבוע הבא» בהגדרות הגיליון) —
@@ -417,7 +422,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.2";
+const CLIENT_VER="v3.31.3";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -1996,7 +2001,7 @@ function vLedgerExp(){
     <p>סכום ${ils(e.gross)} · מע״מ ${ils(e.vat)} · לפני מע״מ ${ils(e.net)}${e.vatBase?" · "+esc(e.vatBase):""}</p>
     ${canLgWrite()?`<label class="f" style="margin:6px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" data-lg-vat="${esc(e.id)}" ${e.vatIncl?"checked":""}><span>כולל מע״מ</span></label>`:e.vatIncl!=null?`<p class="sub">כולל מע״מ: ${e.vatIncl?"כן":"לא"}</p>`:""}
     <p class="sub">${[e.payMethod&&"אמצעי תשלום: "+esc(e.payMethod),lgPayerOf(e)&&"שילם: "+esc(lgPayerOf(e)),e.kind&&"סוג: "+esc(e.kind),(e.docType||e.docNo)&&"מסמך: "+esc([e.docType,e.docNo].filter(Boolean).join(" ")),e.source&&"מקור: "+esc(e.source),e.updated&&"עודכן: "+esc(e.updated)].filter(Boolean).join(" · ")}</p>
-    ${e.notes?`<p class="sub">${linkify(e.notes)}</p>`:""}${e.link?`<div class="links"><a href="${esc(e.link)}" target="_blank" rel="noopener">▶ פתח מסמך</a></div>`:""}${lgExpPriceLine(e)}${lgStBtns(e)}`;
+    ${e.notes?`<p class="sub">${linkify(e.notes)}</p>`:""}${e.link?`<div class="links"><a href="${esc(e.link)}" target="_blank" rel="noopener">▶ פתח מסמך</a></div>`:""}${lgExpPriceLine(e)}${lgPaidLine(e)}${lgStBtns(e)}`;
   const pager=pages>1?`<div class="row" style="justify-content:center;margin:10px 0"><button class="btn sm" type="button" data-lg-page="-1"${LGpage?"":" disabled"}>‹ הקודם</button><span class="sub">עמוד ${LGpage+1} מתוך ${pages}</span><button class="btn sm" type="button" data-lg-page="1"${LGpage<pages-1?"":" disabled"}>הבא ›</button></div>`:"";
   return `<div class="row sp"><h1 style="margin:0">הוצאות</h1>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div><p class="sub">${all.length} שורות · החדשות ראשונות · בוטלו לא נספרים בסכומים${lgModeTxt()}</p>
   <div class="row"><input id="lgq" type="search" placeholder="חיפוש: ספק, תיאור, מזהה…" value="${esc(LGq)}" style="flex:1 1 220px;width:auto" aria-label="חיפוש"></div>
@@ -2023,10 +2028,79 @@ function vLedgerDocs(){
   const groups=[],by={};
   (LGD.photos||[]).forEach(p=>{const t=p.tag||"ללא תגית";if(!by[t]){by[t]=[];groups.push(t)}by[t].push(p)});
   const tile=p=>p.fileId?`<a href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc([short(p.date),p.desc,p.from].filter(Boolean).join(" · "))}"><img src="${LG_THUMB}${encodeURIComponent(p.fileId)}&sz=w400" loading="lazy" alt="${esc(p.desc||p.tag||"תמונה")}"></a>`:p.link?`<a href="${esc(p.link)}" target="_blank" rel="noopener" class="lg-nothumb">${esc(p.desc||"קישור")}</a>`:"";
-  const photos=groups.length?groups.map(t=>`<h3>${esc(t)} · ${by[t].length}</h3><div class="lg-grid">${by[t].map(tile).join("")}</div>`).join(""):'<p class="empty">אין תמונות.</p>';
+  const own=lgPriceOk();
+  const cell=p=>{const t=tile(p);if(!own||!p.key)return t;const c=lgConvOf(p.key);
+    return `<div class="lg-cell">${t}<div class="lg-cap">${esc(short(p.date))}${p.desc?" · "+esc(shortLabel(p.desc,36)):""}</div>${c?`<span class="tag ok">הומר להוצאה · ${esc(c.id)}</span>`:`<button class="btn sm" type="button" data-lgd-exp="${esc(p.key)}">הפוך להוצאה</button>`}</div>`};
+  const photos=groups.length?groups.map(t=>`<h3>${esc(t)} · ${by[t].length}</h3><div class="lg-grid">${by[t].map(cell).join("")}</div>`).join(""):'<p class="empty">אין תמונות.</p>';
   const plans=(LGD.plans||[]).length?LGD.plans.map(p=>`<div class="item"><div class="qline"><h3>${short(p.date||p.mailDate)} · ${esc(p.sheet||p.subject||"תוכנית")}${p.version?" · מהדורה "+esc(p.version):""}</h3>${p.link?`<div class="qbtns"><a class="btn sm" href="${esc(p.link)}" target="_blank" rel="noopener">פתח</a></div>`:""}</div>${[p.from,p.subject,p.mailDate,p.notes].some(Boolean)?`<details class="more"><summary>פרטים</summary><p class="sub">${[p.from&&"מאת "+esc(p.from),p.subject&&esc(p.subject),p.mailDate&&"מייל "+short(p.mailDate),p.notes&&esc(p.notes)].filter(Boolean).join(" · ")}</p></details>`:""}</div>`).join(""):'<p class="empty">אין תוכניות.</p>';
   return head+((LGD.errors||[]).length?`<div class="note" style="border-color:var(--bad)">${esc(LGD.errors.join("\n"))}</div>`:"")+`<h2>תמונות</h2>${photos}<h2>תוכניות</h2>${plans}`;
 }
+/* --- v3.31.3: «הפוך להוצאה» (A02, הבעלים בלבד): תיעוד → שורת הוצאה בלי סכום. התאריך = תאריך התיעוד (נעול). --- */
+const LG_REF="[תיעוד:";
+const lgConvOf=key=>{const ref=LG_REF+key+"]";return ((LG&&LG.expenses)||[]).find(e=>e&&!e.cancelled&&String(e.notes||"").includes(ref))||null};
+const lgWas=e=>!!e&&(e.status==="מאושר"||(!!e.fromEntry&&(e.status==="ממתין לאישור"||e.status==="ממתין למחיר/חשבונית")));
+let LGX=null;
+function openLgFromEntry(key){
+  const p=((LGD&&LGD.photos)||[]).find(x=>x.key===key);if(!p)return toast("התיעוד לא נמצא — רענן",true);
+  const c0=lgConvOf(key);if(c0)return toast("כבר הומר להוצאה · "+c0.id,true);
+  const cats=[...new Set((((LG&&LG.lists)||{}).categories)||[])];
+  LGX={key,row:p.row,msgId:p.msgId||"",date:p.date};
+  secDlg(`${dlgHead("הפוך להוצאה")}<p class="sub">שורה חדשה בלשונית «הוצאות» — <b>בלי סכום</b>. «סטטוס מחיר לגבייה»: ממתין למחיר. בדוח הלקוח היא תופיע בתאריך ובתיאור בלבד, «ממתין למחיר», עד שתאשר מחיר לגבייה.</p>
+  <label class="f"><span>תאריך (נעול — תאריך התיעוד)</span><input id="lgx-date" type="date" value="${esc(p.date)}" disabled readonly><span class="sub dw" data-dw-for="lgx-date">${esc(dwFmt(p.date))}</span></label>
+  <label class="f" style="margin-top:8px"><span>תיאור (אפשר לערוך)</span><input id="lgx-desc" maxlength="500" value="${esc(p.desc||p.tag||"")}"></label>
+  <label class="f" style="margin-top:8px"><span>ספק (אם ידוע)</span><input id="lgx-supplier" maxlength="120" value=""></label>
+  <label class="f" style="margin-top:8px"><span>קטגוריה</span><select id="lgx-category"><option value="">—</option>${cats.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></label>
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lgx-save>הוסף כהוצאה</button><button class="btn" type="button" data-x>ביטול</button></div>`);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-lgd-exp],[data-lgx-save],[data-lgxp-edit]");if(!b||!LG||!isLedger())return;
+  if(!lgPriceOk())return toast("פעולה של הבעלים בלבד",true);
+  if(b.hasAttribute("data-lgd-exp"))return openLgFromEntry(b.dataset.lgdExp);
+  if(b.hasAttribute("data-lgxp-edit"))return openLgEditExp(b.dataset.lgxpEdit);
+  const f=LGX;if(!f)return;
+  const rd=id=>{const el=document.getElementById(id);return el?String(el.value||"").trim():""};
+  const desc=rd("lgx-desc");if(!desc)return toast("חסר תיאור",true);
+  const c=lgConvOf(f.key);if(c){$("#dlg").close();return toast("כבר הומר להוצאה · "+c.id,true)}
+  const obj={row:f.row,msgId:f.msgId,date:f.date,desc,supplier:rd("lgx-supplier"),category:rd("lgx-category")};
+  $("#dlg").close();
+  return lgAct("נוספה הוצאה מתיעוד",()=>run("ledgerAddExpenseFromEntry",obj).then(r=>{LGX=null;return r}),b,"x:"+f.key);
+});
+/* --- v3.31.3: «שולם» + «תאריך תשלום» (הבעלים בלבד; העמודה קיימת בלבד — לא נוצרת כאן). התאריך ברירת מחדל = היום, אפשר לשנות; לא נוגע ב«תאריך» של ההוצאה. --- */
+let LGPD=null;
+function lgPaidLine(e){
+  if(e.cancelled)return "";
+  const tag=e.paidDate?`<span class="tag ok">שולם · ${esc(short(e.paidDate))}</span>`:`<span class="tag">לא סומן שולם</span>`;
+  return `<p class="sub">${tag}${lgPriceOk()?` <button class="btn sm" type="button" data-lgpd-open="${esc(e.id)}">${e.paidDate?"שנה תאריך תשלום":"שולם"}</button>`:""}</p>`;
+}
+function openLgPaid(id){
+  const e=((LG&&LG.expenses)||[]).find(x=>x.id===id);if(!e)return toast("ההוצאה לא נמצאה — רענן",true);
+  if(!LG.expPaidCol)return toast("חסרה העמודה «תאריך תשלום»",true);
+  const d0=e.paidDate||today();
+  LGPD={id};
+  secDlg(`${dlgHead("סימון שולם · "+esc(id))}<p class="sub">${esc([e.supplier,e.desc].filter(Boolean).join(" · "))} · תאריך ההוצאה (לא משתנה): ${esc(short(e.date))}</p>
+  <label class="f"><span>תאריך תשלום</span><input id="lgpd-date" type="date" value="${esc(d0)}"><span class="sub dw" data-dw-for="lgpd-date">${esc(dwFmt(d0))}</span></label>
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lgpd-save>אשר — שולם</button><button class="btn" type="button" data-x>ביטול</button></div>`);
+}
+document.addEventListener("input",ev=>{
+  const t=ev.target;if(!t||!t.id||!dwOn())return;
+  const el=document.querySelector&&document.querySelector('[data-dw-for="'+t.id+'"]');if(el)el.textContent=dwFmt(String(t.value||""));
+});
+document.addEventListener("change",ev=>{
+  const t=ev.target;if(!t||!t.id||!dwOn())return;
+  const el=document.querySelector&&document.querySelector('[data-dw-for="'+t.id+'"]');if(el)el.textContent=dwFmt(String(t.value||""));
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-lgpd-open],[data-lgpd-save]");if(!b||!LG||!isLedger())return;
+  if(!lgPriceOk())return toast("פעולה של הבעלים בלבד",true);
+  if(b.hasAttribute("data-lgpd-open"))return openLgPaid(b.dataset.lgpdOpen);
+  const f=LGPD;if(!f)return;
+  if(!LG.expPaidCol)return toast("חסרה העמודה «תאריך תשלום»",true);
+  const el=document.getElementById("lgpd-date"),dv=el?String(el.value||"").trim():"";
+  if(!valid(dv))return toast("תאריך תשלום לא תקין",true);
+  if(!confirm("לסמן את "+f.id+" כשולם ב-"+dwFmt(dv)+"?"))return;
+  $("#dlg").close();
+  return lgAct(f.id+" · שולם",()=>run("ledgerMarkExpensePaid",f.id,dv).then(r=>{LGPD=null;return r}),b,"paid:"+f.id);
+});
 /* --- דיאלוג «＋ הוצאה» (A02) --- */
 const lgRate=()=>LG&&LG.vatRate!=null?LG.vatRate:0.18;
 function lgVatPreview(){
@@ -2041,7 +2115,7 @@ function openLgAdd(){
   if(!LGF)LGF={date:today(),supplier:"",desc:"",category:"",amount:"",vatMode:"excl",method:"",payer:"חנוך",type:(L.types||[])[0]||"עסקי",docType:"",docNo:"",link:"",note:""};
   const f=LGF,VM=[["incl","כולל מע״מ"],["excl","לפני מע״מ"],["none","ללא מע״מ"]];
   secDlg(`${dlgHead("הוצאה חדשה")}<p class="sub">שורה חדשה בלשונית «הוצאות»${LG.nextIds?" · המזהה הבא: "+esc(LG.nextIds.expense):""} · סטטוס «נרשם» · מקור «אפליקציה». מע״מ ${lgPct(lgRate())} מ«הגדרות».</p>
-  <label class="f"><span>תאריך</span><input id="lgf-date" type="date" value="${esc(f.date)}"></label>
+  <label class="f"><span>תאריך</span><input id="lgf-date" type="date" value="${esc(f.date)}">${dwSpan("lgf-date",f.date)}</label>
   <label class="f" style="margin-top:8px"><span>ספק</span><input id="lgf-supplier" maxlength="120" value="${esc(f.supplier)}"></label>
   <label class="f" style="margin-top:8px"><span>תיאור</span><input id="lgf-desc" maxlength="500" value="${esc(f.desc)}"></label>
   <div class="f" style="margin-top:8px"><span>קטגוריה</span>${lgChips("data-lgf-cat",L.categories||[],f.category)}</div>
@@ -2061,7 +2135,7 @@ function openLgPrice(){
   if(!LGP)LGP={date:today(),supplier:"",item:"",desc:"",qty:"",unit:"",total:""};
   const f=LGP;
   secDlg(`${dlgHead("פריט למחירון")}<p class="sub">שורה חדשה בלשונית «מחירון פריטים» — רק תאריך, ספק, פריט, תיאור, כמות, יחידה וסה״כ לפני מע״מ. המחיר ליחידה וההשוואה מחושבים בגיליון.</p>
-  <label class="f"><span>תאריך</span><input id="lgp-date" type="date" value="${esc(f.date)}"></label>
+  <label class="f"><span>תאריך</span><input id="lgp-date" type="date" value="${esc(f.date)}">${dwSpan("lgp-date",f.date)}</label>
   <label class="f" style="margin-top:8px"><span>פריט (שם אחיד)</span><input id="lgp-item" maxlength="120" value="${esc(f.item)}"></label>
   <label class="f" style="margin-top:8px"><span>ספק</span><input id="lgp-supplier" maxlength="120" value="${esc(f.supplier)}"></label>
   <label class="f" style="margin-top:8px"><span>תיאור במסמך</span><input id="lgp-desc" maxlength="300" value="${esc(f.desc)}"></label>
@@ -2140,7 +2214,7 @@ function openLgEditExp(id){
   <label class="f"><span>ספק</span><input id="lge-supplier" maxlength="120" value="${esc(lgT(e.supplier))}"></label>
   <label class="f" style="margin-top:8px"><span>תיאור</span><input id="lge-desc" maxlength="500" value="${esc(lgT(e.desc))}"></label>
   <label class="f" style="margin-top:8px"><span>קטגוריה</span><select id="lge-category"><option value="">—</option>${cats.map(x=>`<option value="${esc(x)}"${x===e.category?" selected":""}>${esc(x)}</option>`).join("")}</select></label>
-  <label class="f" style="margin-top:8px"><span>סכום כולל מע״מ ₪</span><input id="lge-amount" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(e.gross)}"></label>
+  <label class="f" style="margin-top:8px"><span>סכום כולל מע״מ ₪</span><input id="lge-amount" type="number" step="0.01" min="0" inputmode="decimal" value="${e.gross>0?esc(e.gross):""}"></label>
   <div class="f" style="margin-top:8px"><span>מי שילם</span><div class="chips">${LG_PAYERS.map(w=>`<button class="chip${p===w?" on":""}" type="button" data-lge-pay="${w}">${w}</button>`).join("")}</div></div>
   <label class="f" style="margin-top:8px"><span>הערות</span><textarea id="lge-notes" rows="2" maxlength="2000">${esc(e.notes||"")}</textarea></label>
   <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lge-save>שמור</button><button class="btn" type="button" data-x>ביטול</button></div>`);
@@ -2358,8 +2432,8 @@ function lgBillHist(w){
 /* v3.19: «ממתין לאישור מחיר» — לבעלים בלבד; אין אישור אוטומטי (כל אישור = לחיצה + אישור) */
 let LGBX={};
 function lgPendingBill(){const a=lgA02();return a&&a.billCols&&a.billCols.attendance?(a.attendance||[]).filter(r=>r.bill&&r.exists&&!r.bill.priceOk&&r.presence&&r.presence.status!=="בוטל").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
-function lgPendingExpPrice(){const a=lgA02();return a&&a.pricing&&a.pricing.expCols?(LG.expenses||[]).filter(e=>!e.cancelled&&e.status==="מאושר"&&!e.priceOk&&String(e.supplier||"").trim()!=="פועלים").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
-function lgApprovedExpPrice(){const a=lgA02();return a&&a.pricing&&a.pricing.expCols?(LG.expenses||[]).filter(e=>!e.cancelled&&e.status==="מאושר"&&e.priceOk&&String(e.supplier||"").trim()!=="פועלים").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+function lgPendingExpPrice(){const a=lgA02();return a&&a.pricing&&a.pricing.expCols?(LG.expenses||[]).filter(e=>!e.cancelled&&lgWas(e)&&!e.priceOk&&String(e.supplier||"").trim()!=="פועלים").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+function lgApprovedExpPrice(){const a=lgA02();return a&&a.pricing&&a.pricing.expCols?(LG.expenses||[]).filter(e=>!e.cancelled&&lgWas(e)&&e.priceOk&&String(e.supplier||"").trim()!=="פועלים").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
 function lgApprovedAttPrice(){const a=lgA02();return a&&a.billCols&&a.billCols.attendance?(a.attendance||[]).filter(r=>r.bill&&r.exists&&r.bill.priceOk).sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
 function lgPriceWaitN(){return lgPendingBill().length+lgPendingExpPrice().length}
 function lgTwoTags(ex,pok,price){return `<span class="tag ${ex?"ok":"warn"}">היה${ex?" ✓":": ממתין"}</span> <span class="tag ${pok?"ok":"warn"}">${pok?"מחיר: מאושר "+ils(price):ex?"ממתין למחיר":"מחיר: אחרי «היה»"}</span>`}
@@ -2408,7 +2482,7 @@ function lgXpCtl(e){
   if(!lgPriceOk())return e.priceOk?"":`<p class="sub">מחיר לגבייה מאשר רק חנוך.</p>`;
   const id=esc(e.id);
   const pctRow=e.gross>0?`<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><input id="lgxp-pct-${id}" type="number" step="0.01" min="0" max="500" inputmode="decimal" placeholder="תוספת על העלות %" style="max-width:150px" data-lgxp-pctin="${id}"><button class="btn sm pri" type="button" data-lgxp-pct="${id}">${e.priceOk?"עדכן לפי אחוז":"אשר לפי אחוז"}</button><span class="sub" id="lgxp-prev-${id}" style="flex-basis:100%">${esc(lgPctPreviewText(e,""))}</span></div>`:"";
-  return `<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><input id="lgxp-in-${id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="מחיר לגבייה ₪" value="${e.billPrice!=null?esc(e.billPrice):""}" style="max-width:150px"><button class="btn sm pri" type="button" data-lgxp-in="${id}">${e.priceOk?"לעדכן מחיר":"אשר מחיר"}</button>${e.priceOk?"":`<button class="btn sm" type="button" data-lgxp="${id}" data-p="${esc(e.gross)}" data-h="cost">אשר כמו העלות (${ils(e.gross)})</button>`}</div>${pctRow}`;
+  return `<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><input id="lgxp-in-${id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="מחיר לגבייה ₪" value="${e.billPrice!=null?esc(e.billPrice):""}" style="max-width:150px"><button class="btn sm pri" type="button" data-lgxp-in="${id}">${e.priceOk?"לעדכן מחיר":"אשר מחיר"}</button>${e.priceOk||!(e.gross>0)?"":`<button class="btn sm" type="button" data-lgxp="${id}" data-p="${esc(e.gross)}" data-h="cost">אשר כמו העלות (${ils(e.gross)})</button>`}</div>${pctRow}${e.gross>0?"":`<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><span class="sub">עלות / חשבונית עדיין לא הוזנה — אחוז תוספת ו«כמו העלות» יהיו זמינים אחרי שתוזן עלות.</span><button class="btn sm" type="button" data-lgxp-edit="${id}">הזן עלות / חשבונית</button></div>`}`;
 }
 document.addEventListener("input",ev=>{
   const t=ev.target;if(!t||!t.id||t.id.indexOf("lgxp-pct-")!==0)return;
@@ -2417,7 +2491,7 @@ document.addEventListener("input",ev=>{
 });
 function lgExpPriceLine(e){
   const a=lgA02();if(!a||!a.pricing||!a.pricing.expCols||e.cancelled||String(e.supplier||"").trim()==="פועלים")return "";
-  const ex=e.status==="מאושר";
+  const ex=lgWas(e);
   return `<p class="sub">${lgTwoTags(ex,ex&&e.priceOk,e.billPrice)}</p>${ex?lgXpCtl(e):""}`;
 }
 function lgPriceItem(r){
@@ -2430,7 +2504,7 @@ function lgPriceItem(r){
   return `<div class="item lg-pbar"><div class="qline"><h3>${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgTwoTags(true,done,b0.priceSheet)}</div></div><p class="sub">${hint}${b0.factor>0&&b0.factor!==1?Math.round(b0.factor*100)+"% מיום · ":""}שורה ${r.row}</p><div class="row" style="flex-wrap:wrap;gap:6px">${btns}</div>${other}</div>`;
 }
 function lgExpPriceItem(e){
-  return `<div class="item lg-pbar"><div class="qline"><h3>${esc(e.id)} · ${esc(short(e.date))} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · עלות ${ils(e.gross)}</h3><div class="qbtns">${lgTwoTags(true,e.priceOk,e.billPrice)}</div></div>${e.priceOk?"":`<p class="sub">נספר כהוצאה שהייתה; לא נכנס לחיוב הלקוח עד שיאושר מחיר.</p>`}${lgXpCtl(e)}</div>`;
+  return `<div class="item lg-pbar"><div class="qline"><h3>${esc(e.id)} · ${esc(short(e.date))} · ${esc(e.supplier||"")} · ${esc(shortLabel(e.desc||"",40))} · ${e.gross>0?"עלות "+ils(e.gross):"עלות טרם הוזנה"}</h3><div class="qbtns">${lgTwoTags(true,e.priceOk,e.billPrice)}</div></div>${e.priceOk?"":`<p class="sub">נספר כהוצאה שהייתה; לא נכנס לחיוב הלקוח עד שיאושר מחיר.</p>`}${lgXpCtl(e)}</div>`;
 }
 function lgPriceBar(){
   if(!canLgWrite()||!siteCfg().doubleApproval)return "";
@@ -2471,7 +2545,7 @@ function openLgPay(){
   const f=LGPF,P=(LGPAY&&LGPAY.payerOptions)||[],M=(LGPAY&&LGPAY.methodOptions)||[];
   const sel=(id,list,v)=>`<select id="${id}"><option value="">בחר…</option>${list.map(x=>`<option value="${esc(x)}"${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;
   secDlg(`${dlgHead(f.row?"עריכת תשלום (שורה "+f.row+")":"תשלום מהלקוח")}
-  <label class="f"><span>תאריך</span><input id="lgpf-date" type="date" value="${esc(f.date)}"></label>
+  <label class="f"><span>תאריך</span><input id="lgpf-date" type="date" value="${esc(f.date)}">${dwSpan("lgpf-date",f.date)}</label>
   <label class="f" style="margin-top:8px"><span>משלם</span>${sel("lgpf-payer",P,f.payer)}</label>
   <label class="f" style="margin-top:8px"><span>סכום ₪</span><input id="lgpf-amount" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(f.amount)}"></label>
   <label class="f" style="margin-top:8px"><span>אמצעי תשלום</span>${sel("lgpf-method",M,f.method)}</label>
@@ -2576,7 +2650,7 @@ function openLgAtt(){
   const f=LGA,std=lgStd(),W=lgActiveWorkers(),w=W.find(x=>x.name===f.worker),r=w?lgRateAt(w,f.date||today()):null,qty=r&&lgIsQty(r.method);
   const rng=[];["07:00","08:00"].forEach(s=>{const m=lgMin(s);[std,std+1].forEach(h=>rng.push([s,lgHm(m+h*60)]))});
   secDlg(`${dlgHead("נוכחות חדשה")}<p class="sub">שורה חדשה ב«נוכחות יומית» (ערכים בלבד — השעות והסכום מחושבים בגיליון) + שורת «שכר שבועי» אם חסרה.</p>
-  <label class="f"><span>תאריך</span><input id="lga-date" type="date" value="${esc(f.date)}"></label>
+  <label class="f"><span>תאריך</span><input id="lga-date" type="date" value="${esc(f.date)}">${dwSpan("lga-date",f.date)}</label>
   <div class="f" style="margin-top:8px"><span>פועל</span><div class="chips">${W.length?W.map(x=>`<button class="chip${f.worker===x.name?" on":""}" type="button" data-lga-w="${esc(x.name)}">${esc(x.name)}</button>`).join(""):'<span class="sub">אין פועלים פעילים — «＋ פועל» במסך פועלים</span>'}</div></div>
   ${qty?`<label class="f" style="margin-top:8px"><span>כמות (${esc(lgMethTxt(r.method))})</span><input id="lga-qty" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(f.qty)}"></label>`
     :`<div class="f" style="margin-top:8px"><span>שעות</span><div class="chips">${rng.map(x=>`<button class="chip${f.start===x[0]&&f.end===x[1]?" on":""}" type="button" data-lga-r="${x[0]}|${x[1]}">${x[0]}–${x[1]}</button>`).join("")}</div></div>
@@ -2698,13 +2772,13 @@ function clientHtml(d){
   if(!d)return "";
   if(d.notReady)return `<p class="empty">${esc(d.message||"הנתונים עוד לא מוכנים")}</p><div class="row" style="justify-content:center"><button class="btn" type="button" data-cl-refresh>נסה שוב</button></div>`;
   const v=k=>(d.views||[]).includes(k),T=d.totals,out=[];
-  if(T)out.push(`<div class="dash-kpis"><div class="dash-kpi"><div class="txt"><div class="l">ימי עבודה</div><div class="v">${num(T.workDays)}</div><div class="hint">${num(T.workerDays)} ימי פועל</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">פועלים לגבייה</div><div class="v">${ils(T.billed)}</div><div class="hint">${T.pendingWorkerDays?num(T.pendingWorkerDays)+" ימי פועל ממתינים לאישור מחיר (לא נספרו)":"כל המחירים מאושרים"}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">הוצאות</div><div class="v">${ils(T.expenses)}</div><div class="hint">${num(T.expenseCount)} הוצאות</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">סה״כ</div><div class="v">${ils(T.total)}</div><div class="hint">פועלים לגבייה + הוצאות</div></div></div></div>`);
+  if(T)out.push(`<div class="dash-kpis"><div class="dash-kpi"><div class="txt"><div class="l">ימי עבודה</div><div class="v">${num(T.workDays)}</div><div class="hint">${num(T.workerDays)} ימי פועל</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">פועלים לגבייה</div><div class="v">${ils(T.billed)}</div><div class="hint">${T.pendingWorkerDays?num(T.pendingWorkerDays)+" ימי פועל ממתינים לאישור מחיר (לא נספרו)":"כל המחירים מאושרים"}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">הוצאות</div><div class="v">${ils(T.expenses)}</div><div class="hint">${num(T.expenseCount)} הוצאות${T.expensePendingCount?" · "+num(T.expensePendingCount)+" ממתינות למחיר (לא נספרו)":""}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">סה״כ</div><div class="v">${ils(T.total)}</div><div class="hint">פועלים לגבייה + הוצאות</div></div></div></div>`);
   if((d.days||[]).length){
     out.push(`<h2>ימי עבודה</h2>`+d.days.map(x=>{
       const lines=x.lines?x.lines.map(l=>`<div class="sub">${l.worker?esc(l.worker)+" · ":""}${l.amount!=null?"מחיר ליום פועל "+ils(l.amount):"ממתין לאישור מחיר"}</div>`).join(""):"";
       return `<div class="item"><div class="qline"><h3>${esc(short(x.date))}${x.count!=null?" · "+num(x.count)+" פועלים":""}${x.billed!=null?" · "+ils(x.billed):""}</h3></div>${x.names?`<p class="sub">${esc(x.names.join(" · "))}</p>`:""}${lines}</div>`}).join(""));
   }
-  if(v("c_exp"))out.push(`<h2>הוצאות</h2>`+((d.expenses||[]).length?`<div class="table-card"><div class="scroll"><table><thead><tr><th>תאריך</th><th>ספק</th><th>תיאור</th><th class="num">סכום</th></tr></thead><tbody>${d.expenses.map(e=>`<tr><td>${esc(short(e.date))}</td><td>${esc(e.supplier)}</td><td>${esc(e.desc||e.category)}</td><td class="num">${ils(e.amount)}</td></tr>`).join("")}</tbody></table></div></div>`:'<p class="empty">אין הוצאות.</p>'));
+  if(v("c_exp"))out.push(`<h2>הוצאות</h2>`+((d.expenses||[]).length?`<div class="table-card"><div class="scroll"><table><thead><tr><th>תאריך</th><th>ספק</th><th>תיאור</th><th class="num">סכום</th>${d.expenses.some(e=>e.paidDate)?"<th>שולם</th>":""}</tr></thead><tbody>${d.expenses.map(e=>`<tr><td>${esc(short(e.date))}</td><td>${esc(e.supplier)}</td><td>${esc(e.desc||e.category)}</td><td class="num">${e.amount==null?'<span class="tag warn">ממתין למחיר</span>':ils(e.amount)}</td>${d.expenses.some(x=>x.paidDate)?`<td>${e.paidDate?esc(short(e.paidDate)):""}</td>`:""}</tr>`).join("")}</tbody></table></div></div>`:'<p class="empty">אין הוצאות.</p>'));
   return out.join("")||'<p class="empty">לא נבחר מה להציג.</p>';
 }
 function vClient(){
