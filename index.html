@@ -119,6 +119,8 @@ th{font-size:13px;color:var(--mut);font-weight:600;background:#F7F8FA}td.num,th.
 .prl-table th,.prl-table td{white-space:nowrap}
 .prl-table .prl-item{position:sticky;inset-inline-start:0;z-index:2;background:var(--card);box-shadow:-2px 0 0 var(--line)}
 .prl-table th.prl-item{background:#F8F4EA;z-index:3}
+/* v3.31.1: במובייל עמודת «פריט» הקבועה הייתה רחבה מדי (עד 242px מתוך 324px) והסתירה את שאר העמודות בגלילה */
+@media(max-width:600px){.prl-table .prl-item{max-width:128px;min-width:96px;white-space:normal;overflow-wrap:anywhere}}
 
 .check{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:14px 0;box-shadow:var(--shadow)}
 .empty{color:var(--mut);padding:20px 0}
@@ -415,7 +417,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.0";
+const CLIENT_VER="v3.31.2";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -2394,11 +2396,25 @@ document.addEventListener("click",e=>{
   return lgAct("נשמר אחוז · "+s.supplier,async()=>{const r=await run("ledgerSetSupplierMarkup",{supplier:s.supplier,pct:clear?"":pct});await loadSupM(true);return r},b,"supm:"+k);
 });
 
+/* v3.31.2: חישוב מחיר לגבייה לפי אחוז תוספת על העלות — אותה נוסחה כמו בשרת: עלות × (1 + אחוז/100), מעוגל ל-2 ספרות */
+function lgPctPrice(gross,pct){return Math.round((Number(gross)||0)*(1+Number(pct)/100)*100)/100}
+function lgPctValid(v){if(v===""||v==null)return false;const n=Number(v);return isFinite(n)&&n>=0&&n<=500}
+function lgPctPreviewText(e,v){
+  if(v===""||v==null)return "הקלד אחוז — המחיר יוצג כאן לפני האישור";
+  if(!lgPctValid(v))return "אחוז לא תקין (0 עד 500)";
+  return `עלות ${ils(e.gross)} × (1 + ${num(Number(v))}%) = ${ils(lgPctPrice(e.gross,v))}`;
+}
 function lgXpCtl(e){
   if(!lgPriceOk())return e.priceOk?"":`<p class="sub">מחיר לגבייה מאשר רק חנוך.</p>`;
   const id=esc(e.id);
-  return `<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><input id="lgxp-in-${id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="מחיר לגבייה ₪" value="${e.billPrice!=null?esc(e.billPrice):""}" style="max-width:150px"><button class="btn sm pri" type="button" data-lgxp-in="${id}">${e.priceOk?"לעדכן מחיר":"אשר מחיר"}</button>${e.priceOk?"":`<button class="btn sm" type="button" data-lgxp="${id}" data-p="${esc(e.gross)}" data-h="cost">אשר כמו העלות (${ils(e.gross)})</button>`}</div>`;
+  const pctRow=e.gross>0?`<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><input id="lgxp-pct-${id}" type="number" step="0.01" min="0" max="500" inputmode="decimal" placeholder="תוספת על העלות %" style="max-width:150px" data-lgxp-pctin="${id}"><button class="btn sm pri" type="button" data-lgxp-pct="${id}">${e.priceOk?"עדכן לפי אחוז":"אשר לפי אחוז"}</button><span class="sub" id="lgxp-prev-${id}" style="flex-basis:100%">${esc(lgPctPreviewText(e,""))}</span></div>`:"";
+  return `<div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0"><input id="lgxp-in-${id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="מחיר לגבייה ₪" value="${e.billPrice!=null?esc(e.billPrice):""}" style="max-width:150px"><button class="btn sm pri" type="button" data-lgxp-in="${id}">${e.priceOk?"לעדכן מחיר":"אשר מחיר"}</button>${e.priceOk?"":`<button class="btn sm" type="button" data-lgxp="${id}" data-p="${esc(e.gross)}" data-h="cost">אשר כמו העלות (${ils(e.gross)})</button>`}</div>${pctRow}`;
 }
+document.addEventListener("input",ev=>{
+  const t=ev.target;if(!t||!t.id||t.id.indexOf("lgxp-pct-")!==0)return;
+  const id=t.id.slice(9),e=((LG&&LG.expenses)||[]).find(x=>x.id===id),sp=document.getElementById("lgxp-prev-"+id);
+  if(e&&sp)sp.textContent=lgPctPreviewText(e,t.value);
+});
 function lgExpPriceLine(e){
   const a=lgA02();if(!a||!a.pricing||!a.pricing.expCols||e.cancelled||String(e.supplier||"").trim()==="פועלים")return "";
   const ex=e.status==="מאושר";
@@ -2729,7 +2745,7 @@ function vLgClients(){
   ${(LGU.users||[]).map(form).join("")}<h2>הוספת לקוח</h2>${form(null)}`;
 }
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-cl-refresh],[data-lgxp],[data-lgxp-in],[data-lgb],[data-lgb-x],[data-lgb-other],[data-lgu-save],[data-lgu-active],[data-lgu-prev],[data-lgu-copy],[data-lgu-rot]");if(!b)return;
+  const b=e.target.closest("[data-cl-refresh],[data-lgxp],[data-lgxp-in],[data-lgxp-pct],[data-lgb],[data-lgb-x],[data-lgb-other],[data-lgu-save],[data-lgu-active],[data-lgu-prev],[data-lgu-copy],[data-lgu-rot]");if(!b)return;
   const d=b.dataset;
   if(b.hasAttribute("data-cl-refresh")){CL=null;CLerr="";return render()}
   if(!LG||!canLgWrite())return toast("פעולה של חנוך בלבד",true);
@@ -2739,6 +2755,15 @@ document.addEventListener("click",e=>{
     delete LGBX[row];
     return lgAct("אושר מחיר · "+w,()=>run("ledgerApprovePrice",row,dt,w,p,h),b,"bill:"+row);
   };
+  if(d.lgxpPct!=null){
+    if(!lgPriceOk())return toast("פעולה של הבעלים בלבד",true);
+    const id=d.lgxpPct,x=document.getElementById("lgxp-pct-"+id),ex=((LG&&LG.expenses)||[]).find(q=>q.id===id);
+    if(!ex||!(ex.gross>0))return toast("אין סכום עלות לחישוב",true);
+    if(!x||!lgPctValid(x.value))return toast("אחוז לא תקין (0 עד 500)",true);
+    const pct=Number(x.value),p=lgPctPrice(ex.gross,pct);
+    if(!confirm("לאשר מחיר לגבייה "+ils(p)+" ל"+id+" — עלות "+ils(ex.gross)+" + "+num(pct)+"%? הפריט ייכנס לחיוב הלקוח."))return;
+    return lgAct("אושר מחיר · "+id,()=>run("ledgerApproveExpensePrice",id,p,"pct",pct),b,"xp:"+id);
+  }
   if(d.lgxp!=null||d.lgxpIn!=null){
     if(!lgPriceOk())return toast("פעולה של הבעלים בלבד",true);
     const id=d.lgxp!=null?d.lgxp:d.lgxpIn,x=document.getElementById("lgxp-in-"+id),p=d.lgxp!=null?+d.p:Number(x?x.value:"");
@@ -3426,7 +3451,7 @@ function render(){
    (במובייל: touchstart על כפתור ישן שהוחלף = אין click), והמקלדת לא נסגרת. הערכים שהוקלדו נשמרים בכל מקרה
    (OTED לש"נ, DRAFT לשאר השדות). */
 let renderWanted=false,ptrHold=false,ptrT=0,typeHold=false,typeT=0;
-const EDIT_ID=/^(pb|ot[eha]|jn|exp-amt|qn|qd|ans|e|sa|sd|sp|sr|u)-/;
+const EDIT_ID=/^(pb|lgxp|ot[eha]|jn|exp-amt|qn|qd|ans|e|sa|sd|sp|sr|u)-/;
 const DRAFT_ID=/^(jn|exp-amt|qn|qd|ans)-/;
 function editingNow(){
   if(ptrHold||typeHold)return true;
