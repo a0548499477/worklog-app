@@ -114,6 +114,12 @@ table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);
 th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
 th{font-size:13px;color:var(--mut);font-weight:600;background:#F7F8FA}td.num,th.num{text-align:end;font-variant-numeric:tabular-nums}tfoot td{font-weight:800}
 .scroll{overflow-x:auto;border-radius:var(--radius)}
+.prl-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.prl-table{width:max-content;min-width:100%;overflow:visible;border-collapse:separate;border-spacing:0}
+.prl-table th,.prl-table td{white-space:nowrap}
+.prl-table .prl-item{position:sticky;inset-inline-start:0;z-index:2;background:var(--card);box-shadow:-2px 0 0 var(--line)}
+.prl-table th.prl-item{background:#F8F4EA;z-index:3}
+
 .check{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:14px 0;box-shadow:var(--shadow)}
 .empty{color:var(--mut);padding:20px 0}
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
@@ -409,7 +415,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.29.0";
+const CLIENT_VER="v3.30.1";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -596,9 +602,29 @@ function payForecast(T,now){
   return {T,ws:ps,thu,days,actual,est,bonus,bonusRows,byWorker,otPend,otH,otDiv:+(D&&D.settings&&D.settings.otDivisor)||8,total:actual+est+bonus,final,base,baseSum,lastD,payOff:off};
 }
 /* v3.29: «צפי תשלום ליום חמישי» — כרטיס ראשון בדשבורד מרביעי 12:00 עד סוף חמישי (כל האתרים). סכום + טבלה לכל פועל; ש״נ ממתינה בשורה נפרדת (לא בסכום) */
+/* v3.30.1: «שולם השבוע» מ«שכר שבועי» (עמודת «שולם») לכל פועל בשבוע התשלום. הטקסט «שולם …» בלי סכום = שולם כל הצפי של אותו פועל (היתרה 0). */
+function weeklyPaidRows(){
+  if(typeof isLedger==="function"&&isLedger())return ((typeof LG!=="undefined"&&LG&&LG.a02&&LG.a02.weekly)||[]);
+  if(D&&D.weeklyPaid)return D.weeklyPaid;
+  return (typeof LG!=="undefined"&&LG&&LG.weeklyPaid)||[];
+}
+function weeklyPaidOf(worker,ws,forecast){
+  const rows=weeklyPaidRows().filter(r=>r&&String(r.worker||"").trim()===String(worker).trim()&&(!r.week||!ws||r.week===ws));
+  let paid=0,marked=false,label="";
+  rows.forEach(r=>{
+    const t=String(r.paid||"").trim();
+    if(r.paidAmount!=null&&r.paidAmount>0){paid+=r.paidAmount;marked=true;label=t}
+    else if(/^שולם/.test(t)&&!/^לא/.test(t)){marked=true;label=t}
+  });
+  if(marked&&paid===0)paid=forecast;
+  return {paid,marked,label};
+}
 function thuCard(){
   const F=payForecast(),dn=DOW_NAME[F.payOff];
-  const rows=F.byWorker.map(o=>`<tr><td><b>${esc(o.n)}</b></td><td class="num">${o.days}</td><td class="num">${ils(o.actual)}</td><td class="num">${o.est>0?ils(o.est)+' <span class="tag warn">צפי</span>':"—"}</td><td class="num">${o.bonus>0?ils(o.bonus):"—"}</td><td class="num"><b>${ils(o.total)}</b></td></tr>`).join("");
+  const pd=o=>weeklyPaidOf(o.n,F.ws,o.total);
+  const paidTotal=F.byWorker.reduce((x,o)=>x+(pd(o).marked?pd(o).paid:0),0);
+  const paidAny=F.byWorker.some(o=>pd(o).marked);
+  const rows=F.byWorker.map(o=>`<tr><td><b>${esc(o.n)}</b></td><td class="num">${o.days}</td><td class="num">${ils(o.actual)}</td><td class="num">${o.est>0?ils(o.est)+' <span class="tag warn">צפי</span>':"—"}</td><td class="num">${o.bonus>0?ils(o.bonus):"—"}</td><td class="num"><b>${ils(o.total)}</b></td><td class="num">${pd(o).marked?ils(pd(o).paid):"—"}</td><td class="num"><b>${ils(o.total-(pd(o).marked?pd(o).paid:0))}</b></td></tr>`).join("");
   const estN=F.byWorker.reduce((x,o)=>x+o.estDays.length,0);
   const estL=F.days.filter(x=>x.est>0).map(x=>`<p class="sub">${DOW_S[(x.i+7)%7]} ${short(x.d)} · ${x.kind==="arrived"?"הגיעו, אין עדיין שעת יציאה":"משוער"}: ${x.workers.map(o=>esc(o.w)+" "+ils(o.rate)).join(" + ")} = ${ils(x.est)}</p>`).join("");
   const bon=F.bonusRows.length?`<p class="sub">בונוסים / תשלומים נוספים מ«כספים»: ${F.bonusRows.map(b=>esc(b.n)+" "+ils(b.amount)+" ("+esc(b.id||short(b.date))+")").join(" · ")}</p>`:"";
@@ -606,7 +632,7 @@ function thuCard(){
   return `<div class="table-card" id="thu-fc" style="border:2px solid #918231"><div class="row sp"><h2 style="margin:0">${F.final?`תשלום ליום ${dn} — סופי לשבוע`:`צפי תשלום ליום ${dn} — צפי, לא סופי`}</h2>${F.final?`<span class="tag ok">סופי</span>`:`<span class="tag warn">צפי</span>`}</div>
     <div class="v" style="font-size:30px;font-weight:700;margin:6px 0">${ils(F.total)}</div>
     <p class="sub">שבוע ${short(F.ws)}–${short(F.thu)} · מ«נוכחות יומית» + היומן, בלי כפילות · ${estN?"יום בלי שעת יציאה נספר כיום מלא וסומן «צפי» עד שנרשמת יציאה":"כל הימים עם שעת יציאה"} · בפועל ${ils(F.actual)} + צפי ${ils(F.est)}${F.bonus>0?" + בונוסים "+ils(F.bonus):""}</p>
-    <div class="scroll"><table><thead><tr><th>פועל</th><th class="num">ימים</th><th class="num">בפועל</th><th class="num">צפי</th><th class="num">בונוס</th><th class="num">סה״כ</th></tr></thead><tbody>${rows||'<tr><td colspan="6">אין עדיין ימי עבודה השבוע.</td></tr>'}</tbody></table></div>${estL}${bon}<p class="sub"><b>${F.final?"סה״כ לשבוע":"סה״כ צפי"}</b> ${ils(F.total)}</p>${ot}${!F.final&&!F.baseSum&&F.days.some(x=>x.d>F.T)?`<p class="sub">אין יום עבודה השבוע עד עכשיו — אין בסיס להערכה של הימים שנשארו.</p>`:""}</div>`;
+    <div class="scroll"><table><thead><tr><th>פועל</th><th class="num">ימים</th><th class="num">בפועל</th><th class="num">צפי</th><th class="num">בונוס</th><th class="num">סה״כ</th><th class="num">שולם השבוע</th><th class="num">יתרה</th></tr></thead><tbody>${rows||'<tr><td colspan="8">אין עדיין ימי עבודה השבוע.</td></tr>'}</tbody></table></div>${estL}${bon}<p class="sub"><b>${F.final?"סה״כ לשבוע":"סה״כ צפי"}</b> ${ils(F.total)}${paidAny?` · <b>שולם השבוע</b> ${ils(paidTotal)} · <b>יתרה</b> ${ils(F.total-paidTotal)}`:""}</p>${ot}${!F.final&&!F.baseSum&&F.days.some(x=>x.d>F.T)?`<p class="sub">אין יום עבודה השבוע עד עכשיו — אין בסיס להערכה של הימים שנשארו.</p>`:""}</div>`;
 }
 function forecastCard(){
   const F=payForecast();
@@ -665,8 +691,24 @@ function inboxItems(){
   qxItems.forEach(x=>out.push({k:"x",x}));
   return out;
 }
+/* v3.30.1: כלל חנוך 10.12 13:28 — הוצאה/חשבונית ב«כספים» ש«מי» בה הוא חנוך / יוסי / שותף האתר = מאושרת אוטומטית (תצוגה וספירה בלבד; לא נכתב לגיליון).
+   בלי מזהה, «מי» ריק, טלפון או שם לא מוכר, או סטטוס טיוטה → לא נספרת כמאושרת (נשארת ב«אישורים» רק אם לא ברורה). */
+function approverNames(){
+  const set=new Set(["חנוך","יוסי"]);
+  try{const c=(typeof curSite==="function"?curSite():null);if(c&&c.partnerName&&String(c.partnerName).trim().length>=2)set.add(String(c.partnerName).trim())}catch(e){}
+  return set;
+}
+function autoApprovedExpense(r){
+  if(!r||!String(r.id||"").trim())return false;
+  const st=String(r.status||"").trim();
+  if(/טיוטה/.test(st))return false;
+  const who=String(r.who||"").trim();
+  if(!who||/\d{6,}/.test(who))return false;
+  const names=[...approverNames()];
+  return names.some(n=>who===n||who.split(/[\s,،\-–]+/).indexOf(n)>=0);
+}
 function pendingExpenses(){
-  return ((D.finance&&D.finance.rows)||[]).filter(r=>r.type==="הוצאה"&&!/^מאושר/.test(String(r.status||"").trim())&&String(r.status||"").trim()!=="בוטל");
+  return ((D.finance&&D.finance.rows)||[]).filter(r=>r.type==="הוצאה"&&!/^מאושר/.test(String(r.status||"").trim())&&String(r.status||"").trim()!=="בוטל"&&!autoApprovedExpense(r));
 }
 /* ----- תצוגה ----- */
 const ICON={xo:'<path d="M12 3v18M3 12h18M5 5l14 14"/>',dash:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',today:'<path d="M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"/>',inbox:'<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/>',log:'<path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/>',pay:'<path d="M3 7h18v10H3zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/>',docs:'<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>',team:'<path d="M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 3-5 6-5s6 2 6 5M16 11a2.5 2.5 0 100-5M18 14c2 .5 3 2 3 5"/>',sec:'<path d="M4 5h16M4 10h16M4 15h10M4 20h7M17 15l2 2 3-4"/>',att:'<path d="M9 11l3 3 8-8M20 12v7H4V5h11"/>',users:'<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6"/>'};
@@ -2942,11 +2984,13 @@ async function loadPrl(force){
   finally{PRLload=false;if(view==="price")softRender()}
 }
 function priceChange(rows){
-  /* לפי קוד פריט (אם יש) אחרת שם הפריט; אותו אתר בלבד (הנתונים של האתר הנוכחי); לפי תאריך ואז שורה */
+  /* v3.30.1: לפי מחיר יחידה (unitNet = «מחיר יחידה אחרי הנחה» / מחיר יחידה / מחיר סופי ÷ כמות) — לא מחיר שורה.
+     אם בגיליון יש «שינוי % מהקנייה הקודמת» (A03 AX) — מוצג הערך מהגיליון. לפי קוד פריט (אם יש) אחרת שם הפריט; אותו אתר בלבד; לפי תאריך ואז שורה */
   const key=r=>(r.code||r.item||"").trim(),last={},out=new Map();
   rows.slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||a.row-b.row).forEach(r=>{
-    const k=key(r),p=last[k],v=r.final!=null?r.final:r.price;
-    out.set(r.row,p!=null&&p>0&&v!=null?(v-p)/p:null);
+    const k=key(r),p=last[k],v=r.unitNet!=null?r.unitNet:r.price;
+    const calc=p!=null&&p>0&&v!=null?(v-p)/p:null;
+    out.set(r.row,r.sheetChange!=null?r.sheetChange:calc);
     if(v!=null)last[k]=v;
   });
   return out;
@@ -2963,8 +3007,9 @@ function vPrice(){
   const pct=x=>x==null?"—":(x>0?"+":"")+num(Math.round(x*1000)/10)+"%";
   const body=rows.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||b.row-a.row).map(r=>{
     const c=ch.get(r.row);
-    return `<tr><td>${esc(r.supplier)}</td><td>${r.date?short(r.date):""}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.code||"")}</td><td class="num">${r.qty==null?"":num(r.qty)}${r.unit?" "+esc(r.unit):""}</td><td class="num">${r.price==null?"":ils(r.price)}</td><td class="num">${r.discount==null?"—":num(Math.round(r.discount*1000)/10)+"%"}</td><td class="num"><b>${r.final==null?"":ils(r.final)}</b></td><td class="num"${c!=null&&c>0?' style="color:var(--bad)"':""}>${pct(c)}</td><td>${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">פתח</a>`:(r.docNo?esc(r.docNo):"")}</td></tr>`}).join("");
-  return head+`<div class="table-card"><div class="scroll"><table><thead><tr><th>ספק</th><th>תאריך</th><th>פריט</th><th>קוד פריט</th><th class="num">כמות</th><th class="num">מחיר יחידה</th><th class="num">אחוז הנחה</th><th class="num">מחיר סופי</th><th class="num">שינוי % מהקנייה הקודמת</th><th>קישור לתעודה</th></tr></thead><tbody>${body}</tbody></table></div><p class="sub">${rows.length} שורות${PRL.hasDiscountCol?"":" · אין בגיליון עמודת «אחוז הנחה» — מוצג «—»; מחיר סופי = מחיר ליחידה"}${PRL.hasCodeCol?"":" · אין קוד פריט"}</p></div>`;
+    const up=r.unitNet!=null?r.unitNet:r.price;
+    return `<tr><td class="prl-item"><b>${esc(r.item)}</b></td><td>${esc(r.supplier)}</td><td>${r.date?short(r.date):""}</td><td>${esc(r.code||"")}</td><td class="num">${r.qty==null?"":num(r.qty)}${r.unit?" "+esc(r.unit):""}</td><td class="num">${r.price==null?"":ils(r.price)}</td><td class="num">${r.discount==null?"—":num(Math.round(r.discount*1000)/10)+"%"}</td><td class="num"><b>${up==null?"":ils(up)}</b></td><td class="num">${r.prevUnit==null?"—":ils(r.prevUnit)}</td><td class="num"${c!=null&&c>0?' style="color:var(--bad)"':""}>${pct(c)}</td><td>${esc(r.prevSupplier||"")||"—"}</td><td>${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">פתח</a>`:(r.docNo?esc(r.docNo):"")}</td></tr>`}).join("");
+  return head+`<div class="table-card"><div class="scroll prl-scroll"><table class="prl-table"><thead><tr><th class="prl-item">פריט</th><th>ספק</th><th>תאריך</th><th>קוד פריט</th><th class="num">כמות</th><th class="num">מחיר יחידה לפני הנחה</th><th class="num">אחוז הנחה</th><th class="num">מחיר יחידה אחרי הנחה</th><th class="num">מחיר יחידה קודם</th><th class="num">שינוי % מהקנייה הקודמת</th><th>ספק קודם</th><th>קישור לתעודה</th></tr></thead><tbody>${body}</tbody></table></div><p class="sub">${rows.length} שורות · גלילה אופקית לכל העמודות · עמודת «פריט» נשארת קבועה${PRL.hasDiscountCol?"":" · אין בגיליון עמודת «אחוז הנחה» — מוצג «—»"}</p></div>`;
 }
 const VIEWS={dash:vDash,today:vToday,inbox:vInbox,xo:vXo,sec:vSec,log:vLog,pay:vPay,docs:vDocs,team:vTeam,att:vAtt,price:vPrice,users:vUsers};
 /* ===== v3.20: «✏️ שנה מחיר» — הבעלים בכל אתר; יוסי רק באתר שיש לו בו גישה מלאה (A03). השרת אוכף (priceEditAssert_); כאן רק מסתירים ===== */
