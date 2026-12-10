@@ -422,7 +422,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.3";
+const CLIENT_VER="v3.31.4";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -2321,8 +2321,8 @@ document.addEventListener("click",e=>{
     if(!o.date)return toast("חסר תאריך",true);if(o.amount===""||!(o.amount>0))return toast("סכום לא תקין",true);
     if(!confirm((f.row?"לעדכן":"להוסיף")+" תשלום ₪"+o.amount+" · "+o.payer+"?"))return;
     $("#dlg").close();
-    const call=f.row?()=>run("ledgerUpdatePayment",f.row,f.before,o):()=>run("ledgerAddPayment",o);
-    return lgAct("נשמר תשלום",()=>call().then(r=>{LGPAY=null;LGPF=null;return r}),b,"pay:"+(f.row||"new"));
+    if(!f.row)return lgPayAdd(b,o);
+    return lgAct("נשמר תשלום",()=>run("ledgerUpdatePayment",f.row,f.before,o).then(r=>{LGPAY=null;LGPF=null;return r}),b,"pay:"+f.row);
   }
   if(b.hasAttribute("data-lgpay-split")){
     const rd=id=>{const el=document.getElementById(id);return el?String(el.value||"").trim():""};
@@ -2519,6 +2519,54 @@ function lgPresenceBar(){
   const one=r=>`<div class="item"><div class="qline"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
   return `<div class="note" id="lg-pres" style="border-color:var(--warn);margin:10px 0"><b>ממתין לאישור נוכחות — ${L.length}</b><p class="sub" style="margin:2px 0 6px">אם נרשמה יציאה, הנוכחות מאושרת אוטומטית.</p>${L.slice(0,12).map(one).join("")}${L.length>12?`<p class="sub">ועוד ${L.length-12}…</p>`:""}</div>`;
 }
+/* --- v3.31.4: «תשלומים מהלקוח» — מניעת כפילות. requestId נוצר לכל «הוסף תשלום» ונשמר בין ניסיונות חוזרים; אחרי שגיאה (רשת / timeout) קודם בודקים בשרת אם נקלט (ledgerPaymentStatus) ורק אז מדווחים. --- */
+const lgReqId=()=>{try{if(window.crypto&&crypto.randomUUID)return "rq-"+crypto.randomUUID()}catch(e){}return "rq-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,8)};
+let LGPSEND=false;
+async function lgPayAdd(b,o,force){
+  const f=LGPF;if(!f)return;
+  if(LGPSEND)return toast("כבר שולח… רגע");
+  if(!f.requestId)f.requestId=lgReqId();
+  LGPSEND=true;let oldHtml="";
+  if(b){try{oldHtml=b.innerHTML;b.disabled=true;b.innerHTML='<span class="bspin" aria-hidden="true"></span>שולח…'}catch(e){}}
+  const done=(msg)=>{LGPAY=null;LGPF=null;LGPAYerr="";toast(msg);WRITE_SEQ++;softRender()};
+  try{
+    const r=await run("ledgerAddPayment",Object.assign({},o,{requestId:f.requestId},force?{force:true}:{}));
+    if(r&&r.ok===false)throw new Error(r.message||"השרת דחה את הפעולה");
+    return done((r&&r.message)||"נוסף תשלום");
+  }catch(e){
+    const msg=errHe(e);
+    if(/^נראה כפול/.test(msg)){
+      LGPSEND=false;if(b){try{b.disabled=false;b.innerHTML=oldHtml}catch(x){}}
+      if(confirm(msg+"\n\nלרשום בכל זאת?"))return lgPayAdd(b,o,true);
+      return openLgPay();
+    }
+    // שגיאה — לא מכריזים «לא נקלט» לפני שבודקים בשרת (requestId) ורואים אם התשלום נרשם
+    let st=null,stErr="";
+    for(let i=0;i<3&&!st;i++){try{st=await run("ledgerPaymentStatus",f.requestId)}catch(x){stErr=errHe(x);await sleep(1500)}}
+    if(st&&st.recorded)return done((st.message||"כבר נרשם")+" · לא נוסף שוב");
+    LGPAY=null;
+    if(st&&st.recorded===false){toast("לא נקלט: "+msg+" — אפשר ללחוץ שוב (אותה בקשה, בלי כפילות)",true);try{openLgPay()}catch(x){}}
+    else{toast("לא ברור אם התשלום נקלט ("+msg+"). בדוק ברשימה לפני שמוסיפים שוב.",true);LGPF=null;LGPAYerr="";try{softRender()}catch(x){}}
+  }finally{
+    LGPSEND=false;if(b){try{b.disabled=false;if(b.innerHTML!==oldHtml)b.innerHTML=oldHtml}catch(x){}}
+  }
+}
+/* --- v3.31.4: «מחק» תשלום (הבעלים בלבד) — אישור עם תאריך / משלם / סכום --- */
+let LGPDEL=null;
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-lgpay-del],[data-lgpay-delgo]");if(!b||!LG||!isLedger())return;
+  if(!canLgWrite())return toast("פעולה של בעלים בלבד",true);
+  if(b.hasAttribute("data-lgpay-del")){
+    const x=((LGPAY&&LGPAY.payments)||[]).find(p=>String(p.row)===String(b.dataset.lgpayDel));if(!x)return toast("התשלום לא נמצא — רענן",true);
+    LGPDEL={row:x.row,before:{date:x.date,payer:x.payer,amount:x.amount}};
+    return secDlg(`${dlgHead("מחיקת תשלום")}<p class="sub">למחוק את התשלום הבא מלשונית «תשלומים מהלקוח»? גיבוי מלא של השורה יישמר בתיעוד שינויים לפני המחיקה.</p>
+    <div class="note" style="margin:8px 0"><b>${esc(short(x.date))}</b> · ${esc(x.payer||"")} · <b>${x.amount==null?"—":ils(x.amount)}</b>${x.method?" · "+esc(x.method):""}<p class="sub" style="margin:2px 0 0">שורה ${x.row}</p></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lgpay-delgo>כן, מחק</button><button class="btn" type="button" data-x>ביטול</button></div>`);
+  }
+  const f=LGPDEL;if(!f)return;
+  $("#dlg").close();
+  return lgAct("נמחק תשלום",()=>run("ledgerDeletePayment",f.row,f.before).then(r=>{LGPAY=null;LGPDEL=null;return r}),b,"paydel:"+f.row);
+});
 /* ===== v3.19.2: «תשלומים מהלקוח» — הבעלים בלבד. הנתונים (כולל אסמכתא / הערות) נטענים לפי דרישה מ-ledgerPaymentsList ולא נמצאים בצילום של הלקוח ===== */
 async function loadLgPay(){
   if(LGPAYload)return;LGPAYload=true;LGPAYerr="";
@@ -2537,11 +2585,11 @@ function vLgPaid(){
     <label class="f"><span>${esc(sp.b?sp.b.label:"")} (%)</span><input id="lgpay-sb" type="number" step="0.01" min="0" max="100" inputmode="decimal" value="${esc(pc(sp.b&&sp.b.value))}"></label></div>
     <div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-lgpay-split>שמור אחוזים</button><span class="sub">סכום עכשיו: ${sp.sum==null?"—":Math.round(sp.sum*10000)/100+"%"}</span></div></div>`;
   const L=(LGPAY.payments||[]).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.row-a.row);
-  const item=p=>`<div class="item"><div class="qline"><h3>${short(p.date)} · ${esc(p.payer||"")} · ${p.amount==null?"—":ils(p.amount)}${p.method?" · "+esc(p.method):""}</h3><div class="qbtns"><button class="btn sm" type="button" data-lgpay-edit="${p.row}">ערוך</button></div></div>${p.ref||p.note?`<p class="sub">${[p.ref&&"אסמכתא: "+esc(p.ref),p.note&&esc(p.note)].filter(Boolean).join(" · ")}</p>`:""}</div>`;
+  const item=p=>`<div class="item"><div class="qline"><h3>${short(p.date)} · ${esc(p.payer||"")} · ${p.amount==null?"—":ils(p.amount)}${p.method?" · "+esc(p.method):""}</h3><div class="qbtns"><button class="btn sm" type="button" data-lgpay-edit="${p.row}">ערוך</button><button class="btn sm" type="button" data-lgpay-del="${p.row}">מחק</button></div></div>${p.ref||p.note?`<p class="sub">${[p.ref&&"אסמכתא: "+esc(p.ref),p.note&&esc(p.note)].filter(Boolean).join(" · ")}</p>`:""}</div>`;
   return head+`<p class="sub">${L.length} תשלומים · סה״כ ${ils(LGPAY.total||0)} · לשונית «תשלומים מהלקוח»${LGPAYerr?" · "+esc(LGPAYerr):""}</p>${splitCard}${L.length?L.map(item).join(""):'<p class="empty">אין תשלומים עדיין.</p>'}`;
 }
 function openLgPay(){
-  if(!LGPF)LGPF={date:today(),payer:"",amount:"",method:"",ref:"",note:""};
+  if(!LGPF)LGPF={date:today(),payer:"",amount:"",method:"",ref:"",note:"",requestId:lgReqId()};
   const f=LGPF,P=(LGPAY&&LGPAY.payerOptions)||[],M=(LGPAY&&LGPAY.methodOptions)||[];
   const sel=(id,list,v)=>`<select id="${id}"><option value="">בחר…</option>${list.map(x=>`<option value="${esc(x)}"${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;
   secDlg(`${dlgHead(f.row?"עריכת תשלום (שורה "+f.row+")":"תשלום מהלקוח")}
