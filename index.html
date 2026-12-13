@@ -422,7 +422,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.7";
+const CLIENT_VER="v3.31.8";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -985,7 +985,7 @@ function presenceTick(){
     if(view!=="dash"&&!(led&&view==="today"))return;
     const el=document.getElementById("pres"),t=document.getElementById("pres-t"),h=document.getElementById("pres-h");
     if(!el||!t)return;
-    const st=presenceNow();
+    const st=(led&&view==="today")?lgTodayStrip():presenceNow();
     el.className="pres "+st.tone;el.hidden=!st.text;t.textContent=st.text;
     if(h){h.textContent=st.hint;h.hidden=!st.hint}
   }catch(e){}
@@ -1937,8 +1937,23 @@ function lgCostPlus(T){
 /* v3.31.6: סטטוס נוכחות כתגית — «נמצאים באתר» / «מאושר» ירוק, «הלכו» ניטרלי, «ממתין לאישור» כתום, «בוטל» אדום */
 const presTag=st=>st?`<span class="tag${st==="מאושר"||st==="נמצאים באתר"||st==="נמצא היום"?" ok":st==="הלכו"?" left":st==="בוטל"||st==="לא נמצא היום"?" bad":st==="ממתין לאישור"?" warn":""}">${esc(st)}</span>`:"";
 /* v3.31.6: נורה חיה ב«היום» — ירוק «עובדים בשטח» כשיש פועלים «נמצאים באתר» בלי יציאה; אחרת אדום «אין פועלים בשטח». מחושב מהנתונים בכל טעינה / רענון (בלי כתיבה). */
+/* v3.31.8: מי «נמצא בשטח» לפי הנורה — אותו חישוב לנורה ולפס שמתחתיה */
+function lgLiveHere(A){return A.filter(o=>o.presence&&o.presence.status==="נמצאים באתר"&&!o.presence.hasExit&&!String(o.end||"").trim())}
+/* v3.31.8: הפס שמתחת לנורה ב«היום» הולך לפי הנורה — כשאף אחד לא בשטח לא מציגים פס ירוק/כתום או «נמצאים בשטח» */
+function lgStripForLight(st,A){
+  if(lgLiveHere(A).length)return st;
+  if(!st||!st.text)return st;
+  if(st.tone==="green"||st.tone==="orange"||/נמצאים בשטח|נשארו בשטח/.test(st.text))return {text:"",html:"",tone:"",hint:""};
+  return st;
+}
+function lgTodayStrip(){
+  const st=presenceNow();
+  if(!siteCfg().presenceStates)return st;
+  const T=today(),a=lgA02()||{};
+  return lgStripForLight(st,(a.attendance||[]).filter(o=>o.date===T&&!(o.presence&&o.presence.status==="בוטל")));
+}
 function lgLiveLight(A){
-  const here=A.filter(o=>o.presence&&o.presence.status==="נמצאים באתר"&&!o.presence.hasExit&&!String(o.end||"").trim());
+  const here=lgLiveHere(A);
   if(here.length)return `<div class="live on" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>נמצאים בשטח<p class="sub">${here.length} · ${esc(here.map(o=>o.worker).join(", "))}${here[0].start?" · מ-"+esc(here[0].start):""}</p></div></div>`;
   const left=A.filter(o=>o.presence&&(o.presence.status==="הלכו"||o.presence.hasExit));
   const why=left.length?"הלכו"+(left[0].end?" ב-"+esc(left[0].end):"")+" · "+esc(left.map(o=>o.worker).join(", ")):A.length?"אין פועל שמסומן «נמצאים באתר»":"אין דיווח הגעה היום";
@@ -1953,7 +1968,7 @@ function vLgToday(){
   const one=o=>{const ex=!!(o.presence&&o.presence.hasExit),amt=+(o.amount!=null?o.amount:(o.calc||0))||0;
     return `<div class="item"><div class="row sp"><h3>${esc(o.worker)}</h3>${cfg.presenceStates?presTag(o.presence&&o.presence.status):ex?'<span class="tag ok">מאושר אוטומטית</span>':`<span class="tag">${NOEXIT}</span>`}</div><p class="sub"><span dir="ltr">${esc(o.start||"—")}–${esc(o.end||"—")}</span>${o.did?" · "+esc(o.did):""}${ex?" · "+ils(amt):""}${cfg.doubleApproval?" · מחיר ללקוח: "+esc(o.priceState||"—"):""}</p></div>`};
   return `<div class="dash-head"><div><h1>היום</h1><p class="sub">${fmt(T)} · ${esc(lgSite().code||"")} · ${A.length} פועלים · עלות ${ils(cost)}</p></div></div>
-  ${cfg.presenceStates?lgLiveLight(A):""}${presenceHtml(presenceNow())}
+  ${cfg.presenceStates?lgLiveLight(A):""}${presenceHtml(cfg.presenceStates?lgTodayStrip():presenceNow())}
   ${A.length?A.map(one).join(""):`<p class="empty">אין נוכחות רשומה להיום (${short(T)}).</p>`}`;
 }
 function vLedgerDash(){
@@ -2904,7 +2919,7 @@ function clientHtml(d){
   if(T)out.push(`<div class="dash-kpis"><div class="dash-kpi"><div class="txt"><div class="l">ימי עבודה</div><div class="v">${num(T.workDays)}</div><div class="hint">${num(T.workerDays)} ימי פועל</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">פועלים לגבייה</div><div class="v">${ils(T.billed)}</div><div class="hint">${T.pendingWorkerDays?num(T.pendingWorkerDays)+" ימי פועל ממתינים לאישור מחיר (לא נספרו)":"כל המחירים מאושרים"}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">הוצאות</div><div class="v">${ils(T.expenses)}</div><div class="hint">${num(T.expenseCount)} הוצאות${T.expensePendingCount?" · "+num(T.expensePendingCount)+" ממתינות למחיר (לא נספרו)":""}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">סה״כ</div><div class="v">${ils(T.total)}</div><div class="hint">פועלים לגבייה + הוצאות</div></div></div></div>`);
   if((d.days||[]).length){
     out.push(`<h2>ימי עבודה</h2>`+d.days.map(x=>{
-      const lines=x.lines?x.lines.map(l=>`<div class="sub">${l.worker?esc(l.worker)+" · ":""}${l.amount!=null?"מחיר ליום פועל "+ils(l.amount):"ממתין לאישור מחיר"}</div>`).join(""):"";
+      const lines=x.lines?x.lines.map(l=>{const t=l.amount!=null?"מחיר ליום פועל "+ils(l.amount):l.priceApproved?"":"ממתין לאישור מחיר";return (!l.worker&&!t)?"":`<div class="sub">${l.worker?esc(l.worker)+(t?" · ":""):""}${t}</div>`}).join(""):""; // v3.31.8: מחיר «מאושר» — בלי «ממתין לאישור מחיר»
       return `<div class="item"><div class="qline"><h3>${esc(short(x.date))}${x.count!=null?" · "+num(x.count)+" פועלים":""}${x.billed!=null?" · "+ils(x.billed):""}</h3></div>${x.names?`<p class="sub">${esc(x.names.join(" · "))}</p>`:""}${lines}</div>`}).join(""));
   }
   if(v("c_exp"))out.push(`<h2>הוצאות</h2>`+((d.expenses||[]).length?`<div class="table-card"><div class="scroll"><table><thead><tr><th>תאריך</th><th>ספק</th><th>תיאור</th><th class="num">סכום</th>${d.expenses.some(e=>e.paidDate)?"<th>שולם</th>":""}</tr></thead><tbody>${d.expenses.map(e=>`<tr><td>${esc(short(e.date))}</td><td>${esc(e.supplier)}</td><td>${esc(e.desc||e.category)}</td><td class="num">${e.amount==null?'<span class="tag warn">ממתין למחיר</span>':ils(e.amount)}</td>${d.expenses.some(x=>x.paidDate)?`<td>${e.paidDate?esc(short(e.paidDate)):""}</td>`:""}</tr>`).join("")}</tbody></table></div></div>`:'<p class="empty">אין הוצאות.</p>'));
