@@ -91,3 +91,14 @@ body.wl-locked .app,body.wl-locked nav{display:none}
 .wl-q-a{background:var(--gold-soft);border-radius:10px;padding:8px 10px;line-height:1.55;word-break:break-word}
 .wl-q-a.na{color:var(--mut)}
 .wl-q .st-failed{color:var(--bad)}
+
+/* v3.35.0: 📷 צלם (חנוך בלבד) */
+.wl-ph-ov{z-index:65}
+.wl-ph-pick{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.wl-ph-prev{margin:10px 0;text-align:center}.wl-ph-prev img{max-width:100%;max-height:42dvh;border-radius:12px;border:1px solid var(--line)}
+.wl-ph-cap{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:12px;resize:vertical;min-height:48px;background:#fff;margin:6px 0 10px}
+.wl-ph-th{display:block;border:0;padding:0;background:none;cursor:zoom-in;margin-bottom:4px}
+.wl-ph-th img{display:block;max-width:220px;max-height:220px;min-width:60px;min-height:40px;border-radius:10px;background:var(--gold-soft)}
+.wl-ph-th img.bad{min-height:20px}
+.wl-ph-big{max-width:96vw;max-height:92dvh;text-align:center}.wl-ph-big img{max-width:96vw;max-height:84dvh;border-radius:12px;background:#fff}
+.wl-chat-form [data-ph-chat]{width:auto;min-width:48px;padding:6px 10px;font-size:20px}

@@ -105,8 +105,9 @@
     var atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;
     var ids=CH.order.slice().sort(function(a,b){return String(CH.msgs[a].ts).localeCompare(String(CH.msgs[b].ts))});
     box.innerHTML=ids.length?ids.map(function(id){var m=CH.msgs[id];var me=m.role!=="bot";
-      return '<div class="wl-msg '+(me?"me":"bot")+'"><div class="wl-msg-t">'+esc(m.text).replace(/\n/g,"<br>")+'</div><div class="wl-msg-m">'+(me?"חנוך":"Grok Bot")+" · "+esc(m.site||"")+" · "+esc(chatTime(m.ts))+(me&&CH_ST[m.status]?' · <b class="st-'+esc(m.status)+'">'+CH_ST[m.status]+'</b>':"")+'</div></div>'}).join(""):'<p class="wl-mut">עוד אין הודעות. כתוב כאן לבוט — הוא יקבל את ההודעה ויענה כאן.</p>';
+      return '<div class="wl-msg '+(me?"me":"bot")+'">'+(m.kind==="photo"?'<button type="button" class="wl-ph-th" data-ph-full="'+esc(m.fileId||"")+'" aria-label="הצג תמונה"><img alt="📷 תמונה" data-ph-thumb="'+esc(m.thumbId||m.fileId||"")+'"></button>'+(m.source==="pricelist"?'<div class="wl-mut">📒 מחירון ספקים</div>':''):'')+'<div class="wl-msg-t">'+esc(m.text).replace(/\n/g,"<br>")+'</div><div class="wl-msg-m">'+(me?"חנוך":"Grok Bot")+" · "+esc(m.site||"")+" · "+esc(chatTime(m.ts))+(me&&CH_ST[m.status]?' · <b class="st-'+esc(m.status)+'">'+CH_ST[m.status]+'</b>':"")+'</div></div>'}).join(""):'<p class="wl-mut">עוד אין הודעות. כתוב כאן לבוט — הוא יקבל את ההודעה ויענה כאן.</p>';
     var e=o.querySelector(".wl-chat-err");if(e){e.textContent=CH.err||"";e.hidden=!CH.err}
+    phHydrate(box);
     if(atEnd||CH._scroll){box.scrollTop=box.scrollHeight;CH._scroll=false}
   }
   function chatPoll(){
@@ -133,6 +134,7 @@
         '<div class="wl-chat-list" aria-live="polite"></div><p class="wl-err wl-chat-err" hidden></p>'+
         '<form class="wl-chat-form"><textarea rows="2" maxlength="2000" placeholder="כתוב לבוט…" aria-label="הודעה לבוט"></textarea><button class="wl-btn pri" type="submit" data-chat-send>שלח</button></form></div>';
       o.querySelector("[data-chat-close]").onclick=chatClose;
+      o.querySelector(".wl-chat-list").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-ph-full]");if(b&&b.getAttribute("data-ph-full"))phFull(b.getAttribute("data-ph-full"))});phChatBtn();
       o.onclick=function(e){if(e.target===o)chatClose()};
       o.querySelector("form").onsubmit=function(e){e.preventDefault();chatSend()};
       o.querySelector("textarea").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();chatSend()}});
@@ -221,7 +223,72 @@
     qCount();clearInterval(Q.poll);Q.poll=setInterval(function(){if(!document.hidden)qCount()},60000);
   }
   document.addEventListener("visibilitychange",function(){if(!document.hidden&&document.getElementById("wl-q-btn"))qCount()});
-  document.addEventListener("wl-me",function(e){addHeaderButtons(e.detail);addChatButton(e.detail);addQButton(e.detail)});
+
+  /* v3.35.0: «📷 צלם» — חנוך בלבד (השרת אוכף: apiPhoto* זורק לכל משתמש אחר). מסך «📒 מחירון ספקים» וחלון «💬 צ'אט». */
+  var PH={busy:false,src:"chat",img:"",thumb:"",cache:{},me:null};
+  function phScale(file,max,q){return new Promise(function(res,rej){var url=URL.createObjectURL(file);var im=new Image();
+    im.onload=function(){try{var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,s=Math.min(1,max/Math.max(w,h));var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",q))}catch(e){URL.revokeObjectURL(url);rej(e)}};
+    im.onerror=function(){URL.revokeObjectURL(url);rej(new Error("לא הצלחתי לקרוא את התמונה. נסה לצלם שוב או לבחור תמונה אחרת."))};im.src=url})}
+  function phPrepare(file){
+    return phScale(file,1600,0.82).then(function(d){return d.length>2300000?phScale(file,1280,0.7):d}).then(function(d){
+      if(d.length>2300000)throw new Error("התמונה גדולה מדי גם אחרי הקטנה.");
+      return phScale(file,320,0.7).then(function(t){return {img:d,thumb:t}})});
+  }
+  function phB64(d){return String(d||"").replace(/^data:image\/jpeg;base64,/,"")}
+  function phOpen(src){
+    PH.src=src==="pricelist"?"pricelist":"chat";PH.img="";PH.thumb="";
+    var o=document.getElementById("wl-ph");
+    if(!o){o=document.createElement("div");o.id="wl-ph";o.className="wl-chat-ov wl-ph-ov";o.setAttribute("dir","rtl");document.body.appendChild(o);
+      o.innerHTML='<div class="wl-sheet" role="dialog" aria-label="צילום מוצר"><div class="wl-head"><h2>📷 צלם מוצר / מחיר</h2><button class="wl-x" type="button" data-ph-close aria-label="סגור">✕</button></div>'+
+        '<p class="wl-mut">צלם את המוצר ו/או את תווית המחיר. הבוט יזהה מה זה, ישלים פרטים מהאינטרנט וישאל אותך מאיזו חנות / ספק. רק אתה רואה את זה.</p>'+
+        '<div class="wl-row"><label class="wl-btn pri wl-ph-pick">📷 צלם<input type="file" accept="image/*" capture="environment" hidden data-ph-in></label><label class="wl-btn wl-ph-pick">🖼️ מהגלריה<input type="file" accept="image/*" hidden data-ph-in></label></div>'+
+        '<div class="wl-ph-prev" hidden><img alt="התמונה שנבחרה"></div><p class="wl-mut wl-ph-st" aria-live="polite"></p>'+
+        '<textarea class="wl-ph-cap" rows="2" maxlength="500" placeholder="הערה (לא חובה): מה זה, כמה עלה, איפה…" aria-label="הערה לתמונה"></textarea>'+
+        '<p class="wl-err wl-ph-err" hidden></p><button class="wl-btn pri" type="button" data-ph-send disabled>שלח לבוט</button></div>';
+      o.onclick=function(e){if(e.target===o||e.target.hasAttribute("data-ph-close"))phClose();else if(e.target.hasAttribute("data-ph-send"))phSend()};
+      o.querySelectorAll("[data-ph-in]").forEach(function(inp){inp.onchange=function(){var f=inp.files&&inp.files[0];inp.value="";if(f)phPick(f)}});
+    }
+    o.querySelector(".wl-ph-prev").hidden=true;o.querySelector(".wl-ph-cap").value="";o.querySelector(".wl-ph-st").textContent="";phErr("");
+    o.querySelector("[data-ph-send]").disabled=true;o.querySelector("[data-ph-send]").textContent="שלח לבוט";o.hidden=false;
+  }
+  function phErr(m){var e=document.querySelector("#wl-ph .wl-ph-err");if(e){e.textContent=m||"";e.hidden=!m}}
+  function phPick(f){
+    var o=document.getElementById("wl-ph"),st=o.querySelector(".wl-ph-st"),btn=o.querySelector("[data-ph-send]");
+    phErr("");st.textContent="מכין את התמונה…";btn.disabled=true;
+    phPrepare(f).then(function(r){PH.img=r.img;PH.thumb=r.thumb;var p=o.querySelector(".wl-ph-prev");p.querySelector("img").src=r.img;p.hidden=false;
+      st.textContent="מוכן לשליחה ("+Math.round(phB64(r.img).length*0.75/1024)+"KB)";btn.disabled=false},function(e){st.textContent="";phErr(e.message)});
+  }
+  function phSend(){
+    var o=document.getElementById("wl-ph");if(!o||PH.busy||!PH.img)return;
+    var btn=o.querySelector("[data-ph-send]");PH.busy=true;btn.disabled=true;btn.textContent="שולח…";phErr("");
+    window.wlCall("apiPhotoSend",[{image:phB64(PH.img),thumb:phB64(PH.thumb),caption:o.querySelector(".wl-ph-cap").value.trim(),site:chatSite(),source:PH.src}]).then(function(r){
+      if(r&&r.message){if(PH.thumb&&r.message.thumbId)PH.cache[r.message.thumbId]=PH.thumb;chatMerge([r.message]);CH._scroll=true;chatRender()}
+      phClose();
+      toast(r&&r.ok===false?"התמונה נשמרה, אבל לא הגיעה לבוט. נסה שוב.":(PH.src==="pricelist"?"התמונה נשלחה לבוט — התשובה תגיע ב«💬 צ'אט» וב«❓ שאלות פתוחות»":"התמונה נשלחה לבוט"));
+    },function(e){phErr(e.message)}).then(function(){PH.busy=false;btn.disabled=!PH.img;btn.textContent="שלח לבוט"});
+  }
+  function phClose(){var o=document.getElementById("wl-ph");if(o)o.hidden=true}
+  /* תמונה בהודעה בצ'אט — נטענת מהשרת (קובץ פרטי ב-Drive) */
+  function phLoadInto(img,id){
+    if(!id)return;if(PH.cache[id]){img.src=PH.cache[id];return}
+    window.wlCall("apiPhotoGet",[id]).then(function(r){PH.cache[id]="data:image/jpeg;base64,"+r.b64;img.src=PH.cache[id]},function(){img.alt="התמונה לא נטענה";img.classList.add("bad")});
+  }
+  function phFull(id){
+    var o=document.getElementById("wl-ph-full");
+    if(!o){o=document.createElement("div");o.id="wl-ph-full";o.className="wl-chat-ov wl-ph-ov";o.onclick=function(){o.hidden=true};document.body.appendChild(o)}
+    o.innerHTML='<div class="wl-ph-big"><img alt="תמונה"><p class="wl-mut">לחץ לסגירה</p></div>';o.hidden=false;phLoadInto(o.querySelector("img"),id);
+  }
+  function phHydrate(root){(root||document).querySelectorAll("img[data-ph-thumb]:not([data-ph-done])").forEach(function(im){im.setAttribute("data-ph-done","1");phLoadInto(im,im.getAttribute("data-ph-thumb"))})}
+  function phChatBtn(){var o=document.getElementById("wl-chat");if(!o||o.querySelector("[data-ph-chat]"))return;var f=o.querySelector(".wl-chat-form");if(!f)return;
+    var b=document.createElement("button");b.type="button";b.className="wl-btn";b.setAttribute("data-ph-chat","");b.textContent="📷";b.title="צלם / שלח תמונה";b.setAttribute("aria-label","צלם / שלח תמונה");b.onclick=function(){phOpen("chat")};f.insertBefore(b,f.firstChild)}
+  /* כפתור במסך «📒 מחירון ספקים» (נבנה ע"י Index.html — מוסיפים את הכפתור אחרי כל ציור של המסך) */
+  function phSplBtn(){var w=document.getElementById("splWrap");if(!w||w.hidden||!isChatOwner(PH.me))return;if(w.querySelector("[data-ph-spl]"))return;
+    var bar=w.querySelector(".spl-in > .row > .row")||w.querySelector(".spl-in");if(!bar)return;
+    var b=document.createElement("button");b.type="button";b.className="btn sm pri";b.setAttribute("data-ph-spl","");b.textContent="📷 צלם";b.title="צלם מוצר / תווית מחיר — הבוט יזהה וימלא";b.onclick=function(){phOpen("pricelist")};bar.insertBefore(b,bar.firstChild)}
+  var phObs=null;
+  function phWatch(me){PH.me=me;if(phObs||!isChatOwner(me)||!window.MutationObserver)return;
+    phObs=new MutationObserver(function(){phSplBtn();phHydrate(document.getElementById("wl-chat"))});phObs.observe(document.body,{childList:true,subtree:true})}
+  document.addEventListener("wl-me",function(e){addHeaderButtons(e.detail);addChatButton(e.detail);addQButton(e.detail);phWatch(e.detail)});
   function start(){
     if(!window.__wlHasToken){window.wlShowLogin("");return}
     iosBanner();
