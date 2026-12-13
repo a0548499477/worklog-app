@@ -6,7 +6,7 @@
   var tok=null;
   function readHash(){
     var h=location.hash||"";var m=h.match(/[#&]t=([0-9a-f]{64})\b/);
-    if(m){try{localStorage.setItem(KEY,m[1])}catch(e){}tok=m[1];history.replaceState(null,"",location.pathname+location.search);return true}
+    if(m){try{var oldTok=localStorage.getItem(KEY);if(oldTok&&oldTok!==m[1])clearLocal();localStorage.setItem(KEY,m[1])}catch(e){}tok=m[1];history.replaceState(null,"",location.pathname+location.search);return true}
     return false;
   }
   readHash();
@@ -21,7 +21,7 @@
   window.wlLoginWith=function(text){
     var m=String(text||"").match(/([0-9a-f]{64})/);
     if(!m)return false;
-    try{localStorage.setItem(KEY,m[1])}catch(e){}
+    try{var oldTok=localStorage.getItem(KEY);if(oldTok&&oldTok!==m[1])clearLocal();localStorage.setItem(KEY,m[1])}catch(e){}
     location.replace(location.pathname);return true;
   };
   window.addEventListener("hashchange",function(){if(readHash())location.reload()});

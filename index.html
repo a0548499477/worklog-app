@@ -388,6 +388,8 @@ setTimeout(function(){if(window.__appStarted||!window.__wlHasToken)return;var m=
 if(window.__wlHasToken){
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* v3.36.0 (H-4): קישור רק http/https/mailto/tel או קישור פנימי — בלי javascript: / data: */
+const escUrl=v=>{const s=String(v??"").trim();if(/^(https?:|mailto:|tel:)/i.test(s)||/^[#/?]/.test(s))return esc(s);if(/^[a-z][a-z0-9+.-]*:/i.test(s.replace(/[\s\u0000-\u001f]/g,"")))return "#";return esc(s)};
 const num=n=>Number(n||0).toLocaleString("he-IL",{maximumFractionDigits:2});const ils=n=>{const v=+n||0;return v<0?"\u2066−₪"+num(-v)+"\u2069":"₪"+num(v)};
 const DOW=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
 const dt=s=>new Date(s+"T12:00:00");const valid=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||"");
@@ -433,7 +435,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.35.0";
+const CLIENT_VER="v3.36.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -773,7 +775,7 @@ const stTag=r=>/בוטל|נדחה/.test(r.status)?`<span class="tag">${/נדחה
 const dates=()=>[...new Set(D.journal.map(r=>r.date).concat(attOnly().map(a=>a.date)).filter(valid))].sort();
 // עדכון 9: טקסט חופשי בכרטיסים — קודם escape ואז כתובות http(s) לקישורים
 const linkify=v=>esc(String(v??"").slice(0,4000)).replace(/https?:\/\/[^\s<>"']+/g,u=>{const m=u.match(/^(.*?)([.,)\]]*)$/);return `<a href="${m[1]}" target="_blank" rel="noopener">${m[1]}</a>${m[2]}`});
-const linkBtns=ls=>ls&&ls.length?`<div class="links">${ls.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${/maps/.test(u)?"📍 מיקום":/folders/.test(u)?"📁 תיקייה":"▶ קובץ "+(i+1)}</a>`).join("")}</div>`:"";
+const linkBtns=ls=>ls&&ls.length?`<div class="links">${ls.map((u,i)=>`<a href="${escUrl(u)}" target="_blank" rel="noopener">${/maps/.test(u)?"📍 מיקום":/folders/.test(u)?"📁 תיקייה":"▶ קובץ "+(i+1)}</a>`).join("")}</div>`:"";
 
 /* ----- דשבורד (שכר מ-getData לתפעול, כסף מ-getFinance: רווח = הכנסות שנכנסו פחות הוצאות מאושרות) ----- */
 const ymOf=s=>valid(s)?s.slice(0,7):"";
@@ -962,9 +964,9 @@ function presenceStatus(rows,nowMins,live,anchorDate){
   /* v3.25.8: «הלכו ב-HH:MM» — שעת היציאה האחרונה של כל פועל; שעה אחת לכולם → «הלכו ב-15:57», שעות שונות → «הלכו: עלאא 15:57, יוסף 16:10» */
   const exitOf=w=>by.get(w).map(r=>String(r.end).trim()).filter(Boolean).sort().pop();
   const goneTxt=()=>{const ts=[...new Set(gone.map(exitOf))];return ts.length===1?"הלכו ב-"+ts[0]:"הלכו: "+gone.map(w=>w+" "+exitOf(w)).join(", ")};
-  const left=gone.length?[[" · "+goneTxt()]]:[];
+  const left=gone.length?[[" · "+goneTxt(),1]]:[]; /* v3.36.0 (H-4): שם / שעה עוברים esc */
   if(!live)return out([[names.length+" עבדו ב-"+short(anchorDate)+" — לא נמצאים בשטח"]],"gray");
-  if(!stay.length)return out([[goneTxt()]],"gray");
+  if(!stay.length)return out([[goneTxt(),1]],"gray");
   if(nowMins>=PRES_CUT){
     const mk=stay.map(w=>by.get(w).map(r=>stayMarkOf(r.note)).filter(Boolean).pop()||"");
     const lab=mk.every(m=>m==="yes")?"נשארו בשטח (הישארות אושרה): ":mk.every(m=>m==="no")?"נשארו בשטח (לא אושרה ההישארות): ":"נשארו בשטח: ";
@@ -1303,8 +1305,8 @@ function mediaFor(r){
 function mediaBlock(list,key){
   if(!list||!list.length)return "";
   return `<div class="media">${list.map((m,i)=>{const pid="pl-"+key+"-"+i;
-    return m.previewUrl?`<div class="player" id="${esc(pid)}"><div class="row"><button class="btn sm" type="button" data-play="${esc(m.previewUrl)}" data-pl="${esc(pid)}">▶ נגן</button><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">פתח בדרייב</a></div></div>`
-      :`<div class="links"><a href="${esc(m.url)}" target="_blank" rel="noopener">${/maps/.test(m.url)?"📍 מיקום":/folders/.test(m.url)?"📁 תיקייה":"▶ קובץ "+(i+1)}</a></div>`}).join("")}</div>`;
+    return m.previewUrl?`<div class="player" id="${esc(pid)}"><div class="row"><button class="btn sm" type="button" data-play="${esc(m.previewUrl)}" data-pl="${esc(pid)}">▶ נגן</button><a class="btn sm" href="${escUrl(m.url)}" target="_blank" rel="noopener">פתח בדרייב</a></div></div>`
+      :`<div class="links"><a href="${escUrl(m.url)}" target="_blank" rel="noopener">${/maps/.test(m.url)?"📍 מיקום":/folders/.test(m.url)?"📁 תיקייה":"▶ קובץ "+(i+1)}</a></div>`}).join("")}</div>`;
 }
 function checkBody(o,inline,sec){ /* sec: בתוך כרטיס אחר שיש לו כבר כפתור ראשי — «שמור וסגור» משני */
   const okIn=inline&&!chkLocked(o)&&!chkJump(o)&&!chkQs(o).length,naIn=inline&&isAdmin()&&!chkLocked(o)&&!chkQs(o).length;
@@ -1511,7 +1513,7 @@ function vDocs(){
   ${ds.length?ds.map(d=>{const ix=new Set([...(d.src&&docIdx.src[d.src]||[]),...(d.no&&docIdx.no[d.no]||[]),...(d.kid&&docIdx.kid[d.kid]||[])]);const lines=[...ix].sort((a,b)=>a-b).map(i=>DL[i]);const link=/^https?:/.test(d.link)?d.link:"";
    return `<div class="doc"><div class="row sp"><div><b>${esc(d.supplier||"ספק לא ידוע")}</b> · ${esc(d.type)}${d.no?" · "+esc(d.no):""}</div><span class="tag ${/אושר/.test(d.status)?"ok":/בדיקה/.test(d.status)?"warn":""}">${esc(d.status||"–")}</span></div>
    <div class="row sp" style="margin-top:6px"><span class="sub" style="margin:0">${fmt(d.date)} · שילם: ${esc(d.payer||"?")}${d.kid?" · "+esc(d.kid):""}${d.match?" · "+esc(d.match):""}</span><span class="amt">${d.net!=null?ils(d.net):"–"}</span></div>
-   <div style="margin-top:6px">${esc(d.what)}</div>${link?`<div class="links"><a href="${esc(link)}" target="_blank" rel="noopener">📄 פתח מסמך</a></div>`:d.link?`<div class="sub">${esc(d.link)}</div>`:""}
+   <div style="margin-top:6px">${esc(d.what)}</div>${link?`<div class="links"><a href="${escUrl(link)}" target="_blank" rel="noopener">📄 פתח מסמך</a></div>`:d.link?`<div class="sub">${esc(d.link)}</div>`:""}
    ${lines.length?`<details><summary>${lines.length} שורות במסמך</summary><div class="scroll"><table><thead><tr><th>פריט</th><th class="num">כמות</th><th class="num">נטו ליח׳</th><th class="num">סה״כ</th></tr></thead><tbody>${lines.map(l=>`<tr><td style="white-space:normal">${esc(l.desc)}</td><td class="num">${esc(l.qty)}</td><td class="num">${esc(l.unit)}</td><td class="num">${esc(l.total)}</td></tr>`).join("")}</tbody></table></div></details>`:""}
    ${d.note?`<details><summary>הערות</summary><div class="sub">${esc(d.note)}</div></details>`:""}</div>`}).join(""):'<p class="empty">לא נמצאו מסמכים.</p>'}`;
 }
@@ -1559,7 +1561,7 @@ function secAgBar(){
   return `<div class="chips sec-ag" role="group" aria-label="בהסכם / מחוץ להסכם">${SEC_AG.map(([k,l])=>{const n=k?base.filter(s=>secAgKind(s)===k).length:base.length;return `<button class="chip${secAg===k?" on":""}" type="button" data-sec-ag="${esc(k)}">${l} <b>${n}</b></button>`}).join("")}</div>`;
 }
 const secDocLinks=s=>{const out=[],re=/📷\s*([^|]*?)\s*(https:\/\/[^\s|"<>]+)/g,t=String(s.notes||"");let m;while((m=re.exec(t))){out.push({label:m[1].trim()||"תמונה",url:m[2]})}return out};
-const secDocHtml=s=>{const l=secDocLinks(s);return l.length?`<div class="sec-meta sec-docs">${l.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">📷 ${esc(shortLabel(x.label,30))}</a>`).join(" · ")}</div>`:""};
+const secDocHtml=s=>{const l=secDocLinks(s);return l.length?`<div class="sec-meta sec-docs">${l.map(x=>`<a href="${escUrl(x.url)}" target="_blank" rel="noopener">📷 ${esc(shortLabel(x.label,30))}</a>`).join(" · ")}</div>`:""};
 function secFiltered(){
   const q=secQ.trim();
   return (SB.sections||[]).filter(s=>(secShowRm||!s.removed)&&(!secSite||s.site===secSite)&&(!secAg||secAgKind(s)===secAg)&&(!secSt||(secSt==="לבדיקה"?s.review:s.status===secSt))&&(!q||(s.id+" "+s.desc+" "+s.notes+" "+s.blockNote+" "+s.nextText).includes(q)));
@@ -1944,7 +1946,7 @@ function lgCostPlus(T){
   const pctLine=cp.pct==null?"אחוז קבלן: לא נקבע":"אחוז קבלן "+lgPct(cp.pct)+(pctAmt!=null?" = "+ils(pctAmt):"");
   return `<div class="note" id="lg-cp" style="margin:10px 0"><b>לחיוב הלקוח: ${bill==null?"–":ils(bill)}</b>
     <div class="sub" style="margin:4px 0 0">${cp.method?"שיטת חיוב: "+esc(cp.method)+" · ":""}${cp.costs!=null?"סה״כ עלויות "+ils(cp.costs)+" · ":""}${esc(pctLine)}</div>
-    ${(()=>{const pr=(LG.a02||{}).pricing;return pr&&pr.count?`<div class="sub" style="margin:4px 0 0"><span class="tag warn">ממתין למחיר: ${pr.count} פריטים</span> לא נכללו בחיוב: ${ils(pr.amount)} · בחיוב: ${ils(pr.base)} לפני אחוז קבלן</div>`:""})()}${cp.folderUrl?`<div class="links"><a href="${esc(cp.folderUrl)}" target="_blank" rel="noopener">📁 תיקיית הפרויקט</a></div>`:""}</div>`;
+    ${(()=>{const pr=(LG.a02||{}).pricing;return pr&&pr.count?`<div class="sub" style="margin:4px 0 0"><span class="tag warn">ממתין למחיר: ${pr.count} פריטים</span> לא נכללו בחיוב: ${ils(pr.amount)} · בחיוב: ${ils(pr.base)} לפני אחוז קבלן</div>`:""})()}${cp.folderUrl?`<div class="links"><a href="${escUrl(cp.folderUrl)}" target="_blank" rel="noopener">📁 תיקיית הפרויקט</a></div>`:""}</div>`;
 }
 /* v3.31.6: סטטוס נוכחות כתגית — «נמצאים באתר» / «מאושר» ירוק, «הלכו» ניטרלי, «ממתין לאישור» כתום, «בוטל» אדום */
 const presTag=st=>st?`<span class="tag${st==="מאושר"||st==="נמצאים באתר"||st==="נמצא היום"?" ok":st==="הלכו"?" left":st==="בוטל"||st==="לא נמצא היום"?" bad":st==="ממתין לאישור"?" warn":""}">${esc(st)}</span>`:"";
@@ -2040,7 +2042,7 @@ function vLedgerExp(){
     <p>סכום ${ils(e.gross)} · מע״מ ${ils(e.vat)} · לפני מע״מ ${ils(e.net)}${e.vatBase?" · "+esc(e.vatBase):""}</p>
     ${canLgWrite()?`<label class="f" style="margin:6px 0;display:flex;gap:8px;align-items:center"><input type="checkbox" data-lg-vat="${esc(e.id)}" ${e.vatIncl?"checked":""}><span>כולל מע״מ</span></label>`:e.vatIncl!=null?`<p class="sub">כולל מע״מ: ${e.vatIncl?"כן":"לא"}</p>`:""}
     <p class="sub">${[e.payMethod&&"אמצעי תשלום: "+esc(e.payMethod),lgPayerOf(e)&&"שילם: "+esc(lgPayerOf(e)),e.kind&&"סוג: "+esc(e.kind),(e.docType||e.docNo)&&"מסמך: "+esc([e.docType,e.docNo].filter(Boolean).join(" ")),e.source&&"מקור: "+esc(e.source),e.updated&&"עודכן: "+esc(e.updated)].filter(Boolean).join(" · ")}</p>
-    ${e.notes?`<p class="sub">${linkify(e.notes)}</p>`:""}${e.link?`<div class="links"><a href="${esc(e.link)}" target="_blank" rel="noopener">▶ פתח מסמך</a></div>`:""}${lgExpPriceLine(e)}${lgPaidLine(e)}${lgStBtns(e)}`;
+    ${e.notes?`<p class="sub">${linkify(e.notes)}</p>`:""}${e.link?`<div class="links"><a href="${escUrl(e.link)}" target="_blank" rel="noopener">▶ פתח מסמך</a></div>`:""}${lgExpPriceLine(e)}${lgPaidLine(e)}${lgStBtns(e)}`;
   const pager=pages>1?`<div class="row" style="justify-content:center;margin:10px 0"><button class="btn sm" type="button" data-lg-page="-1"${LGpage?"":" disabled"}>‹ הקודם</button><span class="sub">עמוד ${LGpage+1} מתוך ${pages}</span><button class="btn sm" type="button" data-lg-page="1"${LGpage<pages-1?"":" disabled"}>הבא ›</button></div>`:"";
   return `<div class="row sp"><h1 style="margin:0">הוצאות</h1>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div><p class="sub">${all.length} שורות · החדשות ראשונות · בוטלו לא נספרים בסכומים${lgModeTxt()}</p>
   <div class="row"><input id="lgq" type="search" placeholder="חיפוש: ספק, תיאור, מזהה…" value="${esc(LGq)}" style="flex:1 1 220px;width:auto" aria-label="חיפוש"></div>
@@ -2066,12 +2068,12 @@ function vLedgerDocs(){
   if(!LGD)return head+(LGDerr?"":'<p class="empty">טוען…</p>');
   const groups=[],by={};
   (LGD.photos||[]).forEach(p=>{const t=p.tag||"ללא תגית";if(!by[t]){by[t]=[];groups.push(t)}by[t].push(p)});
-  const tile=p=>p.fileId?`<a href="${esc(p.link)}" target="_blank" rel="noopener" title="${esc([short(p.date),p.desc,p.from].filter(Boolean).join(" · "))}"><img src="${LG_THUMB}${encodeURIComponent(p.fileId)}&sz=w400" loading="lazy" alt="${esc(p.desc||p.tag||"תמונה")}"></a>`:p.link?`<a href="${esc(p.link)}" target="_blank" rel="noopener" class="lg-nothumb">${esc(p.desc||"קישור")}</a>`:"";
+  const tile=p=>p.fileId?`<a href="${escUrl(p.link)}" target="_blank" rel="noopener" title="${esc([short(p.date),p.desc,p.from].filter(Boolean).join(" · "))}"><img src="${LG_THUMB}${encodeURIComponent(p.fileId)}&sz=w400" loading="lazy" alt="${esc(p.desc||p.tag||"תמונה")}"></a>`:p.link?`<a href="${escUrl(p.link)}" target="_blank" rel="noopener" class="lg-nothumb">${esc(p.desc||"קישור")}</a>`:"";
   const own=lgPriceOk();
   const cell=p=>{const t=tile(p);if(!own||!p.key)return t;const c=lgConvOf(p.key);
     return `<div class="lg-cell">${t}<div class="lg-cap">${esc(short(p.date))}${p.desc?" · "+esc(shortLabel(p.desc,36)):""}</div>${c?`<span class="tag ok">הומר להוצאה · ${esc(c.id)}</span>`:`<button class="btn sm" type="button" data-lgd-exp="${esc(p.key)}">הפוך להוצאה</button>`}</div>`};
   const photos=groups.length?groups.map(t=>`<h3>${esc(t)} · ${by[t].length}</h3><div class="lg-grid">${by[t].map(cell).join("")}</div>`).join(""):'<p class="empty">אין תמונות.</p>';
-  const plans=(LGD.plans||[]).length?LGD.plans.map(p=>`<div class="item"><div class="qline"><h3>${short(p.date||p.mailDate)} · ${esc(p.sheet||p.subject||"תוכנית")}${p.version?" · מהדורה "+esc(p.version):""}</h3>${p.link?`<div class="qbtns"><a class="btn sm" href="${esc(p.link)}" target="_blank" rel="noopener">פתח</a></div>`:""}</div>${[p.from,p.subject,p.mailDate,p.notes].some(Boolean)?`<details class="more"><summary>פרטים</summary><p class="sub">${[p.from&&"מאת "+esc(p.from),p.subject&&esc(p.subject),p.mailDate&&"מייל "+short(p.mailDate),p.notes&&esc(p.notes)].filter(Boolean).join(" · ")}</p></details>`:""}</div>`).join(""):'<p class="empty">אין תוכניות.</p>';
+  const plans=(LGD.plans||[]).length?LGD.plans.map(p=>`<div class="item"><div class="qline"><h3>${short(p.date||p.mailDate)} · ${esc(p.sheet||p.subject||"תוכנית")}${p.version?" · מהדורה "+esc(p.version):""}</h3>${p.link?`<div class="qbtns"><a class="btn sm" href="${escUrl(p.link)}" target="_blank" rel="noopener">פתח</a></div>`:""}</div>${[p.from,p.subject,p.mailDate,p.notes].some(Boolean)?`<details class="more"><summary>פרטים</summary><p class="sub">${[p.from&&"מאת "+esc(p.from),p.subject&&esc(p.subject),p.mailDate&&"מייל "+short(p.mailDate),p.notes&&esc(p.notes)].filter(Boolean).join(" · ")}</p></details>`:""}</div>`).join(""):'<p class="empty">אין תוכניות.</p>';
   return head+((LGD.errors||[]).length?`<div class="note" style="border-color:var(--bad)">${esc(LGD.errors.join("\n"))}</div>`:"")+`<h2>תמונות</h2>${photos}<h2>תוכניות</h2>${plans}`;
 }
 /* --- v3.31.3: «הפוך להוצאה» (A02, הבעלים בלבד): תיעוד → שורת הוצאה בלי סכום. התאריך = תאריך התיעוד (נעול). --- */
@@ -2661,7 +2663,7 @@ function vLgNw(){
   if(!LGNW)return head+(LGNWerr?`<div class="note" style="border-color:var(--bad)">${esc(LGNWerr)}</div>`:'<p class="empty">טוען…</p>');
   const L=LGNW.items||[];
   const card=it=>{
-    const f=nwDraft(it),rec=nwLink(it.recordingUrl)?`<a class="btn sm" href="${esc(it.recordingUrl)}" target="_blank" rel="noopener noreferrer">▶ הקלטה בדרייב</a>`:"",tr=nwLink(it.transcriptUrl)?`<a class="btn sm" href="${esc(it.transcriptUrl)}" target="_blank" rel="noopener noreferrer">תמלול מלא</a>`:"";
+    const f=nwDraft(it),rec=nwLink(it.recordingUrl)?`<a class="btn sm" href="${escUrl(it.recordingUrl)}" target="_blank" rel="noopener noreferrer">▶ הקלטה בדרייב</a>`:"",tr=nwLink(it.transcriptUrl)?`<a class="btn sm" href="${escUrl(it.transcriptUrl)}" target="_blank" rel="noopener noreferrer">תמלול מלא</a>`:"";
     const state=it.mode==="fill"?`רשום ב«פועלים» (שורה ${it.workerRow}) — חסר תעריף / מחיר לגבייה`:"פועל חדש — עוד לא ב«פועלים»";
     return `<div class="item" data-nw-card="${esc(it.id)}"><div class="qline"><h3>${esc(f.name||"שם לא זוהה — הזן שם")}</h3></div>
     <p class="sub">${short(it.dateIso)} · שעת התחלה ${esc(it.start||"07:00")}${it.reporter?" · "+esc(it.reporter):""}</p><p class="sub">${esc(state)}</p>
@@ -2963,7 +2965,7 @@ function lguPortalHtml(u){const k=u.email,p=u.portal;
   if(!p||!p.url)return `<div class="lgu-portal" style="margin-top:10px;border-top:1px solid #e5e5e5;padding-top:8px"><p class="sub" style="margin:0 0 6px">קישור אישי (בלי כניסה לגוגל): עוד לא נוצר.</p><div class="row"><button class="btn pri" type="button" data-lgu-rot="${esc(k)}" data-has="0">צור קישור</button></div></div>`;
   return `<div class="lgu-portal" style="margin-top:10px;border-top:1px solid #e5e5e5;padding-top:8px"><p class="sub" style="margin:0 0 6px">קישור אישי ללקוח — נפתח בלי כניסה לגוגל ובלי מסך הרשאות${p.at?" · נוצר "+esc(p.at):""}${u.active?"":" · הלקוח מושבת, הקישור לא עובד"}</p>
     <input id="lgu-link-${esc(k)}" value="${esc(p.url)}" readonly dir="ltr" style="width:100%;font-size:12px" onclick="this.select()">
-    <div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn" type="button" data-lgu-copy="${esc(k)}">העתק קישור</button><a class="btn" href="${esc(lguMailto(u))}" target="_blank" rel="noopener" data-lgu-mail="${esc(k)}">שלח הזמנה במייל</a><button class="btn" type="button" data-lgu-rot="${esc(k)}" data-has="1">צור קישור חדש</button></div></div>`}
+    <div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn" type="button" data-lgu-copy="${esc(k)}">העתק קישור</button><a class="btn" href="${escUrl(lguMailto(u))}" target="_blank" rel="noopener" data-lgu-mail="${esc(k)}">שלח הזמנה במייל</a><button class="btn" type="button" data-lgu-rot="${esc(k)}" data-has="1">צור קישור חדש</button></div></div>`}
 function lguCopy(k){const el=document.getElementById("lgu-link-"+k);if(!el)return;const v=el.value;
   const ok=()=>toast("הקישור הועתק"),manual=()=>{try{el.focus();el.select();el.setSelectionRange&&el.setSelectionRange(0,v.length);if(document.execCommand&&document.execCommand("copy"))return ok()}catch(e){}toast("סמן את הקישור והעתק ידנית",true)};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(v).then(ok,manual)}catch(e){}manual()}
@@ -3267,7 +3269,7 @@ function vPrice(){
   const body=rows.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||b.row-a.row).map(r=>{
     const c=ch.get(r.row);
     const up=r.unitNet!=null?r.unitNet:r.price;
-    return `<tr><td class="prl-item"><b>${esc(r.item)}</b></td><td>${esc(r.supplier)}</td><td>${r.date?short(r.date):""}</td><td>${esc(r.code||"")}</td><td class="num">${r.qty==null?"":num(r.qty)}${r.unit?" "+esc(r.unit):""}</td><td class="num">${r.price==null?"":ils(r.price)}</td><td class="num">${r.discount==null?"—":num(Math.round(r.discount*1000)/10)+"%"}</td><td class="num"><b>${up==null?"":ils(up)}</b></td><td class="num">${r.prevUnit==null?"—":ils(r.prevUnit)}</td><td class="num"${c!=null&&c>0?' style="color:var(--bad)"':""}>${pct(c)}</td><td>${esc(r.prevSupplier||"")||"—"}</td><td>${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">פתח</a>`:(r.docNo?esc(r.docNo):"")}</td></tr>`}).join("");
+    return `<tr><td class="prl-item"><b>${esc(r.item)}</b></td><td>${esc(r.supplier)}</td><td>${r.date?short(r.date):""}</td><td>${esc(r.code||"")}</td><td class="num">${r.qty==null?"":num(r.qty)}${r.unit?" "+esc(r.unit):""}</td><td class="num">${r.price==null?"":ils(r.price)}</td><td class="num">${r.discount==null?"—":num(Math.round(r.discount*1000)/10)+"%"}</td><td class="num"><b>${up==null?"":ils(up)}</b></td><td class="num">${r.prevUnit==null?"—":ils(r.prevUnit)}</td><td class="num"${c!=null&&c>0?' style="color:var(--bad)"':""}>${pct(c)}</td><td>${esc(r.prevSupplier||"")||"—"}</td><td>${r.link?`<a href="${escUrl(r.link)}" target="_blank" rel="noopener">פתח</a>`:(r.docNo?esc(r.docNo):"")}</td></tr>`}).join("");
   return head+`<div class="table-card"><div class="scroll prl-scroll"><table class="prl-table"><thead><tr><th class="prl-item">פריט</th><th>ספק</th><th>תאריך</th><th>קוד פריט</th><th class="num">כמות</th><th class="num">מחיר יחידה לפני הנחה</th><th class="num">אחוז הנחה</th><th class="num">מחיר יחידה אחרי הנחה</th><th class="num">מחיר יחידה קודם</th><th class="num">שינוי % מהקנייה הקודמת</th><th>ספק קודם</th><th>קישור לתעודה</th></tr></thead><tbody>${body}</tbody></table></div><p class="sub">${rows.length} שורות · גלילה אופקית לכל העמודות · עמודת «פריט» נשארת קבועה${PRL.hasDiscountCol?"":" · אין בגיליון עמודת «אחוז הנחה» — מוצג «—»"}</p></div>`;
 }
 /* ===== v3.30-pb: «מחירון פריטים» — כל האתרים (חנוך בלבד). קניות מהמחירון המרכזי + קטלוג מוצרים וברקודים + קבוצות שקולות + סריקת ברקוד ===== */
@@ -3306,7 +3308,7 @@ const pbPctSt=x=>x==null||x===0?"":x>0?' style="color:var(--bad);font-weight:700
 const pbWho=r=>esc(r.supplier||"—")+(r.site?" · "+esc(r.site):"")+(r.date?" · "+short(r.date):"");
 function pbRowsTable(rs){
   if(!rs.length)return '<p class="empty">אין קניות שמתאימות לסינון.</p>';
-  const body=rs.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||b.row-a.row).map(r=>`<tr><td>${esc(r.site)}</td><td>${esc(r.supplier)}</td><td>${r.date?short(r.date):""}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.code||"")}</td><td class="num">${r.qty==null?"":num(r.qty)}${r.unit?" "+esc(r.unit):""}</td><td class="num">${r.price==null?"":ils(r.price)}</td><td class="num">${r.disc==null?"—":num(Math.round((r.disc<=1?r.disc*100:r.disc)*10)/10)+"%"}</td><td class="num"><b>${r.v==null?"":ils(r.v)}</b></td><td class="num"${pbPctSt(r.chg)}>${pbPct(r.chg)}${r.prevSupplier&&r.prevSupplier!==r.supplier?`<br><small>קודם: ${esc(r.prevSupplier)}</small>`:""}</td><td>${r.link?`<a href="${esc(r.link)}" target="_blank" rel="noopener">פתח</a>`:esc(r.docNo||"")}</td></tr>`).join("");
+  const body=rs.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||b.row-a.row).map(r=>`<tr><td>${esc(r.site)}</td><td>${esc(r.supplier)}</td><td>${r.date?short(r.date):""}</td><td><b>${esc(r.item)}</b></td><td>${esc(r.code||"")}</td><td class="num">${r.qty==null?"":num(r.qty)}${r.unit?" "+esc(r.unit):""}</td><td class="num">${r.price==null?"":ils(r.price)}</td><td class="num">${r.disc==null?"—":num(Math.round((r.disc<=1?r.disc*100:r.disc)*10)/10)+"%"}</td><td class="num"><b>${r.v==null?"":ils(r.v)}</b></td><td class="num"${pbPctSt(r.chg)}>${pbPct(r.chg)}${r.prevSupplier&&r.prevSupplier!==r.supplier?`<br><small>קודם: ${esc(r.prevSupplier)}</small>`:""}</td><td>${r.link?`<a href="${escUrl(r.link)}" target="_blank" rel="noopener">פתח</a>`:esc(r.docNo||"")}</td></tr>`).join("");
   return `<div class="table-card"><div class="scroll"><table><thead><tr><th>אתר</th><th>ספק</th><th>תאריך</th><th>פריט</th><th>קוד / מק״ט</th><th class="num">כמות</th><th class="num">מחיר לפני הנחה</th><th class="num">הנחה</th><th class="num">מחיר סופי</th><th class="num">שינוי מהקנייה הקודמת</th><th>תעודה</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
 function pbFiltered(){
@@ -3415,7 +3417,7 @@ function pbGroupCard(g){
   const prop=/הצעה/.test(g.status);
   const pRows=prods.map(p=>{
     const ln=links.filter(n=>n.pid===p.id),rs=[].concat(...ln.map(n=>PB.byName[pbK(n.name)]||[])),st=pbStats(rs);
-    return `<tr><td><b>${esc(p.brand)}</b></td><td>${esc(p.name)}</td><td>${esc(p.grade)}</td><td>${esc(p.diff||"")}</td><td class="num">${st?`<b>${ils(st.last.v)}</b><br><small>זול: ${ils(st.min.v)}</small>`:"<small>לא נקנה</small>"}</td><td><small>${esc(p.ver||"")}</small>${p.src?` · <a href="${esc(p.src)}" target="_blank" rel="noopener">מקור</a>`:""}</td></tr>`}).join("");
+    return `<tr><td><b>${esc(p.brand)}</b></td><td>${esc(p.name)}</td><td>${esc(p.grade)}</td><td>${esc(p.diff||"")}</td><td class="num">${st?`<b>${ils(st.last.v)}</b><br><small>זול: ${ils(st.min.v)}</small>`:"<small>לא נקנה</small>"}</td><td><small>${esc(p.ver||"")}</small>${p.src?` · <a href="${escUrl(p.src)}" target="_blank" rel="noopener">מקור</a>`:""}</td></tr>`}).join("");
   const nRows=links.map(n=>{
     const rs=PB.byName[pbK(n.name)]||[],st=pbStats(rs),p=n.pid&&PB.prod[n.pid];
     return `<tr><td><b>${esc(n.name)}</b>${p?`<br><small>${esc(p.brand+" · "+p.name)}</small>`:""}</td><td><small>${esc(n.where||[...new Set(rs.map(r=>r.supplier+" · "+r.site))].join(" / "))}</small></td><td class="num">${st?`<b>${ils(st.last.v)}</b><br><small>${pbWho(st.last)}</small>`:"<small>אין מחיר</small>"}</td><td class="num">${st?`${ils(st.min.v)}<br><small>${esc(st.min.supplier)}</small>`:""}</td><td><small>${esc(n.status||"")}</small></td><td><button class="btn" type="button" data-pb="unlink" data-pb-g="${esc(g.code)}" data-pb-n="${esc(n.name)}" aria-label="נתק">✕ נתק</button></td></tr>`}).join("");
@@ -3440,7 +3442,7 @@ function vPbGroups(){
 function pbCatRes(){
   const q=pbK(PBS.cq),ps=(PB.products||[]).filter(p=>!q||pbK([p.brand,p.name,p.cat,p.grade,p.sku,p.ean,p.desc].join(" ")).includes(q));
   if(!ps.length)return '<p class="empty">אין מוצרים שמתאימים לחיפוש.</p>';
-  return `<div class="table-card"><div class="scroll"><table><thead><tr><th>יצרן</th><th>שם מסחרי</th><th>קטגוריה</th><th>דרגה / תקן</th><th>אריזה</th><th>מק״ט / ברקוד</th><th>קבוצה</th><th>אימות</th></tr></thead><tbody>${ps.map(p=>`<tr><td><b>${esc(p.brand)}</b></td><td>${esc(p.name)}<br><small>${esc(p.desc)}</small></td><td>${esc(p.cat)}</td><td>${esc(p.grade)}</td><td>${esc(p.pack)}</td><td>${esc(p.sku)}${p.ean?"<br>"+esc(p.ean):""}</td><td>${p.grp?`<button class="btn" type="button" data-pb="go-grp" data-pb-g="${esc(p.grp)}">${esc((PB.grp[p.grp]||{}).name||p.grp)}</button>`:""}</td><td><small${/לא מאומת/.test(p.ver)?' style="color:var(--bad)"':""}>${esc(p.ver)}</small>${p.src?` · <a href="${esc(p.src)}" target="_blank" rel="noopener">מקור</a>`:""}</td></tr>`).join("")}</tbody></table></div></div>`;
+  return `<div class="table-card"><div class="scroll"><table><thead><tr><th>יצרן</th><th>שם מסחרי</th><th>קטגוריה</th><th>דרגה / תקן</th><th>אריזה</th><th>מק״ט / ברקוד</th><th>קבוצה</th><th>אימות</th></tr></thead><tbody>${ps.map(p=>`<tr><td><b>${esc(p.brand)}</b></td><td>${esc(p.name)}<br><small>${esc(p.desc)}</small></td><td>${esc(p.cat)}</td><td>${esc(p.grade)}</td><td>${esc(p.pack)}</td><td>${esc(p.sku)}${p.ean?"<br>"+esc(p.ean):""}</td><td>${p.grp?`<button class="btn" type="button" data-pb="go-grp" data-pb-g="${esc(p.grp)}">${esc((PB.grp[p.grp]||{}).name||p.grp)}</button>`:""}</td><td><small${/לא מאומת/.test(p.ver)?' style="color:var(--bad)"':""}>${esc(p.ver)}</small>${p.src?` · <a href="${escUrl(p.src)}" target="_blank" rel="noopener">מקור</a>`:""}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 function vPbCat(){
   return `<input id="pb-cq" type="search" value="${esc(PBS.cq)}" placeholder="חיפוש: יצרן, דרגה (C2TE), מק״ט…" aria-label="חיפוש בקטלוג" style="width:100%"><div id="pb-c-res" style="margin-top:8px">${pbCatRes()}</div>`;
