@@ -107,7 +107,7 @@ details.more{margin-top:6px}details.more>summary{font-size:13px;color:var(--mut)
 .dash-q .nm{font-weight:700;flex:1 1 180px}.dash-q .btn{min-height:40px;padding:4px 12px;font-size:14px}
 .calc-warn{display:inline-block;margin:4px 0 8px;padding:4px 12px;border-radius:999px;background:#FDECEC;color:#B42318;font-size:13px;font-weight:600}
 .tag{font-size:12px;border-radius:999px;padding:2px 10px;border:0;white-space:nowrap;display:inline-block;background:#F1F3F6;color:var(--mut);font-weight:600}
-.tag.ok{color:var(--ok);background:var(--ok-bg)}.tag.warn{color:var(--warn);background:var(--warn-bg)}.tag.bad{color:var(--bad);background:var(--bad-bg)}
+.tag.ok{color:var(--ok);background:var(--ok-bg)}.tag.left{color:#3F4E66;background:#E4E9F2}.live{display:flex;align-items:center;gap:14px;border-radius:16px;padding:14px 16px;margin:10px 0 12px;font-weight:800;font-size:20px}.live .dot{width:34px;height:34px;border-radius:50%;flex:0 0 34px}.live.on{background:#E3F5E8;color:#1D7A3A}.live.on .dot{background:#22A447;box-shadow:0 0 0 6px rgba(34,164,71,.22)}.live.off{background:#FBE6E6;color:#A12828}.live.off .dot{background:#D93636;box-shadow:0 0 0 6px rgba(217,54,54,.18)}.live .sub{font-weight:500;font-size:13px;margin:2px 0 0}.tag.warn{color:var(--warn);background:var(--warn-bg)}.tag.bad{color:var(--bad);background:var(--bad-bg)}
 .day{border-top:1px solid var(--line);padding:14px 0}.day .s{margin:4px 0 8px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{cursor:pointer;background:none;font-size:14px;color:var(--navy);border:0;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
@@ -422,7 +422,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.5";
+const CLIENT_VER="v3.31.6";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -539,7 +539,7 @@ function attPendHtml(){
    שבוע תשלום = כמו weekCalc / wkStart: ראשון עד שבת; יום התשלום חמישי (חנוך 9.12) = ראשון+4.
    ההבדלים בין האתרים — רק ב-siteCfg() (הגדרות האתר מהשרת) ===== */
 const DOW_S=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
-const SITE_CFG_DEF={doubleApproval:false,clientBilling:false,portal:false,attendanceTab:true,newWorkers:false};
+const SITE_CFG_DEF={doubleApproval:false,clientBilling:false,portal:false,attendanceTab:true,newWorkers:false,presenceStates:false};
 function siteCfg(){
   const c=(typeof curSite==="function"?curSite():null)||{};
   const f=c.features||(LG&&LG.site&&LG.site.features)||(D&&D.site&&D.site.features)||null;
@@ -1934,15 +1934,26 @@ function lgCostPlus(T){
     <div class="sub" style="margin:4px 0 0">${cp.method?"שיטת חיוב: "+esc(cp.method)+" · ":""}${cp.costs!=null?"סה״כ עלויות "+ils(cp.costs)+" · ":""}${esc(pctLine)}</div>
     ${(()=>{const pr=(LG.a02||{}).pricing;return pr&&pr.count?`<div class="sub" style="margin:4px 0 0"><span class="tag warn">ממתין למחיר: ${pr.count} פריטים</span> לא נכללו בחיוב: ${ils(pr.amount)} · בחיוב: ${ils(pr.base)} לפני אחוז קבלן</div>`:""})()}${cp.folderUrl?`<div class="links"><a href="${esc(cp.folderUrl)}" target="_blank" rel="noopener">📁 תיקיית הפרויקט</a></div>`:""}</div>`;
 }
+/* v3.31.6: סטטוס נוכחות כתגית — «נמצאים באתר» / «מאושר» ירוק, «הלכו» ניטרלי, «ממתין לאישור» כתום, «בוטל» אדום */
+const presTag=st=>st?`<span class="tag${st==="מאושר"||st==="נמצאים באתר"||st==="נמצא היום"?" ok":st==="הלכו"?" left":st==="בוטל"||st==="לא נמצא היום"?" bad":st==="ממתין לאישור"?" warn":""}">${esc(st)}</span>`:"";
+/* v3.31.6: נורה חיה ב«היום» — ירוק «עובדים בשטח» כשיש פועלים «נמצאים באתר» בלי יציאה; אחרת אדום «אין פועלים בשטח». מחושב מהנתונים בכל טעינה / רענון (בלי כתיבה). */
+function lgLiveLight(A){
+  const here=A.filter(o=>o.presence&&o.presence.status==="נמצאים באתר"&&!o.presence.hasExit&&!String(o.end||"").trim());
+  if(here.length)return `<div class="live on" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>עובדים בשטח<p class="sub">${here.length} · ${esc(here.map(o=>o.worker).join(", "))}${here[0].start?" · מ-"+esc(here[0].start):""}</p></div></div>`;
+  const left=A.filter(o=>o.presence&&(o.presence.status==="הלכו"||o.presence.hasExit));
+  const why=left.length?"הלכו"+(left[0].end?" ב-"+esc(left[0].end):"")+" · "+esc(left.map(o=>o.worker).join(", ")):A.length?"אין פועל שמסומן «נמצאים באתר»":"אין דיווח הגעה היום";
+  return `<div class="live off" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>אין פועלים בשטח<p class="sub">${why}</p></div></div>`;
+}
+setInterval(()=>{try{if(typeof isLedger==="function"&&isLedger()&&view==="today"&&siteCfg().presenceStates&&document.visibilityState==="visible"&&!LGload)loadLedger(true)}catch(e){}},180000);
 /* v3.26: «היום» באתר עם גיליון הוצאות (A02) — אותו מסך כמו A01 / A03, מהנוכחות של האתר */
 function vLgToday(){
   const T=today(),a=lgA02()||{},cfg=siteCfg();
   const A=(a.attendance||[]).filter(o=>o.date===T&&!(o.presence&&o.presence.status==="בוטל")).sort((x,y)=>(x.start||"").localeCompare(y.start||""));
   const cost=workRows().filter(r=>r.date===T).reduce((x,r)=>x+(r.amount||0),0);
   const one=o=>{const ex=!!(o.presence&&o.presence.hasExit),amt=+(o.amount!=null?o.amount:(o.calc||0))||0;
-    return `<div class="item"><div class="row sp"><h3>${esc(o.worker)}</h3>${ex?'<span class="tag ok">מאושר אוטומטית</span>':`<span class="tag">${NOEXIT}</span>`}</div><p class="sub"><span dir="ltr">${esc(o.start||"—")}–${esc(o.end||"—")}</span>${o.did?" · "+esc(o.did):""}${ex?" · "+ils(amt):""}${cfg.doubleApproval?" · מחיר ללקוח: "+esc(o.priceState||"—"):""}</p></div>`};
+    return `<div class="item"><div class="row sp"><h3>${esc(o.worker)}</h3>${cfg.presenceStates?presTag(o.presence&&o.presence.status):ex?'<span class="tag ok">מאושר אוטומטית</span>':`<span class="tag">${NOEXIT}</span>`}</div><p class="sub"><span dir="ltr">${esc(o.start||"—")}–${esc(o.end||"—")}</span>${o.did?" · "+esc(o.did):""}${ex?" · "+ils(amt):""}${cfg.doubleApproval?" · מחיר ללקוח: "+esc(o.priceState||"—"):""}</p></div>`};
   return `<div class="dash-head"><div><h1>היום</h1><p class="sub">${fmt(T)} · ${esc(lgSite().code||"")} · ${A.length} פועלים · עלות ${ils(cost)}</p></div></div>
-  ${presenceHtml(presenceNow())}
+  ${cfg.presenceStates?lgLiveLight(A):""}${presenceHtml(presenceNow())}
   ${A.length?A.map(one).join(""):`<p class="empty">אין נוכחות רשומה להיום (${short(T)}).</p>`}`;
 }
 function vLedgerDash(){
@@ -2416,7 +2427,7 @@ function vLgWork(){
   const card=w=>{
     const key="lgw:"+w.row,m=lgMethTxt(w.method);
     const line=`${esc(w.name)} · ${esc(m)} · ${w.base==null?"–":ils(w.base)}${lgIsQty(w.method)?"":w.ot!=null?" · ש״נ "+ils(w.ot)+"/ש׳":""}`;
-    const tags=`<span class="tag${w.active?" ok":""}">${w.active?"פעיל":"לא פעיל"}</span>${w.todayStatus?`<span class="tag${w.todayStatus==="נמצא היום"?" ok":w.todayStatus==="ממתין לאישור"?" warn":""}">${esc(w.todayStatus)}</span>`:""}${w.planned?`<span class="tag warn">שינוי מתוכנן מ-${esc(short(w.planned.from))}</span>`:""}${lgA02().billCols&&lgA02().billCols.workers?(w.bill!=null?`<span class="tag ok">לגבייה ${ils(w.bill)}/יום</span>`:'<span class="tag warn">אין מחיר לגבייה</span>'):""}`;
+    const tags=`<span class="tag${w.active?" ok":""}">${w.active?"פעיל":"לא פעיל"}</span>${w.todayStatus?presTag(w.todayStatus):""}${w.planned?`<span class="tag warn">שינוי מתוכנן מ-${esc(short(w.planned.from))}</span>`:""}${lgA02().billCols&&lgA02().billCols.workers?(w.bill!=null?`<span class="tag ok">לגבייה ${ils(w.bill)}/יום</span>`:'<span class="tag warn">אין מחיר לגבייה</span>'):""}`;
     const btns=canLgWrite()?`${w.pendingApply||w.billPendingApply?`<button class="btn sm pri" type="button" data-lgw-apply="${esc(w.name)}">החל עכשיו</button>`:""}<button class="btn sm" type="button" data-lgw-edit="${esc(w.name)}">עריכה</button>${lgPriceOk()?`<button class="btn sm" type="button" data-lgw-price="${esc(w.name)}">✏️ שנה מחיר</button>`:""}`:"";
     const hist=(w.history||[]).map(h=>`<div class="sub">${h.from?esc(h.from):"קודם"}: ${esc(lgRateTxt(h.method,h.base,h.ot))}</div>`).join("");
     const body=`<p class="sub">${w.phone?"טלפון: <bdi>"+esc(w.phone)+"</bdi> · ":""}${w.lang?"שפה: "+esc(w.lang)+" · ":""}${w.start?"התחלה: "+esc(w.start)+" · ":""}שורה ${w.row}</p>${w.planned?`<p class="sub">מתוכנן מ-${esc(w.planned.from)}: ${esc(lgRateTxt(w.planned.method,w.planned.base,w.planned.ot))}</p>`:""}${w.pendingApply?`<p class="sub">הגיע זמנו: ${esc(lgRateTxt(w.pendingApply.method,w.pendingApply.base,w.pendingApply.ot))} (מ-${esc(w.pendingApply.from)}) — בגיליון עדיין התעריף הקודם</p>`:""}${w.notes?`<p class="sub">${linkify(w.notes)}</p>`:""}${hist?`<p class="sub"><b>היסטוריית תעריפים</b></p>${hist}`:""}${lgBillHist(w)}`;
