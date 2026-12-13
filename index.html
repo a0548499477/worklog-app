@@ -339,6 +339,7 @@ nav a[aria-current]::after{background:var(--orange-2)}
 .ofin .ofin-d{margin:8px 0}.ofin .ofin-d summary{cursor:pointer;font-weight:600}
 </style>
 
+<style>/* v3.33.0-spl */.spl-wrap{position:fixed;inset:0;z-index:50;background:var(--bg,#F7F3EA);overflow:auto;-webkit-overflow-scrolling:touch}.spl-in{max-width:1200px;margin:0 auto;padding:16px max(3vw,12px) 80px}.spl-item{margin:10px 0}.spl-cat{margin:18px 0 6px;font-size:18px}tr.spl-best td{background:var(--ok-bg,#E8F5EC)}body.spl-on{overflow:hidden}body.spl-on .toast{z-index:70}</style>
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
@@ -432,7 +433,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.32.1";
+const CLIENT_VER="v3.33.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -447,7 +448,7 @@ function checkClientVer(v){
   }catch(e){return false}
 }
 let SITE="A01";
-const SITE_MASTER_FNS=["permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
+const SITE_MASTER_FNS=["splData","splSaveSupplier","splSaveItem","splSavePrice","splAddCategory","splSetStatus","permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
 const runRaw=(fn,...a)=>new Promise((res,rej)=>{
   try{
     if(typeof google==="undefined"||!google.script||!google.script.run)throw new Error("google.script.run לא זמין");
@@ -1818,7 +1819,7 @@ function pickSite(me){const s=storedSite(me),L=sitesOf(me);if(!L.length)return "
   if(me&&me.client)return L[0].code;
   return L.some(x=>x.code==="A01")?"A01":L[0].code}
 function curSite(){return sitesOf(ME).find(x=>x.code===SITE)||{code:SITE,name:""}}
-function paintSite(){
+function paintSite(){try{splPaintChip()}catch(e){}
   const el=$("#sitechip");if(!el)return;
   const list=sitesOf(ME),c=curSite(),open=list.length>1||isAdmin();
   el.textContent=c.schema==="ledger"?ledgerChip(c)+(open?" ▾":""):c.code+(c.name?" · "+c.name:"")+(open?" ▾":"");
@@ -4323,6 +4324,152 @@ setTimeout(()=>{if(!rendered&&!D&&!document.getElementById("retry-load")){showLo
 document.addEventListener("click",e=>{const b=e.target.closest("#clear-cache");if(!b)return;clearLocalKeys();D=null;rendered=false;boot()});
 /* v3.9: לאבחון מהקונסול (ולבדיקות): מצב הפעולות והרינדור. קריאה בלבד, חוץ מ-render */
 window.__worklog={site:()=>SITE,state:()=>({pending:Object.keys(PENDING),done:Object.keys(DONE),renderWanted,editing:editingNow(),src:D&&D._src,serverMs:D&&D._ms,ageMs:D&&D._ageMs,fin:!!(D&&D.finance),finLoad:FINload,finErr:FINerr,phases:topPhases(),warm:D&&D._warm,prefetched:PREF}),render:()=>render(),sec:()=>SB,data:()=>D,recon:reconLine};
+
+/* v3.33.0-spl: «מחירון ספקים» — מחירון מרכזי אחד לכל האתרים (מחוץ לאתרי הבנייה). חנוך בלבד. גיליון נפרד; לא נוגע במחירון הפריטים של האתרים. */
+let SPL=null,SPLload=false,SPLerr="";const SPLS={tab:"cmp",q:"",cat:"",sup:"",region:"",open:false};
+function splPaintChip(){
+  let b=document.getElementById("splchip");
+  if(!b){const sc=document.getElementById("sitechip");if(!sc)return;b=document.createElement("button");b.id="splchip";b.type="button";b.className="sitechip";b.setAttribute("data-spl-open","");b.title="מחירון ספקים – כל האתרים";b.textContent="📒 מחירון ספקים";sc.insertAdjacentElement("afterend",b)}
+  const ok=isOwnerMe();b.hidden=!ok;
+  if(!ok&&SPLS.open)splClose();
+}
+function splWrapEl(){let w=document.getElementById("splWrap");if(!w){w=document.createElement("div");w.id="splWrap";w.className="spl-wrap";w.hidden=true;w.setAttribute("role","region");w.setAttribute("aria-label","מחירון ספקים");document.body.appendChild(w)}return w}
+function splOpen(){if(!isOwnerMe())return toast("מחירון ספקים — לחנוך בלבד",true);SPLS.open=true;const w=splWrapEl();w.hidden=false;document.body.classList.add("spl-on");splRender();if(!SPL)splLoad(false)}
+function splClose(){SPLS.open=false;const w=document.getElementById("splWrap");if(w){w.hidden=true;w.innerHTML=""}document.body.classList.remove("spl-on");SPL=null}
+async function splLoad(force){
+  if(SPLload)return;SPLload=true;SPLerr="";splRender();
+  try{SPL=await runTimed("splData",90000,!!force)}catch(e){SPLerr=errText(e)}
+  finally{SPLload=false;splRender()}
+}
+const splPer=p=>!p.per?"":p.per.lo!==p.per.hi?ils(p.per.lo)+"–"+ils(p.per.hi):ils(p.per.hi);
+function splQty(p){if(p.qty==null||p.qty===1&&!p.qtyMax)return esc(p.unit||"");return esc(p.unit||"")+" · "+num(p.qty)+(p.qtyMax?"–"+num(p.qtyMax):"")+" "+esc(p.cmpUnit||"")}
+function splFilteredItems(){
+  const q=SPLS.q.trim().toLowerCase(),byItem={};
+  (SPL.prices||[]).forEach(p=>{(byItem[p.itemId]=byItem[p.itemId]||[]).push(p)});
+  return (SPL.items||[]).filter(i=>{
+    if(SPLS.cat&&i.cat!==SPLS.cat)return false;
+    const ps=byItem[i.id]||[];
+    if(SPLS.sup&&!ps.some(p=>p.supplierId===SPLS.sup))return false;
+    if(SPLS.region&&!ps.some(p=>p.region===SPLS.region))return false;
+    if(q&&!(i.name.toLowerCase().includes(q)||i.cat.toLowerCase().includes(q)||ps.some(p=>(p.supplier||"").toLowerCase().includes(q))))return false;
+    return true}).map(i=>({i,ps:(byItem[i.id]||[]).slice().sort((a,b)=>(a.per?a.per.hi:1e15)-(b.per?b.per.hi:1e15))}));
+}
+function splItemCard(o){
+  const i=o.i,ps=o.ps,best=i.best;
+  const rows=ps.map(p=>{const diff=p.per&&best?Math.round((p.per.hi/best-1)*1000)/10:null;
+    return '<tr'+(p.cheapest?' class="spl-best"':'')+'><td><b>'+esc(p.supplier||"ספק לא צוין")+'</b>'+(p.cheapest&&ps.length>1?' <span class="tag ok">הזול ביותר</span>':'')+(p.region?'<br><small>'+esc(p.region)+'</small>':'')+'</td>'
+    +'<td class="num">'+(p.price==null?'<small>אין מחיר</small>':'<b>'+ils(p.price)+'</b>')+'<br><small>'+esc(p.vat||"")+'</small></td>'
+    +'<td><small>'+splQty(p)+'</small></td>'
+    +'<td class="num"><b>'+splPer(p)+'</b><br><small>ל'+esc(p.cmpUnit||"יחידה")+(diff?' · <span style="color:var(--bad)">+'+diff+'%</span>':'')+'</small></td>'
+    +'<td><small>'+esc(p.date||"")+'<br>'+esc(p.src||"")+(p.doc?' · '+esc(p.doc):'')+(p.link?' · <a href="'+esc(p.link)+'" target="_blank" rel="noopener">מסמך</a>':'')+(p.notes?'<br>'+esc(p.notes):'')+'</small></td>'
+    +'<td><button class="btn sq" type="button" data-spl="edit-price" data-spl-id="'+esc(p.id)+'" aria-label="ערוך מחיר">✏️</button> <button class="btn sq" type="button" data-spl="del-price" data-spl-id="'+esc(p.id)+'" aria-label="בטל מחיר">✕</button></td></tr>'}).join("");
+  return '<div class="table-card spl-item"><div class="row sp" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">'+esc(i.name)+' <small>'+esc(i.cat)+'</small></h3><div class="row" style="gap:6px"><button class="btn" type="button" data-spl="add-price" data-spl-item="'+esc(i.id)+'">＋ מחיר</button><button class="btn sq" type="button" data-spl="edit-item" data-spl-id="'+esc(i.id)+'" aria-label="ערוך פריט">✏️</button></div></div>'
+    +(i.notes?'<p class="sub" style="margin:4px 0">'+esc(i.notes)+'</p>':'')
+    +(ps.length?'<div class="scroll"><table><thead><tr><th>ספק</th><th>מחיר</th><th>יחידה / כמות</th><th>₪ ליחידת השוואה</th><th>מתי / מקור</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="sub">אין עדיין מחירים לפריט הזה.</p>')+'</div>';
+}
+function splCmpView(){
+  const list=splFilteredItems();
+  if(!list.length)return '<p class="sub">לא נמצאו פריטים.</p>';
+  const cats=(SPL.cats||[]).map(c=>c.name),groups={};
+  list.forEach(o=>{(groups[o.i.cat]=groups[o.i.cat]||[]).push(o)});
+  const order=cats.filter(c=>groups[c]).concat(Object.keys(groups).filter(c=>!cats.includes(c)));
+  return order.map(c=>'<h2 class="spl-cat">'+esc(c||"בלי קטגוריה")+' <small>('+groups[c].length+')</small></h2>'+groups[c].map(splItemCard).join("")).join("");
+}
+function splSupView(){
+  const q=SPLS.q.trim().toLowerCase(),cnt={};
+  (SPL.prices||[]).forEach(p=>{if(p.supplierId)cnt[p.supplierId]=(cnt[p.supplierId]||0)+1});
+  const L=(SPL.suppliers||[]).filter(s=>(!q||s.name.toLowerCase().includes(q)||s.cats.toLowerCase().includes(q)||s.region.toLowerCase().includes(q))&&(!SPLS.cat||s.cats.split(/,\s*/).includes(SPLS.cat))&&(!SPLS.region||s.region===SPLS.region)&&(!SPLS.sup||s.id===SPLS.sup));
+  if(!L.length)return '<p class="sub">לא נמצאו ספקים.</p>';
+  return '<div class="table-card"><div class="scroll"><table><thead><tr><th>ספק</th><th>קטגוריות</th><th>אזור</th><th>איש קשר</th><th>מחירים</th><th></th></tr></thead><tbody>'+L.map(s=>'<tr><td><b>'+esc(s.name)+'</b>'+(s.hp?'<br><small>ח.פ '+esc(s.hp)+'</small>':'')+(s.notes?'<br><small>'+esc(s.notes)+'</small>':'')+'</td><td><small>'+esc(s.cats)+'</small></td><td>'+esc(s.region)+'</td><td>'+esc(s.contact)+(s.phone?'<br><a href="tel:'+esc(s.phone.replace(/[^\d+]/g,""))+'" dir="ltr">'+esc(s.phone)+'</a>':'')+'</td><td class="num"><button class="btn" type="button" data-spl="sup-prices" data-spl-id="'+esc(s.id)+'">'+(cnt[s.id]||0)+'</button></td><td><button class="btn sq" type="button" data-spl="edit-sup" data-spl-id="'+esc(s.id)+'" aria-label="ערוך ספק">✏️</button></td></tr>').join("")+'</tbody></table></div></div>';
+}
+function splOpts(list,cur,all){return '<option value="">'+esc(all)+'</option>'+list.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===cur?' selected':'')+'>'+esc(l)+'</option>').join("")}
+function splRender(){
+  const w=document.getElementById("splWrap");if(!w||w.hidden)return;
+  const ae=document.activeElement,keep=ae&&ae.id&&w.contains(ae)?{id:ae.id,s:ae.selectionStart}:null;
+  let body;
+  if(SPLerr&&!SPL)body='<div class="note bad">'+esc(SPLerr)+'</div><button class="btn pri" type="button" data-spl="reload">נסה שוב</button>';
+  else if(!SPL)body='<div class="load"><div><div class="spin"></div>טוען את מחירון הספקים…</div></div>';
+  else{
+    const regions=[...new Set((SPL.prices||[]).map(p=>p.region).concat((SPL.suppliers||[]).map(s=>s.region)).filter(Boolean))].sort();
+    body='<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">'+[["cmp","השוואה לפי פריט"],["sup","ספקים"]].map(([k,l])=>'<button class="btn'+(SPLS.tab===k?' pri':'')+'" type="button" data-spl="tab" data-spl-t="'+k+'"'+(SPLS.tab===k?' aria-current="page"':'')+'>'+l+'</button>').join("")+'</div>'
+    +'<div class="grid2 spl-filters"><label class="f" style="grid-column:1/-1"><span>חיפוש פריט / ספק</span><input id="spl-q" type="search" value="'+esc(SPLS.q)+'" placeholder="למשל: מכולה, בלה, ברזל, מנדל"></label>'
+    +'<label class="f"><span>קטגוריה</span><select id="spl-cat">'+splOpts((SPL.cats||[]).map(c=>[c.name,c.name]),SPLS.cat,"כל הקטגוריות")+'</select></label>'
+    +'<label class="f"><span>ספק</span><select id="spl-sup">'+splOpts((SPL.suppliers||[]).map(s=>[s.id,s.name]),SPLS.sup,"כל הספקים")+'</select></label>'
+    +(regions.length?'<label class="f"><span>אזור</span><select id="spl-region">'+splOpts(regions.map(r=>[r,r]),SPLS.region,"כל האזורים")+'</select></label>':'')+'</div>'
+    +'<p class="sub">'+(SPL.items||[]).length+' פריטים · '+(SPL.suppliers||[]).length+' ספקים · '+(SPL.prices||[]).length+' מחירים · עודכן '+esc(SPL.at||"")+(SPL.cached?' (שמור)':'')+' · מחיר להשוואה = מחיר ÷ כמות ביחידה (למשל ₪ לקוב במכולה). ירוק = הזול ביותר.</p>'
+    +'<div id="spl-res">'+(SPLS.tab==="sup"?splSupView():splCmpView())+'</div>';
+  }
+  w.innerHTML='<div class="spl-in"><div class="row sp" style="gap:8px;flex-wrap:wrap"><h1 style="margin:0">📒 מחירון ספקים <small style="font-size:14px">כל האתרים</small></h1><div class="row" style="gap:6px;flex-wrap:wrap">'
+    +(SPL?'<button class="btn pri" type="button" data-spl="add-price">＋ מחיר</button><button class="btn" type="button" data-spl="add-item">＋ פריט</button><button class="btn" type="button" data-spl="add-sup">＋ ספק</button><button class="btn" type="button" data-spl="add-cat">＋ קטגוריה</button>':'')
+    +'<button class="btn" type="button" data-spl="reload"'+(SPLload?' disabled':'')+'>'+(SPLload?'טוען…':'רענן')+'</button><button class="btn" type="button" data-spl="close">✕ סגור</button></div></div>'+body+'</div>';
+  if(keep){const el=document.getElementById(keep.id);if(el){el.focus();try{if(keep.s!=null)el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
+}
+function splRes(){const r=document.getElementById("spl-res");if(r&&SPL)r.innerHTML=SPLS.tab==="sup"?splSupView():splCmpView()}
+const splV=id=>{const el=document.getElementById(id);return el?el.value.trim():""};
+function splItemDlg(id){
+  const it=id?(SPL.items||[]).find(x=>x.id===id):null;
+  secDlg(dlgHead(it?"עריכת פריט":"פריט חדש")+'<label class="f"><span>שם הפריט</span><input id="spl-i-name" maxlength="120" value="'+esc(it?it.name:"")+'" placeholder="למשל: מכולה לפינוי פסולת"></label>'
+  +'<label class="f"><span>קטגוריה</span><select id="spl-i-cat">'+(SPL.cats||[]).map(c=>'<option'+(it&&it.cat===c.name?' selected':'')+'>'+esc(c.name)+'</option>').join("")+'</select></label>'
+  +'<label class="f"><span>יחידת השוואה</span><input id="spl-i-unit" maxlength="30" value="'+esc(it?it.unit:"")+'" placeholder="קוב / שק / ק״ג / יח׳"></label>'
+  +'<label class="f"><span>הערות</span><input id="spl-i-notes" maxlength="500" value="'+esc(it?it.notes:"")+'"></label>'
+  +'<div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" type="button" data-spl="save-item" data-spl-id="'+esc(id||"")+'">שמור</button>'+(it?'<button class="btn" type="button" data-spl="del-item" data-spl-id="'+esc(id)+'">בטל פריט</button>':'')+'<button class="btn" type="button" data-x>ביטול</button></div>');
+}
+function splSupDlg(id){
+  const s=id?(SPL.suppliers||[]).find(x=>x.id===id):null,f=(k,l,m,ph,dir)=>'<label class="f"><span>'+l+'</span><input id="spl-s-'+k+'" maxlength="'+m+'" value="'+esc(s?s[k]:"")+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(dir?' dir="ltr"':'')+'></label>';
+  secDlg(dlgHead(s?"עריכת ספק":"ספק חדש")+f("name","שם הספק",80,"למשל: ניסן בנימין")+f("cats","קטגוריות",200,"למשל: פינוי פסולת / מכולות")+f("region","אזור",80,"למשל: ירושלים")+f("contact","איש קשר",80)+f("phone","טלפון",40,"",1)+f("hp","ח.פ",20,"",1)+f("notes","הערות",500)
+  +'<div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" type="button" data-spl="save-sup" data-spl-id="'+esc(id||"")+'">שמור</button>'+(s?'<button class="btn" type="button" data-spl="del-sup" data-spl-id="'+esc(id)+'">בטל ספק</button>':'')+'<button class="btn" type="button" data-x>ביטול</button></div>');
+}
+function splPriceDlg(id,itemId){
+  const p=id?(SPL.prices||[]).find(x=>x.id===id):null,iid=p?p.itemId:itemId||"",it=(SPL.items||[]).find(x=>x.id===iid);
+  const v=k=>p&&p[k]!=null?p[k]:"";
+  secDlg(dlgHead(p?"עריכת מחיר":"מחיר חדש")
+  +'<label class="f"><span>פריט</span><select id="spl-p-item"><option value="">— בחר פריט —</option>'+(SPL.items||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,"he")).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===iid?' selected':'')+'>'+esc(x.name+" · "+x.cat)+'</option>').join("")+'</select></label>'
+  +'<label class="f"><span>ספק</span><select id="spl-p-sup"><option value="">— בחר ספק —</option>'+(SPL.suppliers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,"he")).map(x=>'<option value="'+esc(x.id)+'"'+(p&&x.id===p.supplierId?' selected':'')+'>'+esc(x.name)+'</option>').join("")+'</select></label>'
+  +'<div class="grid2"><label class="f"><span>מחיר ₪</span><input id="spl-p-price" type="number" inputmode="decimal" min="0" step="any" dir="ltr" value="'+esc(v("price"))+'"></label>'
+  +'<label class="f"><span>מע״מ</span><select id="spl-p-vat">'+["לא צוין","לפני מע\"מ","כולל מע\"מ"].map(x=>'<option'+(p&&p.vat===x?' selected':'')+'>'+esc(x)+'</option>').join("")+'</select></label>'
+  +'<label class="f"><span>המחיר הוא ל־</span><input id="spl-p-unit" maxlength="30" value="'+esc(v("unit"))+'" placeholder="מכולה / שק / יח׳"></label>'
+  +'<label class="f"><span>יחידת השוואה</span><input id="spl-p-cmp" maxlength="30" value="'+esc(p?p.cmpUnit:it?it.unit:"")+'" placeholder="קוב / ק״ג"></label>'
+  +'<label class="f"><span>כמות ביחידה (מ־)</span><input id="spl-p-qty" type="number" inputmode="decimal" min="0" step="any" dir="ltr" value="'+esc(v("qty"))+'" placeholder="למשל 8.5"></label>'
+  +'<label class="f"><span>עד כמות (לא חובה)</span><input id="spl-p-qmax" type="number" inputmode="decimal" min="0" step="any" dir="ltr" value="'+esc(v("qtyMax"))+'" placeholder="למשל 10"></label>'
+  +'<label class="f"><span>אזור</span><input id="spl-p-region" maxlength="80" value="'+esc(v("region"))+'"></label>'
+  +'<label class="f"><span>תאריך</span><input id="spl-p-date" maxlength="20" value="'+esc(v("date"))+'" placeholder="היום"></label></div>'
+  +'<label class="f"><span>הערות</span><input id="spl-p-notes" maxlength="500" value="'+esc(v("notes"))+'"></label>'
+  +'<div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" type="button" data-spl="save-price" data-spl-id="'+esc(id||"")+'">שמור</button><button class="btn" type="button" data-x>ביטול</button></div>');
+}
+async function splDo(b,job,okMsg){
+  if(b){b.disabled=true;b.dataset.t=b.textContent;b.textContent="שומר…"}
+  try{await job();try{$("#dlg").close()}catch(e){}toast(okMsg);SPL=null;await splLoad(true)}
+  catch(e){toast(errText(e),true)}
+  finally{if(b&&b.isConnected){b.disabled=false;b.textContent=b.dataset.t||"שמור"}}
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest&&e.target.closest("[data-spl-open]")){e.preventDefault();return splOpen()}
+  const b=e.target&&e.target.closest?e.target.closest("[data-spl]"):null;if(!b)return;
+  if(!isOwnerMe()){toast("מחירון ספקים — לחנוך בלבד",true);return}
+  const a=b.dataset.spl,id=b.dataset.splId||"";
+  if(a==="close")return splClose();
+  if(a==="reload"){SPL=null;return splLoad(true)}
+  if(!SPL)return;
+  if(a==="tab"){SPLS.tab=b.dataset.splT;return splRender()}
+  if(a==="add-item")return splItemDlg("");
+  if(a==="edit-item")return splItemDlg(id);
+  if(a==="add-sup")return splSupDlg("");
+  if(a==="edit-sup")return splSupDlg(id);
+  if(a==="add-price")return splPriceDlg("",b.dataset.splItem||"");
+  if(a==="edit-price")return splPriceDlg(id,"");
+  if(a==="sup-prices"){SPLS.tab="cmp";SPLS.sup=id;return splRender()}
+  if(a==="add-cat"){secDlg(dlgHead("קטגוריה חדשה")+'<label class="f"><span>שם הקטגוריה</span><input id="spl-c-name" maxlength="60" placeholder="למשל: חשמל"></label><div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" type="button" data-spl="save-cat">שמור</button><button class="btn" type="button" data-x>ביטול</button></div>');return}
+  if(a==="save-cat")return splDo(b,()=>runTimed("splAddCategory",60000,splV("spl-c-name")),"הקטגוריה נוספה");
+  if(a==="save-item")return splDo(b,()=>runTimed("splSaveItem",60000,{id,name:splV("spl-i-name"),cat:splV("spl-i-cat"),unit:splV("spl-i-unit"),notes:splV("spl-i-notes")}),"הפריט נשמר");
+  if(a==="save-sup")return splDo(b,()=>runTimed("splSaveSupplier",60000,{id,name:splV("spl-s-name"),cats:splV("spl-s-cats"),region:splV("spl-s-region"),contact:splV("spl-s-contact"),phone:splV("spl-s-phone"),hp:splV("spl-s-hp"),notes:splV("spl-s-notes")}),"הספק נשמר");
+  if(a==="save-price")return splDo(b,()=>runTimed("splSavePrice",60000,{id,itemId:splV("spl-p-item"),supplierId:splV("spl-p-sup"),price:splV("spl-p-price"),vat:splV("spl-p-vat"),unit:splV("spl-p-unit"),cmpUnit:splV("spl-p-cmp"),qty:splV("spl-p-qty"),qtyMax:splV("spl-p-qmax"),region:splV("spl-p-region"),date:splV("spl-p-date"),notes:splV("spl-p-notes")}),"המחיר נשמר");
+  if(a==="del-price"){if(!confirm("לבטל את המחיר הזה? (השורה נשארת בגיליון עם סטטוס «בוטל»)"))return;return splDo(b,()=>runTimed("splSetStatus",60000,"price",id,"בוטל"),"המחיר בוטל")}
+  if(a==="del-item"){if(!confirm("לבטל את הפריט? (נשאר בגיליון עם סטטוס «בוטל»)"))return;return splDo(b,()=>runTimed("splSetStatus",60000,"item",id,"בוטל"),"הפריט בוטל")}
+  if(a==="del-sup"){if(!confirm("לבטל את הספק? (נשאר בגיליון עם סטטוס «בוטל»)"))return;return splDo(b,()=>runTimed("splSetStatus",60000,"supplier",id,"בוטל"),"הספק בוטל")}
+});
+document.addEventListener("input",e=>{const t=e.target;if(!t||!t.id||!/^spl-(q|cat|sup|region)$/.test(t.id))return;const k=t.id.slice(4);SPLS[k]=t.value;if(k==="q")splRes();else splRender()});
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.id||!/^spl-(cat|sup|region)$/.test(t.id))return;SPLS[t.id.slice(4)]=t.value;splRender()});
+
 window.__appStarted=true;
 bootStep("טעינה");
 boot();
