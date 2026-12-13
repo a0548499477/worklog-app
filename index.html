@@ -422,7 +422,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.6";
+const CLIENT_VER="v3.31.7";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -2900,6 +2900,7 @@ function clientHtml(d){
   if(!d)return "";
   if(d.notReady)return `<p class="empty">${esc(d.message||"הנתונים עוד לא מוכנים")}</p><div class="row" style="justify-content:center"><button class="btn" type="button" data-cl-refresh>נסה שוב</button></div>`;
   const v=k=>(d.views||[]).includes(k),T=d.totals,out=[];
+  if(d.live){const L=d.live,on=!!L.onSite;out.push(`<div class="live ${on?"on":"off"}" id="cl-live" role="status"><span class="dot" aria-hidden="true"></span><div>${esc(L.label||(on?"עובדים בשטח":"אין פועלים בשטח"))}<p class="sub">${esc(L.text||"")}</p></div></div>`)}
   if(T)out.push(`<div class="dash-kpis"><div class="dash-kpi"><div class="txt"><div class="l">ימי עבודה</div><div class="v">${num(T.workDays)}</div><div class="hint">${num(T.workerDays)} ימי פועל</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">פועלים לגבייה</div><div class="v">${ils(T.billed)}</div><div class="hint">${T.pendingWorkerDays?num(T.pendingWorkerDays)+" ימי פועל ממתינים לאישור מחיר (לא נספרו)":"כל המחירים מאושרים"}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">הוצאות</div><div class="v">${ils(T.expenses)}</div><div class="hint">${num(T.expenseCount)} הוצאות${T.expensePendingCount?" · "+num(T.expensePendingCount)+" ממתינות למחיר (לא נספרו)":""}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">סה״כ</div><div class="v">${ils(T.total)}</div><div class="hint">פועלים לגבייה + הוצאות</div></div></div></div>`);
   if((d.days||[]).length){
     out.push(`<h2>ימי עבודה</h2>`+d.days.map(x=>{
@@ -2912,7 +2913,7 @@ function clientHtml(d){
 function vClient(){
   if(!CL){if(CLerr)return `<div class="load"><div><b>שגיאה</b><p class="sub">${esc(CLerr)}</p><button class="btn pri" type="button" data-cl-refresh>נסה שוב</button></div></div>`;if(!CLload)setTimeout(loadClient,0);return '<div class="load"><div><div class="spin"></div>טוען…</div></div>'}
   const s=CL.site||{};
-  return `<div class="dash-head"><div><h1>${esc(s.name||s.code||"")}</h1><p class="sub">צפייה בלבד${CL.loadedAt?" · עודכן "+esc(String(CL.loadedAt).replace("T"," ").slice(0,16)):""}</p></div><button class="btn" type="button" data-cl-refresh>רענון</button></div>${clientHtml(CL)}`;
+  return `<div class="dash-head"><div><h1>${esc(s.name||s.code||"")}</h1><p class="sub">צפייה בלבד${CL.loadedAt?" · עודכן "+esc(String(CL.loadedAt).slice(0,10)):""}</p></div><button class="btn" type="button" data-cl-refresh>רענון</button></div>${clientHtml(CL)}`;
 }
 /* --- «לקוחות» (חנוך בלבד, A02): משתמשי צפייה לפי אימייל Google --- */
 async function loadLgU(){
