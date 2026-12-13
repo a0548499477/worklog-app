@@ -1939,10 +1939,10 @@ const presTag=st=>st?`<span class="tag${st==="מאושר"||st==="נמצאים ב
 /* v3.31.6: נורה חיה ב«היום» — ירוק «עובדים בשטח» כשיש פועלים «נמצאים באתר» בלי יציאה; אחרת אדום «אין פועלים בשטח». מחושב מהנתונים בכל טעינה / רענון (בלי כתיבה). */
 function lgLiveLight(A){
   const here=A.filter(o=>o.presence&&o.presence.status==="נמצאים באתר"&&!o.presence.hasExit&&!String(o.end||"").trim());
-  if(here.length)return `<div class="live on" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>עובדים בשטח<p class="sub">${here.length} · ${esc(here.map(o=>o.worker).join(", "))}${here[0].start?" · מ-"+esc(here[0].start):""}</p></div></div>`;
+  if(here.length)return `<div class="live on" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>נמצאים בשטח<p class="sub">${here.length} · ${esc(here.map(o=>o.worker).join(", "))}${here[0].start?" · מ-"+esc(here[0].start):""}</p></div></div>`;
   const left=A.filter(o=>o.presence&&(o.presence.status==="הלכו"||o.presence.hasExit));
   const why=left.length?"הלכו"+(left[0].end?" ב-"+esc(left[0].end):"")+" · "+esc(left.map(o=>o.worker).join(", ")):A.length?"אין פועל שמסומן «נמצאים באתר»":"אין דיווח הגעה היום";
-  return `<div class="live off" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>אין פועלים בשטח<p class="sub">${why}</p></div></div>`;
+  return `<div class="live off" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>לא נמצאים בשטח<p class="sub">${why}</p></div></div>`;
 }
 setInterval(()=>{try{if(typeof isLedger==="function"&&isLedger()&&view==="today"&&siteCfg().presenceStates&&document.visibilityState==="visible"&&!LGload)loadLedger(true)}catch(e){}},180000);
 /* v3.26: «היום» באתר עם גיליון הוצאות (A02) — אותו מסך כמו A01 / A03, מהנוכחות של האתר */
@@ -2900,7 +2900,7 @@ function clientHtml(d){
   if(!d)return "";
   if(d.notReady)return `<p class="empty">${esc(d.message||"הנתונים עוד לא מוכנים")}</p><div class="row" style="justify-content:center"><button class="btn" type="button" data-cl-refresh>נסה שוב</button></div>`;
   const v=k=>(d.views||[]).includes(k),T=d.totals,out=[];
-  if(d.live){const L=d.live,on=!!L.onSite;out.push(`<div class="live ${on?"on":"off"}" id="cl-live" role="status"><span class="dot" aria-hidden="true"></span><div>${esc(L.label||(on?"עובדים בשטח":"אין פועלים בשטח"))}<p class="sub">${esc(L.text||"")}</p></div></div>`)}
+  if(d.live){const L=d.live,on=!!L.onSite;out.push(`<div class="live ${on?"on":"off"}" id="cl-live" role="status"><span class="dot" aria-hidden="true"></span><div>${esc(L.text||(on?"נמצאים בשטח":"לא נמצאים בשטח"))}</div></div>`)}
   if(T)out.push(`<div class="dash-kpis"><div class="dash-kpi"><div class="txt"><div class="l">ימי עבודה</div><div class="v">${num(T.workDays)}</div><div class="hint">${num(T.workerDays)} ימי פועל</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">פועלים לגבייה</div><div class="v">${ils(T.billed)}</div><div class="hint">${T.pendingWorkerDays?num(T.pendingWorkerDays)+" ימי פועל ממתינים לאישור מחיר (לא נספרו)":"כל המחירים מאושרים"}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">הוצאות</div><div class="v">${ils(T.expenses)}</div><div class="hint">${num(T.expenseCount)} הוצאות${T.expensePendingCount?" · "+num(T.expensePendingCount)+" ממתינות למחיר (לא נספרו)":""}</div></div></div><div class="dash-kpi"><div class="txt"><div class="l">סה״כ</div><div class="v">${ils(T.total)}</div><div class="hint">פועלים לגבייה + הוצאות</div></div></div></div>`);
   if((d.days||[]).length){
     out.push(`<h2>ימי עבודה</h2>`+d.days.map(x=>{
