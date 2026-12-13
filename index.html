@@ -422,7 +422,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.4";
+const CLIENT_VER="v3.31.5";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -539,7 +539,7 @@ function attPendHtml(){
    שבוע תשלום = כמו weekCalc / wkStart: ראשון עד שבת; יום התשלום חמישי (חנוך 9.12) = ראשון+4.
    ההבדלים בין האתרים — רק ב-siteCfg() (הגדרות האתר מהשרת) ===== */
 const DOW_S=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
-const SITE_CFG_DEF={doubleApproval:false,clientBilling:false,portal:false,attendanceTab:true};
+const SITE_CFG_DEF={doubleApproval:false,clientBilling:false,portal:false,attendanceTab:true,newWorkers:false};
 function siteCfg(){
   const c=(typeof curSite==="function"?curSite():null)||{};
   const f=c.features||(LG&&LG.site&&LG.site.features)||(D&&D.site&&D.site.features)||null;
@@ -1879,9 +1879,9 @@ let LG=null,LGload=false,LGerr="",LGq="",LGpage=0,LGD=null,LGDload=false,LGDerr=
 const LG_PAGE=50;
 const isLedger=()=>curSite().schema==="ledger";
 function ledgerChip(c){return c.code+" · "+String(c.name||"").split(" - ")[0]+(c.mode==="full"?"":" – צפייה בלבד")}
-const LG_TABS=[["dash","דשבורד",ICON.dash],["today","היום",ICON.today],["inbox","אישורים",ICON.inbox],["exp","הוצאות",ICON.docs],["lgwork","פועלים",ICON.team],["lgatt","נוכחות",ICON.att],["lgpay","שכר",ICON.log],["lgprice","מחירון",ICON.pay],["lgdocs","תיעודים",ICON.today],["lgpaid","תשלומים מהלקוח",ICON.pay],["lgclients","לקוחות",ICON.users],["pb","מחירון פריטים",'<path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/>']];
+const LG_TABS=[["dash","דשבורד",ICON.dash],["today","היום",ICON.today],["inbox","אישורים",ICON.inbox],["exp","הוצאות",ICON.docs],["lgwork","פועלים",ICON.team],["lgnw","פועלים חדשים",ICON.users],["lgatt","נוכחות",ICON.att],["lgpay","שכר",ICON.log],["lgprice","מחירון",ICON.pay],["lgdocs","תיעודים",ICON.today],["lgpaid","תשלומים מהלקוח",ICON.pay],["lgclients","לקוחות",ICON.users],["pb","מחירון פריטים",'<path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/>']];
 const LG_A02_TABS=["today","lgwork","lgatt","lgpay"],LG_NAV_MAIN=["dash","today","lgatt","inbox"];
-function ledgerTabs(){return ME&&!ME.blocked?LG_TABS.filter(([k])=>k==="pb"?isOwnerMe():k==="lgclients"||k==="lgpaid"?(isAdmin()&&!!(LG&&LG.a02)&&(k==="lgpaid"?siteCfg().clientBilling:siteCfg().portal)):LG_A02_TABS.includes(k)&&!(LG&&LG.a02)?false:k==="dash"||k==="inbox"?siteViews().includes(k):siteViews().includes("dash")||siteViews().includes("inbox")):[]}
+function ledgerTabs(){return ME&&!ME.blocked?LG_TABS.filter(([k])=>k==="pb"?isOwnerMe():k==="lgnw"?(isAdmin()&&!!(LG&&LG.a02)&&siteCfg().newWorkers&&canLgWrite()):k==="lgclients"||k==="lgpaid"?(isAdmin()&&!!(LG&&LG.a02)&&(k==="lgpaid"?siteCfg().clientBilling:siteCfg().portal)):LG_A02_TABS.includes(k)&&!(LG&&LG.a02)?false:k==="dash"||k==="inbox"?siteViews().includes(k):siteViews().includes("dash")||siteViews().includes("inbox")):[]}
 const lgFull=()=>!!(LG&&LG.site&&LG.site.mode==="full");
 const canLgWrite=()=>isAdmin()&&lgFull();
 const lgPending=()=>(LG&&LG.expenses||[]).filter(e=>e&&!e.cancelled&&e.status!=="מאושר");
@@ -1918,7 +1918,7 @@ function ledgerView(){
   const tabs=ledgerTabs().map(t=>t[0]);
   if(!tabs.includes(view))view=tabs[0]||"dash";
   const errs=(LG.errors||[]).length?`<div class="note" style="border-color:var(--bad);margin:10px 0"><b>הגיליון לא נקרא במלואו</b>\n${esc(LG.errors.join("\n"))}</div>`:"";
-  return errs+(view==="inbox"?vLedgerInbox():view==="exp"?vLedgerExp():view==="lgprice"?vLedgerPrice():view==="lgdocs"?vLedgerDocs():view==="lgwork"?vLgWork():view==="lgatt"?vLgAtt():view==="lgpay"?vLgPay():view==="lgclients"?vLgClients():view==="today"?vLgToday():view==="lgpaid"?vLgPaid():view==="pb"?vPb():vLedgerDash());
+  return errs+(view==="inbox"?vLedgerInbox():view==="exp"?vLedgerExp():view==="lgprice"?vLedgerPrice():view==="lgdocs"?vLedgerDocs():view==="lgwork"?vLgWork():view==="lgnw"?vLgNw():view==="lgatt"?vLgAtt():view==="lgpay"?vLgPay():view==="lgclients"?vLgClients():view==="today"?vLgToday():view==="lgpaid"?vLgPaid():view==="pb"?vPb():vLedgerDash());
 }
 const lgSite=()=>LG.site||{};
 const lgPct=v=>v==null?"":(Math.abs(v)<=1.5?Math.round(v*1000)/10:Math.round(v*10)/10)+"%";
@@ -2149,6 +2149,7 @@ function lgField(e){
   if(LGF&&/^lgf-/.test(id)){LGF[id.slice(4)]=String(t.value==null?"":t.value);if(id==="lgf-amount"){const p=document.getElementById("lgf-prev");if(p)p.textContent=lgVatPreview()}}
   if(LGP&&/^lgp-/.test(id))LGP[id.slice(4)]=String(t.value==null?"":t.value);
   if(LGPF&&/^lgpf-/.test(id))LGPF[id.slice(5)]=String(t.value==null?"":t.value);
+  const nw=/^lgnw-(name|wage|bill)-(.+)$/.exec(id);if(nw&&LGNWF[nw[2]])LGNWF[nw[2]][nw[1]]=String(t.value==null?"":t.value);
 }
 document.addEventListener("input",lgField);
 document.addEventListener("change",lgField);
@@ -2601,6 +2602,74 @@ function openLgPay(){
   <label class="f" style="margin-top:8px"><span>הערות</span><input id="lgpf-note" maxlength="1000" value="${esc(f.note)}"></label>
   <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lgpay-save>שמור</button><button class="btn" type="button" data-x>ביטול</button></div>`);
 }
+/* ===== v3.31.5: «פועלים חדשים לאישור» (A02 בלבד — features.newWorkers). מקור: «לבדיקה». אישור כפועל / דחייה — הבעלים בלבד (נאכף גם בשרת). ===== */
+let LGNW=null,LGNWload=false,LGNWerr="",LGNWF={},LGNWBUSY=false;
+const nwDraft=it=>LGNWF[it.id]||(LGNWF[it.id]={name:it.name||"",wage:it.wage==null?"":String(it.wage),bill:"",requestId:lgReqId(),rejectId:lgReqId()});
+const nwLink=u=>/^https:\/\/(drive|docs)\.google\.com\//.test(u||"");
+async function loadLgNw(){
+  if(LGNWload)return;LGNWload=true;LGNWerr="";
+  try{const r=await runTimed("ledgerNewWorkers",60000);if(!r||!r.ok)throw new Error((r&&r.message)||"השרת לא החזיר את הרשימה");LGNW=r}
+  catch(e){LGNWerr=errText(e)}
+  finally{LGNWload=false;if(isLedger()&&view==="lgnw")softRender()}
+}
+function vLgNw(){
+  const head=`<div class="row sp"><h1 style="margin:0">פועלים חדשים לאישור</h1><div class="row"><button class="btn sm" type="button" data-nw-reload>רענן</button></div></div>`;
+  if(!canLgWrite())return `<h1>פועלים חדשים לאישור</h1><p class="empty">מסך לבעלים בלבד.</p>`;
+  if(!LGNW&&!LGNWload&&!LGNWerr)setTimeout(loadLgNw,0);
+  if(!LGNW)return head+(LGNWerr?`<div class="note" style="border-color:var(--bad)">${esc(LGNWerr)}</div>`:'<p class="empty">טוען…</p>');
+  const L=LGNW.items||[];
+  const card=it=>{
+    const f=nwDraft(it),rec=nwLink(it.recordingUrl)?`<a class="btn sm" href="${esc(it.recordingUrl)}" target="_blank" rel="noopener noreferrer">▶ הקלטה בדרייב</a>`:"",tr=nwLink(it.transcriptUrl)?`<a class="btn sm" href="${esc(it.transcriptUrl)}" target="_blank" rel="noopener noreferrer">תמלול מלא</a>`:"";
+    const state=it.mode==="fill"?`רשום ב«פועלים» (שורה ${it.workerRow}) — חסר תעריף / מחיר לגבייה`:"פועל חדש — עוד לא ב«פועלים»";
+    return `<div class="item" data-nw-card="${esc(it.id)}"><div class="qline"><h3>${esc(f.name||"שם לא זוהה — הזן שם")}</h3></div>
+    <p class="sub">${short(it.dateIso)} · שעת התחלה ${esc(it.start||"07:00")}${it.reporter?" · "+esc(it.reporter):""}</p><p class="sub">${esc(state)}</p>
+    <label class="f" style="margin-top:8px"><span>שם הפועל</span><input id="lgnw-name-${esc(it.id)}" maxlength="60" value="${esc(f.name)}"></label>
+    <div class="grid2" style="margin-top:8px"><label class="f"><span>תעריף פנימי ליום ₪ (מהדיווח)</span><input id="lgnw-wage-${esc(it.id)}" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(f.wage)}"></label>
+    <label class="f"><span>מחיר לגבייה ליום ₪ (חובה)</span><input id="lgnw-bill-${esc(it.id)}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="חובה" value="${esc(f.bill)}"></label></div>
+    ${it.transcript?`<div class="note" style="margin-top:8px"><b>תמלול</b><p class="sub" style="margin:2px 0 0">${esc(it.transcript)}</p></div>`:""}
+    ${it.reason?`<details style="margin-top:6px"><summary class="sub">הדיווח המקורי</summary><p class="sub">${esc(it.reason)}</p></details>`:""}
+    <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn pri" type="button" data-nw-ok="${esc(it.id)}">אשר כפועל</button><button class="btn" type="button" data-nw-no="${esc(it.id)}">דחה</button>${rec}${tr}</div></div>`;
+  };
+  return head+`<p class="sub">${L.length} ממתינים · מקור: לשונית «לבדיקה»${LGNW.recordingHeader?" · הקלטה: «"+esc(LGNW.recordingHeader)+"»":""}</p>${L.length?L.map(card).join(""):'<p class="empty">אין פועלים חדשים שממתינים לאישור.</p>'}`;
+}
+async function lgNwSend(b,id,kind){
+  if(LGNWBUSY)return toast("כבר שולח… רגע");
+  const it=((LGNW&&LGNW.items)||[]).find(x=>x.id===id);if(!it)return toast("השורה לא נמצאה — רענן",true);
+  const f=nwDraft(it),name=String(f.name||"").trim(),wage=Number(f.wage),bill=Number(f.bill);
+  let call,okMsg;
+  if(kind==="ok"){
+    if(!name)return toast("חסר שם פועל",true);
+    if(f.wage===""||!(wage>0))return toast("תעריף פנימי לא תקין",true);
+    if(f.bill===""||!(bill>0))return toast("«מחיר לגבייה ליום» הוא שדה חובה",true);
+    if(!confirm("לאשר את "+name+" כפועל?\nתעריף פנימי ₪"+wage+" · מחיר לגבייה ₪"+bill+" ליום · החל מ-"+short(it.dateIso)+"\n"+(it.mode==="fill"?"יתעדכנו התעריף והמחיר בשורה הקיימת ב«פועלים», תיווסף שורה ל«היסטוריית תעריפים», ותאושר הנוכחות של אותו יום.":"תיווסף שורה ב«פועלים» ובהיסטוריית התעריפים, ותירשם ותאושר נוכחות לאותו יום.")))return;
+    call=()=>run("ledgerApproveNewWorker",{id,requestId:f.requestId,name,wage,bill});okMsg="אושר";
+  }else{
+    if(!confirm("לדחות את הדיווח"+(name?" על "+name:"")+"?\nהשורה ב«לבדיקה» תסומן «נדחה» ו«טופל». שום דבר לא נמחק."))return;
+    call=()=>run("ledgerRejectNewWorker",{id,requestId:f.rejectId});okMsg="נדחה";
+  }
+  LGNWBUSY=true;let oldHtml="";
+  if(b){try{oldHtml=b.innerHTML;b.disabled=true;b.innerHTML='<span class="bspin" aria-hidden="true"></span>שולח…'}catch(e){}}
+  const done=m=>{delete LGNWF[id];LGNW=null;LGNWerr="";toast(m);WRITE_SEQ++;try{loadLedger(true)}catch(e){}softRender()};
+  try{
+    const r=await call();
+    if(r&&r.ok===false)throw new Error(r.message||"השרת דחה את הפעולה");
+    return done((r&&r.message)||okMsg);
+  }catch(e){
+    const msg=errHe(e);
+    // שגיאה (גם רשת) — לא מכריזים «לא נקלט» לפני שבודקים בשרת אם השורה כבר טופלה
+    let fresh=null;
+    for(let i=0;i<2&&!fresh;i++){try{fresh=await run("ledgerNewWorkers")}catch(x){await sleep(1200)}}
+    if(fresh&&fresh.ok&&!(fresh.items||[]).some(x=>x.id===id))return done((kind==="ok"?"האישור נקלט":"הדחייה נקלטה")+" — השורה כבר טופלה ("+okMsg+")");
+    if(fresh&&fresh.ok){LGNW=fresh}
+    toast(fresh?"לא נשמר: "+msg:"לא ברור אם נשמר ("+msg+"). רענן ובדוק לפני שמנסים שוב.",true);try{softRender()}catch(x){}
+  }finally{LGNWBUSY=false;if(b){try{b.disabled=false;if(b.innerHTML!==oldHtml)b.innerHTML=oldHtml}catch(x){}}}
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-nw-ok],[data-nw-no],[data-nw-reload]");if(!b||!LG||!isLedger())return;
+  if(b.hasAttribute("data-nw-reload")){LGNW=null;LGNWerr="";return render()}
+  if(!canLgWrite())return toast("פעולה של בעלים בלבד",true);
+  return lgNwSend(b,b.hasAttribute("data-nw-ok")?b.dataset.nwOk:b.dataset.nwNo,b.hasAttribute("data-nw-ok")?"ok":"no");
+});
 let LGEX={},LGPR={};
 function lgAllPendingN(){return lgPending().length+lgPriceWaitN()+lgPendingPresence().length}
 const lgPresItem=r=>`<div class="item"><div class="qline"><input type="checkbox" data-lgpr="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}" ${LGPR[r.row]?"checked":""} style="margin-top:6px"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgTwoTags(false,false)} ${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
