@@ -327,6 +327,16 @@ nav a[aria-current]::after{background:var(--orange-2)}
   header{background:transparent;border-bottom:0}
 }
 .logo-refresh{cursor:pointer}
+
+.ofin .ofin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+.ofin .ofin-t{background:#fff;border:1px solid #E4E7EF;border-radius:12px;padding:10px 12px}
+.ofin .ofin-t.hot{border-color:#918231;background:#FBF8EC}.ofin .ofin-t.up .v{color:#1B7F45}.ofin .ofin-t.down .v{color:#C62F2F}
+.ofin .ofin-t .l{font-size:12px;color:#5D6B7A}.ofin .ofin-t .v{font-size:22px;font-weight:700;margin-top:2px}
+.ofin .ofin-none{font-size:15px;font-weight:600;color:#8A93A3}
+.ofin .ofin-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ofin .chip{border:1px solid #28296C;background:#fff;color:#28296C;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.ofin .chip.on{background:#28296C;color:#fff}
+.ofin .ofin-ul{margin:6px 0;padding:0 18px;font-size:13px}.ofin .ofin-ul.warn{color:#8A6D00}
+.ofin .ofin-d{margin:8px 0}.ofin .ofin-d summary{cursor:pointer;font-weight:600}
 </style>
 
 <link rel="stylesheet" href="theme.css">
@@ -422,7 +432,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.9";
+const CLIENT_VER="v3.32.1";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -437,7 +447,7 @@ function checkClientVer(v){
   }catch(e){return false}
 }
 let SITE="A01";
-const SITE_MASTER_FNS=["permWhoAmI","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
+const SITE_MASTER_FNS=["permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
 const runRaw=(fn,...a)=>new Promise((res,rej)=>{
   try{
     if(typeof google==="undefined"||!google.script||!google.script.run)throw new Error("google.script.run לא זמין");
@@ -1240,6 +1250,7 @@ function vDash(){
   return `<div class="dash-head"><div><h1>דשבורד</h1><p class="sub">${fmt(anchor)} · ${esc(sitesToday.join(", ")||"כל האתרים")} · שכר מהיומן, כסף מלשוניות כספים / חומרים / סעיפים${finNote("כספים")}</p></div>
     <button type="button" class="btn pri" data-view="today">ליום הזה</button></div>
     ${isAdmin()&&(D.calcWarnings||[]).length?`<span class="calc-warn" title="${esc((D.calcWarnings||[]).map(w=>w.worker+" "+w.date+" (שורה "+w.row+")").join(", "))}">הגיליון סופר ש״נ שלא אושרו: ${(D.calcWarnings||[]).length} שורות – לתקן נוסחה</span>`:""}
+    ${ofinCard()}
     ${thuWindow()?thuCard():""}
     ${kpis}
     <div class="dash-charts">
@@ -1989,6 +2000,7 @@ function vLedgerDash(){
     ${LG.budgetTotal?`<tr><td><b>${esc(LG.budgetTotal.category)}</b></td><td class="num"><b>${LG.budgetTotal.planned==null?"":ils(LG.budgetTotal.planned)}</b></td><td class="num"><b>${LG.budgetTotal.actual==null?"":ils(LG.budgetTotal.actual)}</b></td><td class="num"><b>${LG.budgetTotal.remaining==null?"":ils(LG.budgetTotal.remaining)}</b></td></tr>`:""}</tbody></table></div></div>`;
   const sup=(T.bySupplier||[]).map((x,i)=>({l:x.supplier,v:x.gross,c:CHART_C[i%CHART_C.length],show:compactIls(x.gross)}));
   return `<div class="dash-head"><div><h1>דשבורד</h1><p class="sub">${esc(s.code||"")} · ${esc(s.name||"")} · יומן הוצאות${lgModeTxt()}</p></div>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div>
+  ${ofinCard()}
   ${lgA02()&&lgA02().hasAttendance&&thuWindow()?thuCard():""}
   ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgExpBar()}${see&&siteCfg().clientBilling?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
   <div class="dash-kpis">${lgTodayCard()}${cube}${kpi("הוצאות בגיליון",num(T.count),"")}${kpi("פתוחים לבדיקה",num(LG.openChecks||0),'<button type="button" class="dash-more" data-view="inbox">לרשימה ‹</button>')}</div>
@@ -3500,6 +3512,111 @@ function pbField(e){
 document.addEventListener("input",pbField);
 document.addEventListener("change",pbField);
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="pb-bc"){e.preventDefault();pbGotCode(e.target.value)}});
+
+/* ===== v3.32.1: «מצב כספי» — גרף שכר שבועי + עלות / חויב / נגבה / רווח. הבעלים (חנוך) בלבד: כאן מסתירים, והשרת אוכף (ownerFinData). לעולם לא בתצוגת לקוח / פורטל / ייצוא ללקוח ולא בנתונים השמורים במכשיר. ===== */
+let OFIN={state:"idle",data:null,err:"",sel:"",seq:0,site:"",open:false};
+const ofinOk=()=>isOwnerMe()&&!(ME&&(ME.client||ME.role==="client"||ME.role==="worker"));
+const ofinDm=s=>{if(!valid(s))return s||"";const p=s.split("-");return +p[2]+"."+(+p[1])};
+const ofinI=n=>n==null?null:ils(n);
+function ofinCurrent(){
+  const d=OFIN.data;if(!d)return null;
+  const sel=OFIN.sel||"ALL";
+  if(sel==="ALL")return d.combined||null;
+  return (d.sites||[]).find(s=>s.code===sel)||null;
+}
+function ofinTile(label,val,hint,cls){
+  const none=val==null;
+  return '<div class="ofin-t'+(cls?" "+cls:"")+'"><div class="l">'+esc(label)+'</div><div class="v">'+(none?'<span class="ofin-none">אין נתונים</span>':val)+'</div>'+(hint?'<div class="hint">'+esc(hint)+'</div>':"")+'</div>';
+}
+function ofinWeeksChart(S){
+  const W=(S.weeks||[]).slice(-10);
+  if(!W.length)return '<p class="chart-empty">אין ימי עבודה עם שכר מחושב — אין נתונים לגרף</p>';
+  const items=W.map(w=>({l:ofinDm(w.end),v:w.total,c:w.open?"#918231":"#28296C",show:w.total>0?(w.open?"~":"")+num(w.total):"0"}));
+  return svgBars(items,{w:560,h:230,label:"שכר פועלים לכל שבוע תשלום"});
+}
+function ofinWeeksTable(S){
+  const W=(S.weeks||[]).slice(-12).reverse();
+  if(!W.length)return "";
+  const rows=W.map(w=>'<tr><td>'+esc(ofinDm(w.start))+'–'+esc(ofinDm(w.end))+(w.open?' <span class="tag warn">שבוע פתוח</span>':"")+'</td><td class="num">'+w.days+'</td><td class="num">'+ils(w.wage)+'</td><td class="num">'+(w.bonus>0?ils(w.bonus):"—")+'</td><td class="num"><b>'+ils(w.total)+'</b></td><td>'+(w.workers||[]).map(x=>esc(x.n)+" "+ils(x.amount)).join(" · ")+(w.est>0?' · <span class="sub">צפי נוסף (בלי יציאה): '+ils(w.est)+'</span>':"")+'</td></tr>').join("");
+  return '<details class="ofin-d"><summary>פירוט לפי שבוע ופועל</summary><div class="scroll"><table><thead><tr><th>שבוע (שישי–חמישי)</th><th class="num">ימים</th><th class="num">שכר</th><th class="num">בונוס</th><th class="num">סה״כ לתשלום</th><th>לפי פועל</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+}
+function ofinBody(){
+  const d=OFIN.data,S=ofinCurrent();
+  if(!d)return "";
+  if(!S)return '<p class="empty">אין נתונים לבחירה הזו.</p>';
+  if(S.ok===false)return '<p class="empty" style="color:var(--bad)">לא נטען: '+esc(S.error||"שגיאה")+'</p>';
+  const nd=k=>S.noData&&S.noData[k]?S.noData[k]:"";
+  const W=S.weeks||[];
+  const openW=W.filter(w=>w.open).slice(-1)[0],lastClosed=W.filter(w=>!w.open).slice(-1)[0];
+  const payTitle=openW?"לתשלום בסוף השבוע ("+(S.payday?"יום "+S.payday+" ":"")+ofinDm(openW.end)+")":"שכר השבוע";
+  const payHint=openW?"נספרו "+openW.days+" ימי עבודה"+(openW.bonus>0?" + בונוס "+ils(openW.bonus):"")+(openW.est>0?" · צפי נוסף "+ils(openW.est)+" (ימים בלי יציאה, לא נכלל)":""):"אין שבוע פתוח";
+  const c=S.cost,b=S.billed,k=S.collected,p=S.profit;
+  const costHint=c?(S.code==="ALL"?(c.basis||""):(S.schema==="ledger"?"שכר "+ils(c.labor)+" + הוצאות "+ils(c.expenses)+" · לפני מע״מ":"שכר "+ils(c.labor)+" + הוצאות "+ils(c.expenses)+" · לפני מע״מ")):nd("cost");
+  let billHint="";
+  if(b){
+    if(b.vat!=null)billHint="לפני מע״מ "+ils(b.preVat)+" (כולל "+(Math.round((b.markupPct||0)*1000)/10)+"% קבלן "+ils(b.markup)+") + מע״מ "+ils(b.vat);
+    else billHint=b.basis||"";
+    if(S.code==="ALL"&&b.missing&&b.missing.length)billHint+=" · בלי: "+b.missing.join(", ");
+  }else billHint=nd("billed");
+  const colHint=k?(k.basis||"")+(k.count!=null?" · "+k.count+" תשלומים":""):nd("collected");
+  const profHint=p?(p.basis||""):nd("profit");
+  const owedVal=S.owed==null?null:ils(S.owed);
+  const tiles=[
+    ofinTile(payTitle,openW?ils(openW.total):(W.length?ils(0):null),openW?payHint:"אין נתוני שכר","hot"),
+    ofinTile("שבוע אחרון שנסגר"+(lastClosed?" ("+ofinDm(lastClosed.end)+")":""),lastClosed?ils(lastClosed.total):null,lastClosed?lastClosed.days+" ימי עבודה":"",""),
+    ofinTile("שכר פועלים מצטבר",S.payroll?ils(S.payroll.total):null,S.payroll&&S.payroll.bonus>0?"מזה בונוסים "+ils(S.payroll.bonus):"",""),
+    ofinTile("עלות כוללת עד היום",c?ils(c.total):null,costHint,""),
+    ofinTile("חויב"+(S.code!=="ALL"&&b&&b.vat!=null?" (כולל מע״מ)":""),b?ils(b.total):null,billHint,""),
+    ofinTile("נגבה",k?ils(k.total):null,colHint,"up"),
+    ofinTile("יתרה שהלקוח חייב",owedVal,S.owed!=null?(b&&k?"חויב פחות נגבה":""):(nd("owed")||nd("billed")),""),
+    ofinTile("רווח (חויב פחות עלות)",p?ils(p.value):null,profHint,p&&p.value<0?"down":"up"),
+    S.cash?ofinTile("נכנס פחות עלות",ils(S.cash.value),S.cash.basis,S.cash.value<0?"down":""):""
+  ].join("");
+  const notes=(S.notes||[]).concat(S.code==="ALL"?[]:[]);
+  const checks=(S.checks||[]);
+  const chk=checks.length?'<details class="ofin-d"><summary>בדיקות מול הגיליון ('+checks.filter(x=>!x.ok&&!x.info).length+' פערים)</summary><ul class="ofin-ul">'+checks.map(x=>'<li>'+(x.ok?"✔ ":(x.info?"ℹ ":"⚠ "))+esc(x.label)+': באפליקציה '+ils(x.app)+' · בגיליון '+ils(x.sheet)+(x.ok?"":" · הפרש "+ils(x.app-x.sheet))+'</li>').join("")+'</ul></details>':"";
+  const nts=notes.length?'<ul class="ofin-ul warn">'+notes.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>':"";
+  const unavailable=Object.keys(S.noData||{}).filter(k2=>S.noData[k2]).length&&S.code!=="ALL"?'<p class="sub">חסר: '+Object.keys(S.noData).map(k2=>esc(({payroll:"שכר",cost:"עלות",billed:"חיוב",collected:"נגבה",owed:"יתרה",profit:"רווח"})[k2]||k2)+" — "+esc(S.noData[k2])).join(" · ")+'</p>':"";
+  return '<div class="chart-card" style="box-shadow:none;border:0;padding:0"><h3>שכר פועלים לכל שבוע תשלום</h3><p class="sub">שבוע = שישי עד '+esc(S.payday||"חמישי")+' · סכום מדויק לפי «נוכחות יומית» / היומן (יום נספר אם אושר או נרשמה לו יציאה; בטל לא נספר)'+(S.code==="ALL"?" · כל האתרים יחד":"")+'. עמודה בהירה = שבוע שעוד לא נסגר.</p>'+ofinWeeksChart(S)+'</div>'
+    +ofinWeeksTable(S)+'<div class="ofin-grid">'+tiles+'</div>'+unavailable+nts+chk;
+}
+function ofinCardHtml(){
+  if(!ofinOk())return "";
+  const d=OFIN.data;
+  const chips=d?[["ALL","כל הפרויקטים"]].concat((d.sites||[]).map(s=>[s.code,s.name||s.code])).map(([k,l])=>'<button type="button" class="chip'+((OFIN.sel||"ALL")===k?" on":"")+'" data-ofin-sel="'+esc(k)+'">'+esc(shortLabel(l,22))+'</button>').join(""):"";
+  const state=OFIN.state==="load"&&!d?'<p class="sub">טוען נתונים מכל האתרים… (עד חצי דקה)</p>':OFIN.state==="err"?'<p class="empty" style="color:var(--bad)">לא נטען: '+esc(OFIN.err)+'</p>':"";
+  return '<div class="table-card ofin" id="ofin" style="border:2px solid #28296C"><div class="row sp"><h2 style="margin:0">מצב כספי · רק אתה רואה</h2><span class="row" style="gap:6px"><button type="button" class="btn sm" data-ofin-refresh>'+(OFIN.state==="load"?"מרענן…":"רענון")+'</button></span></div>'
+    +'<p class="sub">שכר פועלים, עלות, חיוב וגבייה מכל האתרים · קריאה בלבד מהגיליונות, אין כתיבה'+(d?" · נכון ל־"+esc(String(d.builtAt||"").replace("T"," ").slice(0,16))+" · גרסה "+esc(d.version||""):"")+'</p>'
+    +(chips?'<div class="ofin-chips">'+chips+'</div>':"")+state+'<div id="ofin-body">'+ofinBody()+'</div></div>';
+}
+function ofinPaint(){
+  try{const el=document.getElementById("ofin");if(el)el.outerHTML=ofinCardHtml()}catch(e){}
+}
+async function ofinLoad(force){
+  if(!ofinOk()||OFIN.state==="load")return;
+  OFIN.state="load";OFIN.err="";const my=++OFIN.seq;ofinPaint();
+  try{
+    const d=await runTimed("ownerFinData",150000,!!force);
+    if(my!==OFIN.seq)return;
+    if(!d||!d.ok||!Array.isArray(d.sites))throw new Error("השרת החזיר תשובה לא תקינה");
+    OFIN.data=d;OFIN.state="ok";
+    if(!OFIN.sel||(OFIN.sel!=="ALL"&&!(d.sites||[]).some(s=>s.code===OFIN.sel)))OFIN.sel=(d.sites||[]).some(s=>s.code===SITE)?SITE:"ALL";
+  }catch(e){OFIN.state="err";OFIN.err=errText(e)}
+  ofinPaint();
+}
+/* נקרא אחרי שהדשבורד נבנה: טעינה אחת לכל פתיחה (ורענון ידני בכפתור) */
+function ofinCard(){
+  if(!ofinOk())return "";
+  if(OFIN.state==="idle")setTimeout(()=>ofinLoad(false),600);
+  return ofinCardHtml();
+}
+document.addEventListener("click",e=>{
+  const t=e&&e.target&&e.target.closest?e.target.closest("[data-ofin-refresh],[data-ofin-sel]"):null;
+  if(!t||!ofinOk())return;
+  if(t.hasAttribute("data-ofin-refresh")){OFIN.state="idle";ofinLoad(true);return}
+  OFIN.sel=(t.dataset&&t.dataset.ofinSel)||"ALL";ofinPaint();
+});
+
 const VIEWS={dash:vDash,today:vToday,inbox:vInbox,xo:vXo,sec:vSec,log:vLog,pay:vPay,docs:vDocs,team:vTeam,att:vAtt,price:vPrice,users:vUsers,pb:vPb};
 /* ===== v3.20: «✏️ שנה מחיר» — הבעלים בכל אתר; יוסי רק באתר שיש לו בו גישה מלאה (A03). השרת אוכף (priceEditAssert_); כאן רק מסתירים ===== */
 const PR_=()=>(ME&&ME._pr)||{};
