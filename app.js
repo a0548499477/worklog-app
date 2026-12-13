@@ -148,7 +148,80 @@
     var c=document.createElement("button");c.className="btn sm";c.type="button";c.id="wl-chat-btn";c.textContent="💬 צ'אט";c.title="צ'אט עם הבוט";c.onclick=chatOpen;
     var out=document.getElementById("wl-out");meta.insertBefore(c,out||null);
   }
-  document.addEventListener("wl-me",function(e){addHeaderButtons(e.detail);addChatButton(e.detail)});
+
+  /* v3.34.0: «❓ שאלות פתוחות» — חנוך בלבד (השרת אוכף: apiQ* זורק לכל משתמש אחר). שאלות של הבוט; חנוך עונה כאן. */
+  var Q={open:[],done:[],n:0,tab:"open",poll:0,err:"",load:false,draft:{}};
+  function qBadge(n){Q.n=n;var b=document.getElementById("wl-q-badge");if(b){b.textContent=n>99?"99+":String(n);b.hidden=!n}var t=document.getElementById("wl-q-btn");if(t)t.setAttribute("aria-label","שאלות פתוחות: "+n)}
+  function qCount(){window.wlCall("apiQCount",[]).then(function(r){qBadge((r&&r.open)||0)},function(){})}
+  function qDate(ts){return chatTime(ts)}
+  function qCard(q,isOpen){
+    var h='<div class="wl-q" data-q="'+esc(q.id)+'"><div class="wl-q-meta"><span class="wl-tag">'+esc(q.site||"כללי")+'</span><span class="wl-tag">'+esc(q.topic||"כללי")+'</span><span class="wl-mut">נשאל '+esc(qDate(q.ts))+'</span></div>'+
+      '<div class="wl-q-t">'+esc(q.q).replace(/\n/g,"<br>")+'</div>';
+    if(isOpen){
+      if(q.opts&&q.opts.length)h+='<div class="wl-q-opts">'+q.opts.map(function(o,i){return '<button class="wl-btn sm" type="button" data-qopt="'+i+'">'+esc(o)+'</button>'}).join("")+'</div>';
+      h+='<textarea rows="2" maxlength="2000" placeholder="כתוב תשובה…" aria-label="תשובה לשאלה">'+esc(Q.draft[q.id]||"")+'</textarea>'+
+        '<div class="wl-row"><button class="wl-btn pri sm" type="button" data-qsend>שלח תשובה</button><button class="wl-btn sm" type="button" data-qdismiss>לא רלוונטי</button></div>';
+    }else if(q.status==="dismissed"){
+      h+='<div class="wl-q-a na">סומנה «לא רלוונטי» · '+esc(qDate(q.ansTs))+'</div>';
+    }else{
+      var bad=q.fwd&&q.fwd!=="כן";
+      h+='<div class="wl-q-a"><b>תשובה:</b> '+esc(q.answer).replace(/\n/g,"<br>")+'<div class="wl-mut">נענתה '+esc(qDate(q.ansTs))+(bad?' · <b class="st-failed">לא הגיעה לבוט</b> <button class="wl-btn sm" type="button" data-qresend>שלח שוב</button>':'')+'</div></div>';
+    }
+    return h+'</div>';
+  }
+  function qRender(){
+    var o=document.getElementById("wl-q");if(!o||o.hidden)return;
+    var box=o.querySelector(".wl-q-list");if(!box)return;
+    o.querySelectorAll("[data-qtab]").forEach(function(b){var on=b.getAttribute("data-qtab")===Q.tab;b.classList.toggle("pri",on);b.setAttribute("aria-pressed",on?"true":"false")});
+    o.querySelector('[data-qtab="open"] span').textContent=Q.open.length;
+    o.querySelector('[data-qtab="done"] span').textContent=Q.done.length;
+    var list=Q.tab==="open"?Q.open:Q.done;
+    box.innerHTML=Q.load&&!list.length?'<div class="load"><div><div class="spin"></div>טוען…</div></div>':
+      list.length?list.map(function(q){return qCard(q,Q.tab==="open")}).join(""):'<p class="wl-mut">'+(Q.tab==="open"?"אין שאלות פתוחות. 🎉":"עוד אין שאלות שנענו.")+'</p>';
+    var e=o.querySelector(".wl-q-err");e.textContent=Q.err||"";e.hidden=!Q.err;
+  }
+  function qLoad(){
+    Q.load=true;qRender();
+    return window.wlCall("apiQList",[]).then(function(r){Q.open=(r&&r.open)||[];Q.done=(r&&r.done)||[];Q.err="";qBadge(Q.open.length)},function(e){Q.err=e.message})
+      .then(function(){Q.load=false;qRender()});
+  }
+  function qAct(card,fn,args,okMsg,btn){
+    var id=card.getAttribute("data-q");if(btn){btn.disabled=true}
+    window.wlCall(fn,args).then(function(r){delete Q.draft[id];toast(typeof okMsg==="function"?okMsg(r):okMsg);return qLoad()},function(e){if(btn)btn.disabled=false;Q.err=e.message;qRender()});
+  }
+  function qOpen(){
+    var o=document.getElementById("wl-q");
+    if(!o){o=document.createElement("div");o.id="wl-q";o.className="wl-chat-ov";o.setAttribute("dir","rtl");document.body.appendChild(o);
+      o.innerHTML='<div class="wl-sheet wl-qs" role="dialog" aria-label="שאלות פתוחות"><div class="wl-head"><h2>❓ שאלות פתוחות</h2><button class="wl-x" type="button" data-q-close aria-label="סגור">✕</button></div>'+
+        '<p class="wl-mut">רק אתה רואה את המסך הזה. השאלות של הבוט — עונים כאן, והתשובה מועברת אליו.</p>'+
+        '<div class="wl-row wl-q-tabs"><button class="wl-btn sm pri" type="button" data-qtab="open">פתוחות (<span>0</span>)</button><button class="wl-btn sm" type="button" data-qtab="done">נענו (<span>0</span>)</button></div>'+
+        '<p class="wl-err wl-q-err" hidden></p><div class="wl-q-list" aria-live="polite"></div></div>';
+      o.onclick=function(e){
+        var t=e.target;if(t===o||t.hasAttribute("data-q-close")){qClose();return}
+        var tab=t.closest&&t.closest("[data-qtab]");if(tab){Q.tab=tab.getAttribute("data-qtab");qRender();return}
+        var card=t.closest&&t.closest("[data-q]");if(!card)return;
+        var id=card.getAttribute("data-q"),ta=card.querySelector("textarea");
+        var opt=t.closest("[data-qopt]");
+        if(opt&&ta){ta.value=opt.textContent;Q.draft[id]=ta.value;ta.focus();return}
+        if(t.hasAttribute("data-qsend")){var v=ta.value.trim();if(!v){ta.focus();return}qAct(card,"apiQAnswer",[id,v],function(r){return r&&r.forwarded?"התשובה נשלחה לבוט":"התשובה נשמרה, אבל עוד לא הגיעה לבוט"},t);return}
+        if(t.hasAttribute("data-qdismiss")){if(!confirm("לסמן את השאלה כ«לא רלוונטי»?"))return;qAct(card,"apiQDismiss",[id],"השאלה סומנה כלא רלוונטית",t);return}
+        if(t.hasAttribute("data-qresend")){qAct(card,"apiQResend",[id],function(r){return r&&r.forwarded?"נשלח לבוט":"עדיין לא הגיע לבוט"},t)}
+      };
+      o.addEventListener("input",function(e){var card=e.target.closest&&e.target.closest("[data-q]");if(card&&e.target.tagName==="TEXTAREA")Q.draft[card.getAttribute("data-q")]=e.target.value});
+    }
+    o.hidden=false;Q.tab="open";qRender();qLoad();
+  }
+  function qClose(){var o=document.getElementById("wl-q");if(o)o.hidden=true;qCount()}
+  function addQButton(me){
+    var meta=document.querySelector(".meta");if(!meta||document.getElementById("wl-q-btn")||!isChatOwner(me))return;
+    var b=document.createElement("button");b.className="btn sm wl-q-btn";b.type="button";b.id="wl-q-btn";b.title="שאלות פתוחות מהבוט";
+    b.innerHTML='❓ שאלות פתוחות <span class="wl-q-badge" id="wl-q-badge" hidden>0</span>';b.onclick=qOpen;
+    var chat=document.getElementById("wl-chat-btn"),out=document.getElementById("wl-out");
+    if(chat&&chat.nextSibling)meta.insertBefore(b,chat.nextSibling);else meta.insertBefore(b,out||null);
+    qCount();clearInterval(Q.poll);Q.poll=setInterval(function(){if(!document.hidden)qCount()},60000);
+  }
+  document.addEventListener("visibilitychange",function(){if(!document.hidden&&document.getElementById("wl-q-btn"))qCount()});
+  document.addEventListener("wl-me",function(e){addHeaderButtons(e.detail);addChatButton(e.detail);addQButton(e.detail)});
   function start(){
     if(!window.__wlHasToken){window.wlShowLogin("");return}
     iosBanner();

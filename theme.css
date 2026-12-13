@@ -75,3 +75,19 @@ body.wl-locked .app,body.wl-locked nav{display:none}
 .wl-chat-form textarea{flex:1;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:12px;resize:vertical;min-height:48px;background:#fff}
 .wl-chat-form .wl-btn{width:auto;min-width:84px}
 
+
+/* v3.34.0: שאלות פתוחות (חנוך בלבד) */
+.wl-q-btn{position:relative}
+.wl-q-badge{display:inline-block;min-width:20px;padding:0 6px;margin-inline-start:4px;border-radius:999px;background:var(--bad,#b3261e);color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center}
+.wl-q-badge[hidden]{display:none}
+.wl-qs{display:flex;flex-direction:column;height:min(680px,88dvh);overflow:hidden}
+.wl-q-tabs{margin:6px 0}
+.wl-q-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px}
+.wl-q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.wl-q-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.wl-q-t{font-size:16px;line-height:1.55;font-weight:700;word-break:break-word;margin-bottom:8px}
+.wl-q-opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.wl-q textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:12px;resize:vertical;min-height:48px;background:#fff;margin-bottom:8px}
+.wl-q-a{background:var(--gold-soft);border-radius:10px;padding:8px 10px;line-height:1.55;word-break:break-word}
+.wl-q-a.na{color:var(--mut)}
+.wl-q .st-failed{color:var(--bad)}
