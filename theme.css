@@ -59,3 +59,19 @@ body.wl-locked .app,body.wl-locked nav{display:none}
 .wl-link{width:100%;font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:12px;margin:6px 0 10px;background:#fff}
 .meta .btn{white-space:nowrap}
 .side-foot svg g{stroke:#B9A55A}.side-foot svg circle{fill:#B9A55A}
+
+/* v3.32.0: צ'אט עם הבוט (חנוך בלבד) */
+.wl-chat-ov{position:fixed;inset:0;z-index:60;background:rgba(20,20,50,.35);display:grid;place-items:end center}
+.wl-chat-ov[hidden]{display:none}
+@media(min-width:760px){.wl-chat-ov{place-items:center}}
+.wl-chat{display:flex;flex-direction:column;height:min(640px,88dvh);overflow:hidden}
+.wl-chat-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px 2px}
+.wl-msg{max-width:85%;border-radius:14px;padding:8px 12px;line-height:1.55;font-size:15px;word-break:break-word}
+.wl-msg.me{align-self:flex-start;background:var(--gold-soft);border:1px solid #E2D6B4}
+.wl-msg.bot{align-self:flex-end;background:#fff;border:1px solid var(--line)}
+.wl-msg-m{font-size:12px;color:var(--mut);margin-top:4px}
+.wl-msg-m .st-waiting,.wl-msg-m .st-sending{color:var(--warn)}.wl-msg-m .st-failed{color:var(--bad)}.wl-msg-m .st-answered{color:var(--ok)}
+.wl-chat-form{display:flex;gap:8px;align-items:flex-end;margin-top:6px}
+.wl-chat-form textarea{flex:1;font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:12px;resize:vertical;min-height:48px;background:#fff}
+.wl-chat-form .wl-btn{width:auto;min-width:84px}
+

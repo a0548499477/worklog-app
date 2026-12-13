@@ -422,7 +422,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.31.8";
+const CLIENT_VER="v3.31.9";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -2539,12 +2539,15 @@ function lgPriceBar(){
   const pr=(lgA02()||{}).pricing||{},amt=pr.amount!=null?pr.amount:0;
   return `<div class="note" id="lg-pbar" style="border-color:var(--warn);margin:10px 0"><b>ממתין למחיר — ${n} פריטים · ${ils(amt)} מחוץ לחיוב הלקוח</b><p class="sub" style="margin:2px 0 6px">אושר שהיה, אבל מחיר לגבייה עוד לא אושר. מחיר נכנס רק בלחיצה של חנוך ואז הסכומים מתעדכנים.</p>${L.slice(0,8).map(lgPriceItem).join("")}${X.slice(0,8).map(lgExpPriceItem).join("")}${n>16?`<p class="sub">ועוד… (מסך אישורים)</p>`:""}</div>`;
 }
-function lgPendingPresence(){const a=lgA02();return a&&a.hasAttendance?(a.attendance||[]).filter(r=>r.presence&&r.presence.status!=="מאושר").sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+/* v3.31.9 (כלל חנוך 13.12 23:49): «ממתין לאישור נוכחות» — רק שורה עם הגעה ובלי יציאה. נרשמה יציאה / «הלכו» / «מאושר» = מאושר אוטומטית; «בוטל» לא נספר. */
+function lgPresPending(r){return !!(r.presence&&r.presence.status!=="מאושר"&&r.presence.status!=="הלכו"&&r.presence.status!=="בוטל"&&!r.presence.hasExit&&!String(r.end||"").trim())}
+function lgPendingPresence(){const a=lgA02();return a&&a.hasAttendance?(a.attendance||[]).filter(lgPresPending).sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
+const lgPresSub=r=>"אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה "+r.row;
 function lgPresenceBar(){
   if(!canLgWrite())return "";
   const L=lgPendingPresence();if(!L.length)return "";
-  const one=r=>`<div class="item"><div class="qline"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
-  return `<div class="note" id="lg-pres" style="border-color:var(--warn);margin:10px 0"><b>ממתין לאישור נוכחות — ${L.length}</b><p class="sub" style="margin:2px 0 6px">אם נרשמה יציאה, הנוכחות מאושרת אוטומטית.</p>${L.slice(0,12).map(one).join("")}${L.length>12?`<p class="sub">ועוד ${L.length-12}…</p>`:""}</div>`;
+  const one=r=>`<div class="item"><div class="qline"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">${lgPresSub(r)}</p></div>`;
+  return `<div class="note" id="lg-pres" style="border-color:var(--warn);margin:10px 0"><b>ממתין לאישור נוכחות — ${L.length}</b><p class="sub" style="margin:2px 0 6px">כשהצוות מדווח שהפועלים הלכו, הנוכחות מאושרת אוטומטית.</p>${L.slice(0,12).map(one).join("")}${L.length>12?`<p class="sub">ועוד ${L.length-12}…</p>`:""}</div>`;
 }
 /* --- v3.31.4: «תשלומים מהלקוח» — מניעת כפילות. requestId נוצר לכל «הוסף תשלום» ונשמר בין ניסיונות חוזרים; אחרי שגיאה (רשת / timeout) קודם בודקים בשרת אם נקלט (ledgerPaymentStatus) ורק אז מדווחים. --- */
 const lgReqId=()=>{try{if(window.crypto&&crypto.randomUUID)return "rq-"+crypto.randomUUID()}catch(e){}return "rq-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,8)};
@@ -2698,7 +2701,7 @@ document.addEventListener("click",e=>{
 });
 let LGEX={},LGPR={};
 function lgAllPendingN(){return lgPending().length+lgPriceWaitN()+lgPendingPresence().length}
-const lgPresItem=r=>`<div class="item"><div class="qline"><input type="checkbox" data-lgpr="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}" ${LGPR[r.row]?"checked":""} style="margin-top:6px"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgTwoTags(false,false)} ${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה ${r.row}</p></div>`;
+const lgPresItem=r=>`<div class="item"><div class="qline"><input type="checkbox" data-lgpr="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}" ${LGPR[r.row]?"checked":""} style="margin-top:6px"><h3>ממתין לאישור נוכחות · ${esc(short(r.date))} · ${esc(r.worker)}</h3><div class="qbtns">${lgTwoTags(false,false)} ${lgDecBtns("pr",r.row,r.date,r.worker)}</div></div><p class="sub">${lgPresSub(r)}</p></div>`;
 function lgExpBar(){
   if(!canLgWrite())return "";
   const L=lgPending();if(!L.length)return "";
