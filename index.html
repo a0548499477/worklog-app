@@ -435,7 +435,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.42.2";
+const CLIENT_VER="v3.42.3";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -450,12 +450,13 @@ function checkClientVer(v){
   }catch(e){return false}
 }
 let SITE="A01";
+const LATE_WL_FNS=["lateWlData","lateWlReview","lateWlSend","lateWlSendStatus"]; // v3.42.3: כלי האיחור ב-A01 עובר דרך siteCall (גם ל-A01)
 const SITE_MASTER_FNS=["splData","splSyncCheck","splSyncRun","splSaveSupplier","splSaveItem","splSavePrice","splAddCategory","splSetStatus","permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
 const runRaw=(fn,...a)=>new Promise((res,rej)=>{
   try{
     if(typeof google==="undefined"||!google.script||!google.script.run)throw new Error("google.script.run לא זמין");
     const gr=google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e instanceof Error?e:new Error(errText(e))));
-    if(SITE!=="A01"&&!SITE_MASTER_FNS.includes(fn))gr.siteCall(SITE,fn,a);else gr[fn](...a);
+    if((SITE!=="A01"||LATE_WL_FNS.includes(fn))&&!SITE_MASTER_FNS.includes(fn))gr.siteCall(SITE,fn,a);else gr[fn](...a);
   }catch(e){rej(e instanceof Error?e:new Error(errText(e)))}
 });
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1256,6 +1257,7 @@ function vDash(){
     ${ofinCard()}
     ${thuWindow()?thuCard():""}
     ${kpis}
+    ${lateWlBox()}
     <div class="dash-charts">
       <div class="chart-card chart-span"><h3>הכנסות מול הוצאות לפי שבוע</h3><p class="sub">עמודה שמאל בכל שבוע: חומרים + הוצאות אחרות + פועלים. ימין: הכנסות. ${moneySub}</p>${legend}${hasFin||weekGroups.some(g=>g.lab||g.inc)?svgStack(weekGroups,{label:"הכנסות מול הוצאות שבועיות"}):'<p class="chart-empty">אין נתונים לתרשים</p>'}</div>
       <div class="chart-card chart-span"><h3>האם ההוצאות חוצות את ההכנסות</h3><p class="sub">מצטבר מתחילת הנתונים · קו ירוק הכנסות שהתקבלו, קו כהה הוצאות מאושרות בכספים</p><div class="chart-legend"><span><i style="background:${COL_INC}"></i>הכנסות מצטברות</span><span><i style="background:#28296C"></i>הוצאות מאושרות בכספים</span></div>${hasFin?svgLines([{c:COL_INC,pts:lineInc},{c:"#28296C",pts:lineExp}],{label:"הכנסות מול הוצאות מצטברות",cross,crossLabel:cross>=0?"חצייה":""}):'<p class="chart-empty">אין נתוני כספים</p>'}${crossNote}</div>
@@ -1858,7 +1860,7 @@ function switchSite(code){
   try{localStorage.setItem(LS_SITE+String((ME&&ME.email)||""),code)}catch(e){}
   loadSeq++;D=null;rendered=false;staleChecked=false;REGMARK=false;PREF=false;
   QX=null;QXload=false;QXerr="";SB=null;SBload=false;SBerr="";AT=null;ATload=false;ATerr="";WD=null;WDload=false;WDerr="";US=null;USload=false;USerr="";
-  FINerr="";LGU=null;LGUerr="";CL=null;CLerr="";SBat=0;WDat=0;USat=0;SBstale=false;PH.d=null;PH.f=null;LG=null;LGerr="";LGq="";LGpage=0;LGD=null;LGDerr="";LGPAY=null;LGPAYerr="";LGF=null;LGP=null;
+  FINerr="";LGU=null;LGUerr="";CL=null;CLerr="";SBat=0;WDat=0;USat=0;SBstale=false;PH.d=null;PH.f=null;LATEWL=null;LATEWLload=false;LATEWLerr="";LG=null;LGerr="";LGq="";LGpage=0;LGD=null;LGDerr="";LGPAY=null;LGPAYerr="";LGF=null;LGP=null;
   [PENDING,DONE,DRAFT].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));
   paintSite();
   $("#main").innerHTML='<div class="load"><div><div class="spin"></div>קורא את הגיליון…<div class="sub" id="bootStep">שלב: מעבר לאתר '+esc(code)+'</div></div></div>';
@@ -2332,7 +2334,7 @@ document.addEventListener("click",e=>{
   }
 });
 function lgAct(label,call,b,key){
-  return act(res=>(res&&res.message)||label,call,{btn:b,key:"lg:"+key,noRefresh:true,done:()=>{if(isLedger())loadLedger(true)}});
+  return act(res=>(res&&res.message)||label,call,{btn:b,key:"lg:"+key,noRefresh:true,done:()=>{if(isLedger())loadLedger(true);else lateWlReload()}});
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-lg-page],[data-lg-add],[data-lgf-cat],[data-lgf-vat],[data-lgf-m],[data-lgf-p],[data-lgf-t],[data-lgf-save],[data-lg-st],[data-lg-close],[data-lgp-add],[data-lgp-save],[data-lgd-reload],[data-lgex],[data-lgex-go],[data-lgpr],[data-lgpr-all],[data-lgpr-go],[data-lgpay-add],[data-lgpay-edit],[data-lgpay-save],[data-lgpay-split],[data-lgpay-reload],[data-lgex-all],[data-lg-vat],[data-lgp-ok]");if(!b||!LG)return;
@@ -2747,9 +2749,36 @@ function lgLateWeekBox(wk){
 const LGLR_CHK=[["none","לא נבדק"],["ok0700","אומת: הגיעו ב־07:00"],["late","אומת: הגיעו מאוחר"],["forgot","עלאא שכח לדווח"]];
 const LGLR_DEC=[["none","לא להוריד"],["deduct","להוריד את זמן האיחור"],["complete","חייבים להשלים בהמשך"]];
 const LGLR_FROM=[["wage","משכר"],["bill","מגבייה"],["both","משניהם"]];
+/* v3.42.3: «הגיעו מאוחר» + «🔎 בדיקה» גם ב-A01 / A03 — נתונים מ-lateWlData (בעלים בלבד), באותו חלון בדיקה ואותה שליחה כמו ב-A02 */
+let LATEWL=null,LATEWLload=false,LATEWLerr="",LATEWLsite="";
+const lateSrc=()=>isLedger()?lgA02():LATEWL;
+function lateWlLoad(){
+  if(LATEWLload)return;LATEWLload=true;LATEWLsite=SITE;const s=SITE;
+  run("lateWlData").then(r=>{if(SITE!==s)return;LATEWL=r;LATEWLerr=""}).catch(e=>{if(SITE===s)LATEWLerr=errText(e)}).finally(()=>{LATEWLload=false;if(SITE===s&&view==="dash"&&!isLedger())render()});
+}
+function lateWlEnsure(){
+  if(isLedger()||!isOwnerMe())return;
+  if(LATEWLsite!==SITE){LATEWL=null;LATEWLerr="";LATEWLsite=SITE}
+  if(LATEWL||LATEWLload||LATEWLerr)return;
+  lateWlLoad();
+}
+function lateWlReload(){if(isLedger()||!isOwnerMe())return;LATEWLerr="";lateWlLoad()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-latewl-retry]");if(!b)return;lateWlReload()});
+function lateWlBox(){
+  if(isLedger()||!isOwnerMe())return "";
+  lateWlEnsure();
+  const a=LATEWL,st='border-color:var(--warn);margin:10px 0';
+  if(!a)return LATEWLerr?'<div class="note" id="lg-late" style="'+st+'"><b>⏰ הגיעו מאוחר</b><p class="sub">לא נטען: '+esc(LATEWLerr)+' <button class="btn sm" type="button" data-latewl-retry>🔁 נסה שוב</button></p></div>':"";
+  const L=(a.lateArr||[]).slice().sort((x,y)=>y.date.localeCompare(x.date)||x.worker.localeCompare(y.worker));
+  const rows=L.map(x=>{
+    const rv=lgLrRec(x),cut=rv&&rv.wageCut>0?' · <span class="tag warn" title="רכיב פנימי — הגיליון לא משתנה">⏰ הורדת איחור (פנימי) −'+ils(rv.wageCut)+'</span>':"";
+    return '<div class="dash-row"><span><div class="nm">'+esc(short(x.date))+' · '+esc(x.worker)+'</div><div class="meta">⏰ הגיעו מאוחר · דיווח '+esc(x.msg)+lgLrLine(x)+cut+'</div></span></div>';
+  }).join("");
+  return '<div class="note" id="lg-late" style="'+st+'"><b>⏰ הגיעו מאוחר — '+L.length+'</b><p class="sub" style="margin:2px 0 6px">דיווח הגעה אחרי 07:45 ב־14 הימים האחרונים. תזכורת פנימית בלבד — לא משפיע על השכר, הגבייה או הגיליון עד שבוחרים «להוריד» ב«🔎 בדיקה» (גם אז: רכיב פנימי, לא נכתב לגיליון), ולא מוצג ללקוח.</p>'+(a.scanErr?'<p class="sub" style="color:var(--warn)">הסריקה האחרונה נכשלה: '+esc(a.scanErr)+'</p>':"")+(L.length?'<div class="dash-list">'+rows+'</div>':'<p class="sub">אין ימים מסומנים.</p>')+'</div>';
+}
 let LGLR=null;
 function lgLrHm(m){m=+m||0;return Math.floor(m/60)+":"+String(m%60).padStart(2,"0")}
-function lgLrRec(x){const a=lgA02();return (a&&a.lateRev&&a.lateRev[x.date+"|"+x.worker])||null}
+function lgLrRec(x){const a=lateSrc();return (a&&a.lateRev&&a.lateRev[x.date+"|"+x.worker])||null}
 function lgLrTag(rv){
   if(!rv)return "";
   const c=LGLR_CHK.find(z=>z[0]===rv.chk),d=LGLR_DEC.find(z=>z[0]===rv.dec);
@@ -2770,10 +2799,10 @@ function lgLrPayCut(r){
   if(!(cut>0))return "";
   return ` · <span class="tag warn" title="רכיב נפרד באפליקציה — הגיליון לא משתנה">⏰ הורדת איחור (פנימי) −${ils(cut)}${r.balance==null?"":" · אחרי הורדה "+ils(Math.round((r.balance-cut)*100)/100)}</span>`;
 }
-function lgLrCfg(){const a=lgA02();return (a&&a.lateSend)||{ok:false,reason:"אין קבוצה מוגדרת לאתר"}}
+function lgLrCfg(){const a=lateSrc();return (a&&a.lateSend)||{ok:false,reason:"אין קבוצה מוגדרת לאתר"}}
 function lgLrNewId(){return "lr"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function lgLrDraft(date){
-  const a=lgA02(),c=lgLrCfg(),L=(a.lateArr||[]).filter(x=>x.date===date),names=L.map(x=>x.worker).join(", "),msg=(L[0]||{}).msg||"",dm=short(date);
+  const a=lateSrc(),c=lgLrCfg(),L=(a.lateArr||[]).filter(x=>x.date===date),names=L.map(x=>x.worker).join(", "),msg=(L[0]||{}).msg||"",dm=short(date);
   return {ar:"مرحبا "+(c.foremanAr||"")+" 🙏 سؤال صغير عن يوم "+dm+": رسالة الوصول وصلت الساعة "+msg+". هل وصل "+names+" متأخرين في هذا اليوم؟ وإذا نعم، في أي ساعة وصلوا بالضبط؟ شكراً جزيلاً",
     he:"שלום "+(c.foremanHe||"")+" 🙏 שאלה קטנה על "+dm+": הודעת ההגעה נשלחה ב־"+msg+". האם "+names+" הגיעו מאוחר באותו יום? ואם כן, באיזו שעה הגיעו בפועל? תודה רבה"};
 }
@@ -2796,14 +2825,14 @@ function lgLrPoll(){
   clearInterval(LGLR_POLL);let n=0;
   LGLR_POLL=setInterval(()=>{
     const f=LGLR;if(!f||!$("#dlg").open||++n>120){clearInterval(LGLR_POLL);LGLR_POLL=null;return}
-    run("ledgerLateSendStatus",{date:f.date}).then(r=>{
+    (isLedger()?run("ledgerLateSendStatus",{date:f.date}):run("lateWlSendStatus",{date:f.date})).then(r=>{
       if(LGLR!==f)return;const s=(r&&r.sends)||[];lgLrRead();f.live=s;paintLgLr();
-      if(!s.some(z=>z.status==="pending"||z.status==="sending")){clearInterval(LGLR_POLL);LGLR_POLL=null;if(isLedger())loadLedger(true)}
+      if(!s.some(z=>z.status==="pending"||z.status==="sending")){clearInterval(LGLR_POLL);LGLR_POLL=null;if(isLedger())loadLedger(true);else lateWlReload()}
     }).catch(()=>{});
   },3000);
 }
 function lgLrDoSend(o,b){
-  return lgAct("הבקשה נקלטה — ממתין לשליחה",()=>run("ledgerLateSend",o).then(r=>{if(LGLR){LGLR.ask=null;LGLR.reqId=null;LGLR.live=null;lgLrRead();paintLgLr();lgLrPoll()}return r}),b,"lrs:"+o.reqId);
+  return lgAct("הבקשה נקלטה — ממתין לשליחה",()=>(isLedger()?run("ledgerLateSend",o):run("lateWlSend",o)).then(r=>{if(LGLR){LGLR.ask=null;LGLR.reqId=null;LGLR.live=null;lgLrRead();paintLgLr();lgLrPoll()}return r}),b,"lrs:"+o.reqId);
 }
 function openLgLr(date,worker){
   const rv=lgLrRec({date,worker})||{chk:"none",note:"",dec:"none",min:0,defMin:0,from:"wage",done:false};
@@ -2811,7 +2840,7 @@ function openLgLr(date,worker){
   paintLgLr();if(lgLrBusy(LGLR))lgLrPoll();
 }
 function paintLgLr(){
-  const f=LGLR,rv=lgLrRec(f)||{},a=lgA02(),x=(a.lateArr||[]).find(z=>z.date===f.date&&z.worker===f.worker)||{};
+  const f=LGLR,rv=lgLrRec(f)||{},a=lateSrc(),x=(a.lateArr||[]).find(z=>z.date===f.date&&z.worker===f.worker)||{};
   const opt=(arr,v)=>arr.map(z=>`<option value="${z[0]}"${z[0]===v?" selected":""}>${esc(z[1])}</option>`).join("");
   const hist=(rv.hist||[]).map(h=>`<div class="sub">${esc(h.at)} · ${esc(h.by||"")} · ${esc(h.act)}</div>`).join("");
   const cfg=lgLrCfg(),busy=lgLrBusy(f);
@@ -2823,7 +2852,7 @@ function paintLgLr(){
   <label class="f"><span>הערה (את מי שאלתי)</span><input id="lglr-note" maxlength="300" value="${esc(f.note)}"></label>
   <div class="note" style="margin:8px 0">${st}<div style="margin-top:6px">${askBox}</div></div>
   <label class="f"><span>החלטה</span><select id="lglr-dec">${opt(LGLR_DEC,f.dec)}</select></label>
-  <div id="lglr-ded"${f.dec==="deduct"?"":' style="display:none"'}><div class="grid2"><label class="f"><span>זמן להורדה (ש:דק)</span><input id="lglr-min" inputmode="numeric" maxlength="5" value="${esc(f.min)}"></label><label class="f"><span>להוריד</span><select id="lglr-from">${opt(LGLR_FROM,f.from)}</select></label></div><p class="sub">ברירת מחדל: מ־07:00 עד שעת הדיווח. «משכר» = רכיב נפרד באפליקציה (נוסחאות השכר בגיליון לא משתנות). «מגבייה» = «סכום לגבייה» של אותו יום.</p></div>
+  <div id="lglr-ded"${f.dec==="deduct"?"":' style="display:none"'}><div class="grid2"><label class="f"><span>זמן להורדה (ש:דק)</span><input id="lglr-min" inputmode="numeric" maxlength="5" value="${esc(f.min)}"></label><label class="f"><span>להוריד</span><select id="lglr-from">${opt(isLedger()?LGLR_FROM:LGLR_FROM.slice(0,1),f.from)}</select></label></div><p class="sub">ברירת מחדל: מ־07:00 עד שעת הדיווח. «משכר» = רכיב נפרד באפליקציה (נוסחאות השכר בגיליון לא משתנות). ${isLedger()?"«מגבייה» = «סכום לגבייה» של אותו יום.":"באתר הזה ההורדה היא רכיב פנימי בלבד — לא נכתבת לגיליון ולא משנה את הגבייה."}</p></div>
   <label id="lglr-donew" class="f"${f.dec==="complete"?"":' style="display:none"'}><span><input type="checkbox" id="lglr-done"${f.done?" checked":""}> הושלם</span></label>
   <div class="row" style="gap:6px;margin-top:10px"><button class="btn primary" type="button" data-lglr-save>שמור</button></div>
   ${hist?`<details class="more"><summary>יומן פעולות</summary>${hist}</details>`:""}`);
@@ -2860,7 +2889,7 @@ document.addEventListener("click",e=>{
   }
   if(d.lglrSave!=null){
     const o={date:f.date,worker:f.worker,chk:f.chk,note:f.note,dec:f.dec,from:f.from,done:f.done};if(f.dec==="deduct")o.min=f.min;
-    return lgAct("נשמר",()=>run("ledgerLateReview",o).then(r=>{LGLR=null;$("#dlg").open&&$("#dlg").close();return r}),b,"lrv:"+f.date+"|"+f.worker);
+    return lgAct("נשמר",()=>(isLedger()?run("ledgerLateReview",o):run("lateWlReview",o)).then(r=>{LGLR=null;$("#dlg").open&&$("#dlg").close();return r}),b,"lrv:"+f.date+"|"+f.worker);
   }
 });
 function lgTodayCard(){
