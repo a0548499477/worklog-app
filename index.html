@@ -435,7 +435,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.36.0";
+const CLIENT_VER="v3.37.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -1966,7 +1966,12 @@ function lgTodayStrip(){
   const T=today(),a=lgA02()||{};
   return lgStripForLight(st,(a.attendance||[]).filter(o=>o.date===T&&!(o.presence&&o.presence.status==="בוטל")));
 }
-function lgLiveLight(A){
+function lgLiveLight(A){return lgLiveLight0(A)+lgLateLine(A)}
+function lgLateLine(A){
+  const L=[...new Map((A||[]).map(r=>[r.worker,lgLateOf(r)]).filter(z=>z[1])).entries()];
+  return L.length?`<p class="sub" id="lg-late-today" style="color:var(--warn);margin:4px 0">${L.map(z=>"⏰ "+esc(z[0])+" · הגיעו מאוחר · דיווח "+esc(z[1].msg)).join("<br>")}</p>`:"";
+}
+function lgLiveLight0(A){
   const here=lgLiveHere(A);
   if(here.length)return `<div class="live on" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>נמצאים בשטח<p class="sub">${here.length} · ${esc(here.map(o=>o.worker).join(", "))}${here[0].start?" · מ-"+esc(here[0].start):""}</p></div></div>`;
   const left=A.filter(o=>o.presence&&(o.presence.status==="הלכו"||o.presence.hasExit));
@@ -1980,7 +1985,7 @@ function vLgToday(){
   const A=(a.attendance||[]).filter(o=>o.date===T&&!(o.presence&&o.presence.status==="בוטל")).sort((x,y)=>(x.start||"").localeCompare(y.start||""));
   const cost=workRows().filter(r=>r.date===T).reduce((x,r)=>x+(r.amount||0),0);
   const one=o=>{const ex=!!(o.presence&&o.presence.hasExit),amt=+(o.amount!=null?o.amount:(o.calc||0))||0;
-    return `<div class="item"><div class="row sp"><h3>${esc(o.worker)}</h3>${cfg.presenceStates?presTag(o.presence&&o.presence.status):ex?'<span class="tag ok">מאושר אוטומטית</span>':`<span class="tag">${NOEXIT}</span>`}</div><p class="sub"><span dir="ltr">${esc(o.start||"—")}–${esc(o.end||"—")}</span>${o.did?" · "+esc(o.did):""}${ex?" · "+ils(amt):""}${cfg.doubleApproval?" · מחיר ללקוח: "+esc(o.priceState||"—"):""}</p></div>`};
+    return `<div class="item"><div class="row sp"><h3>${esc(o.worker)}</h3>${cfg.presenceStates?presTag(o.presence&&o.presence.status):ex?'<span class="tag ok">מאושר אוטומטית</span>':`<span class="tag">${NOEXIT}</span>`}</div>${lgLateTag(o)}<p class="sub"><span dir="ltr">${esc(o.start||"—")}–${esc(o.end||"—")}</span>${o.did?" · "+esc(o.did):""}${ex?" · "+ils(amt):""}${cfg.doubleApproval?" · מחיר ללקוח: "+esc(o.priceState||"—"):""}</p></div>`};
   return `<div class="dash-head"><div><h1>היום</h1><p class="sub">${fmt(T)} · ${esc(lgSite().code||"")} · ${A.length} פועלים · עלות ${ils(cost)}</p></div></div>
   ${cfg.presenceStates?lgLiveLight(A):""}${presenceHtml(cfg.presenceStates?lgTodayStrip():presenceNow())}
   ${A.length?A.map(one).join(""):`<p class="empty">אין נוכחות רשומה להיום (${short(T)}).</p>`}`;
@@ -2005,7 +2010,7 @@ function vLedgerDash(){
   return `<div class="dash-head"><div><h1>דשבורד</h1><p class="sub">${esc(s.code||"")} · ${esc(s.name||"")} · יומן הוצאות${lgModeTxt()}</p></div>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div>
   ${ofinCard()}
   ${lgA02()&&lgA02().hasAttendance&&thuWindow()?thuCard():""}
-  ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgExpBar()}${see&&siteCfg().clientBilling?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
+  ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgLateWeekBox(lgSunday(lgA02()&&lgA02().today||today()))}${lgExpBar()}${see&&siteCfg().clientBilling?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
   <div class="dash-kpis">${lgTodayCard()}${cube}${kpi("הוצאות בגיליון",num(T.count),"")}${kpi("פתוחים לבדיקה",num(LG.openChecks||0),'<button type="button" class="dash-more" data-view="inbox">לרשימה ‹</button>')}</div>
   ${lgA02()&&lgA02().hasAttendance?`<div class="dash-charts">${weekGraphHtml()}${thuWindow()?"":forecastCard()}</div>`:""}
   <div class="dash-charts">${budget}<div class="chart-card"><h3>ספקים מובילים</h3><p class="sub">כולל מע״מ</p>${svgHBars(sup,{label:"ספקים מובילים"})}</div></div>`;
@@ -2724,6 +2729,15 @@ function lgExpBar(){
   return `<div class="note" id="lg-exbar" style="border-color:var(--warn);margin:10px 0"><b>הוצאות ממתינות לאישור — ${L.length}</b><p class="sub" style="margin:2px 0 6px">רק הוצאה «מאושר» נספרת ללקוח. אין אישור אוטומטי.</p>${L.slice(0,20).map(one).join("")}${L.length>20?`<p class="sub">ועוד ${L.length-20}… (מסך אישורים)</p>`:""}<div class="row" style="margin-top:8px"><button class="btn pri" type="button" data-lgex-go>מאושר – נבחרים</button></div></div>`;
 }
 /* v3.19: «פועלים היום» — מספר ושמות; אין נוכחות היום → היום האחרון שיש בו נוכחות */
+/* v3.37.0: «הגיעו מאוחר» — פנימי לחנוך (השרת שולח lateArr רק לבעלים); לא משנה שכר / גבייה */
+const lgLateOf=(r)=>{const a=lgA02();return a&&r?(a.lateArr||[]).find(x=>x.date===(r.date||a.today)&&x.worker===r.worker):null};
+const lgLateTag=(r)=>{const l=lgLateOf(r);return l?`<span class="tag warn" title="תזכורת פנימית — לא משפיע על שכר או גבייה">⏰ הגיעו מאוחר · דיווח ${esc(l.msg)}</span>`:""};
+function lgLateWeekBox(wk){
+  const a=lgA02();if(!a||!(a.lateArr||[]).length)return "";
+  const to=lgAddDays(wk,6),L=a.lateArr.filter(x=>x.date>=wk&&x.date<=to).sort((x,y)=>x.date.localeCompare(y.date)||x.worker.localeCompare(y.worker));
+  if(!L.length)return "";
+  return `<div class="note" id="lg-late" style="border-color:var(--warn);margin:10px 0"><b>⏰ הגיעו מאוחר בשבוע הזה — ${L.length}</b><p class="sub" style="margin:2px 0 6px">תזכורת פנימית בלבד — להעיר להם בסוף השבוע. לא משפיע על שכר או גבייה, ולא מוצג ללקוח.</p>${L.map(x=>`<div class="sub">${esc(short(x.date))} · <b>${esc(x.worker)}</b> · דיווח ${esc(x.msg)}</div>`).join("")}</div>`;
+}
 function lgTodayCard(){
   const a=lgA02();if(!a||!a.hasAttendance)return "";
   const att=(a.attendance||[]).filter(r=>r.date&&r.worker);
@@ -2734,7 +2748,8 @@ function lgTodayCard(){
   const noExit=[...new Set(rows.filter(r=>!(r.presence&&r.presence.hasExit)).map(r=>r.worker))];
   const head=last?(d?"אין נוכחות היום · יום אחרון "+short(d):"אין נוכחות עדיין"):(noExit.length?"פועלים היום · באתר · ממתין ליציאה":"פועלים היום");
   const hint=names.length?esc(names.join(" · "))+(noExit.length&&!last?" · ממתין ליציאה: "+esc(noExit.join(" · ")):""):"—";
-  return `<div class="dash-kpi" id="lg-today"><div class="txt"><div class="l">${esc(head)}</div><div class="v">${num(names.length)}</div><div class="hint">${hint}</div>${last?"":presenceHtml(presenceNow())}</div></div>`;
+  const lateT=last?"":[...new Map(rows.map(r=>[r.worker,lgLateOf(r)]).filter(z=>z[1])).entries()].map(z=>"⏰ "+esc(z[0])+" · הגיעו מאוחר · דיווח "+esc(z[1].msg)).join("<br>");
+  return `<div class="dash-kpi" id="lg-today"><div class="txt"><div class="l">${esc(head)}</div><div class="v">${num(names.length)}</div><div class="hint">${hint}</div>${lateT?`<div class="hint" style="color:var(--warn)">${lateT}</div>`:""}${last?"":presenceHtml(presenceNow())}</div></div>`;
 }
 function lgBaseLabel(m){const x=LG_METH.find(y=>y[0]===m);return "תעריף בסיס ₪ "+(x?x[2]:"")}
 function openLgWorker(name){
@@ -2787,13 +2802,13 @@ function vLgAtt(){
   const card=r=>{
     const key="lga:"+r.row,qty=r.rate&&lgIsQty(r.rate.method);
     const what=qty?(r.qty!=null?num(r.qty)+" יח׳":"–"):(r.hours?num(r.hours)+" ש׳":"–");
-    const bt=r.bill?(r.bill.status==="מאושר"?`<span class="tag ok">לגבייה ${ils(r.bill.amount)}</span>`:'<span class="tag warn">ממתין לאישור</span>'):"";
+    const bt=lgLateTag(r)+(r.bill?(r.bill.status==="מאושר"?`<span class="tag ok">לגבייה ${ils(r.bill.amount)}</span>`:'<span class="tag warn">ממתין לאישור</span>'):"");
     const del=(lgPriceOk()?`<button class="btn sm" type="button" data-lgd-open="${r.row}">✏️ שנה מחיר</button>`:"")+(canLgWrite()?`<button class="btn sm" type="button" data-lga-del="${r.row}" data-d="${esc(r.date)}" data-w="${esc(r.worker)}">מחק</button>`:"");
     const body=`<p class="sub">${r.start&&r.end?esc(r.start)+"–"+esc(r.end)+" · ":""}שורה ${r.row}${r.rate?" · "+esc(lgRateTxt(r.rate.method,r.rate.base,r.rate.ot))+" ("+(r.rate.src==="snapshot"?"תמונת תעריף":r.rate.src==="history"?"היסטוריה":"נוכחי")+")":""}</p>${r.did?`<p>${esc(r.did)}</p>`:""}${r.place?`<p class="sub">מיקום: ${esc(r.place)}</p>`:""}${r.notes?`<p class="sub">${linkify(r.notes)}</p>`:""}${r.amount!=null&&r.calc!=null&&Math.abs(r.amount-r.calc)>.01?`<p class="sub">⚠ האפליקציה מחשבת ${ils(r.calc)}, הגיליון ${ils(r.amount)}</p>`:""}`;
     return `<div class="item"><div class="qline"><h3>${esc(short(r.date))} · ${esc(r.worker)} · ${what} · ${amt(r)}</h3><div class="qbtns">${bt}${del}</div></div><details class="more" data-more="${esc(key)}"${MORE[key]?" open":""}><summary>פרטים</summary>${body}</details></div>`;
   };
   const warn=lgRateWarn();
-  return `${lgPriceBar()}${lgPresenceBar()}<div class="row sp"><h1 style="margin:0">נוכחות</h1>${canLgWrite()?'<button class="btn pri" type="button" data-lga-add>＋ נוכחות</button>':""}</div>
+  return `${lgPriceBar()}${lgPresenceBar()}${lgLateWeekBox(lgWeek)}<div class="row sp"><h1 style="margin:0">נוכחות</h1>${canLgWrite()?'<button class="btn pri" type="button" data-lga-add>＋ נוכחות</button>':""}</div>
   <p class="sub">שבוע ${esc(short(lgWeek))} – ${esc(short(lgAddDays(lgWeek,6)))} · ${rows.length} שורות · סה״כ ${ils(tot)}${lgModeTxt()}</p>${lgA02Missing()}${warn?lgWarnHtml([warn]):""}
   <div class="row" style="justify-content:center;margin:6px 0"><button class="btn sm" type="button" data-lg-wk="-7">‹ שבוע קודם</button><button class="btn sm" type="button" data-lg-wk="0">השבוע</button><button class="btn sm" type="button" data-lg-wk="7">שבוע הבא ›</button></div>
   ${rows.length?rows.map(card).join(""):'<p class="empty">אין נוכחות בשבוע הזה.</p>'}`;
