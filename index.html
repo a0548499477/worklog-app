@@ -435,7 +435,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.42.0";
+const CLIENT_VER="v3.42.1";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -2785,6 +2785,7 @@ function lgLrStatHtml(f){
     const g=esc(z.group||c.group||"");
     if(z.status==="pending"||z.status==="sending")return '<div class="sub">⏳ ממתין לשליחה · נקלט '+esc(z.at)+(z.workerDown?' · <b>⚠ השולח במחשב לא מחובר כרגע — לא יצא כלום</b>':' · עוד לא נשלח, מחכים לאישור מהשולח')+'</div>';
     if(z.status==="sent")return '<div class="sub">✓ נשלח ל«'+g+'» · '+esc(z.doneAt)+'</div>';
+    if(z.status==="failed"&&z.paused)return '<div class="sub" style="color:var(--warn)">✗ לא נשלח — השליחה מושהית עד אישור <button class="btn sm" type="button" data-lglr-retry="'+esc(z.reqId)+'">🔁 נסה שוב</button></div>';
     if(z.status==="failed")return '<div class="sub" style="color:var(--warn)">✗ נכשל · '+esc(z.reason||"סיבה לא ידועה")+(z.uncertain?' · ייתכן שההודעה כבר יצאה — בדוק בקבוצה':' · לא נשלח')+' <button class="btn sm" type="button" data-lglr-retry="'+esc(z.reqId)+'">🔁 נסה שוב</button></div>';
     if(z.status==="cancelled")return '<div class="sub">לא נשלח – בוטל'+(z.reason&&z.reason!=="לא נשלח – בוטל"?' · '+esc(z.reason):"")+' · '+esc(z.at)+'</div>';
     return "";
