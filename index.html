@@ -435,7 +435,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.41.0";
+const CLIENT_VER="v3.42.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -2756,7 +2756,7 @@ function lgLrTag(rv){
   let t=(c?c[1]:"")+" · "+(d?d[1]:"");
   if(rv.dec==="deduct")t+=" "+lgLrHm(rv.min)+" "+((LGLR_FROM.find(z=>z[0]===rv.from)||["",""])[1]);
   if(rv.dec==="complete")t+=rv.done?" · הושלם":" · פתוח";
-  if(rv.reply)t+=" · יש תשובה";else if(rv.sent)t+=" · נשאל";
+  const ls=rv.lastSend;if(rv.reply)t+=" · יש תשובה";else if(rv.sent)t+=" · נשאל";else if(ls&&(ls.status==="pending"||ls.status==="sending"))t+=" · ממתין לשליחה";else if(ls&&ls.status==="failed")t+=" · שליחה נכשלה";
   return t;
 }
 function lgLrLine(x){
@@ -2770,21 +2770,51 @@ function lgLrPayCut(r){
   if(!(cut>0))return "";
   return ` · <span class="tag warn" title="רכיב נפרד באפליקציה — הגיליון לא משתנה">⏰ הורדת איחור (פנימי) −${ils(cut)}${r.balance==null?"":" · אחרי הורדה "+ils(Math.round((r.balance-cut)*100)/100)}</span>`;
 }
+function lgLrCfg(){const a=lgA02();return (a&&a.lateSend)||{ok:false,reason:"אין קבוצה מוגדרת לאתר"}}
+function lgLrNewId(){return "lr"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function lgLrDraft(date){
-  const a=lgA02(),L=(a.lateArr||[]).filter(x=>x.date===date),names=L.map(x=>x.worker).join(", "),msg=(L[0]||{}).msg||"",dm=short(date);
-  return {ar:"مرحبا علاء 🙏 سؤال صغير عن يوم "+dm+": رسالة الوصول وصلت الساعة "+msg+". هل وصل "+names+" متأخرين في هذا اليوم؟ وإذا نعم، في أي ساعة وصلوا بالضبط؟ شكراً جزيلاً",
-    he:"שלום עלאא 🙏 שאלה קטנה על "+dm+": הודעת ההגעה נשלחה ב־"+msg+". האם "+names+" הגיעו מאוחר באותו יום? ואם כן, באיזו שעה הגיעו בפועל? תודה רבה"};
+  const a=lgA02(),c=lgLrCfg(),L=(a.lateArr||[]).filter(x=>x.date===date),names=L.map(x=>x.worker).join(", "),msg=(L[0]||{}).msg||"",dm=short(date);
+  return {ar:"مرحبا "+(c.foremanAr||"")+" 🙏 سؤال صغير عن يوم "+dm+": رسالة الوصول وصلت الساعة "+msg+". هل وصل "+names+" متأخرين في هذا اليوم؟ وإذا نعم، في أي ساعة وصلوا بالضبط؟ شكراً جزيلاً",
+    he:"שלום "+(c.foremanHe||"")+" 🙏 שאלה קטנה על "+dm+": הודעת ההגעה נשלחה ב־"+msg+". האם "+names+" הגיעו מאוחר באותו יום? ואם כן, באיזו שעה הגיעו בפועל? תודה רבה"};
+}
+function lgLrSends(f){const rv=lgLrRec(f)||{};return (f&&f.live)||rv.sends||[]}
+function lgLrBusy(f){return lgLrSends(f).some(z=>z.status==="pending"||z.status==="sending")}
+function lgLrStatHtml(f){
+  const c=lgLrCfg(),arr=lgLrSends(f).slice(-3);if(!arr.length)return "";
+  return arr.map(z=>{
+    const g=esc(z.group||c.group||"");
+    if(z.status==="pending"||z.status==="sending")return '<div class="sub">⏳ ממתין לשליחה · נקלט '+esc(z.at)+(z.workerDown?' · <b>⚠ השולח במחשב לא מחובר כרגע — לא יצא כלום</b>':' · עוד לא נשלח, מחכים לאישור מהשולח')+'</div>';
+    if(z.status==="sent")return '<div class="sub">✓ נשלח ל«'+g+'» · '+esc(z.doneAt)+'</div>';
+    if(z.status==="failed")return '<div class="sub" style="color:var(--warn)">✗ נכשל · '+esc(z.reason||"סיבה לא ידועה")+(z.uncertain?' · ייתכן שההודעה כבר יצאה — בדוק בקבוצה':' · לא נשלח')+' <button class="btn sm" type="button" data-lglr-retry="'+esc(z.reqId)+'">🔁 נסה שוב</button></div>';
+    if(z.status==="cancelled")return '<div class="sub">לא נשלח – בוטל'+(z.reason&&z.reason!=="לא נשלח – בוטל"?' · '+esc(z.reason):"")+' · '+esc(z.at)+'</div>';
+    return "";
+  }).join("");
+}
+let LGLR_POLL=null;
+function lgLrPoll(){
+  clearInterval(LGLR_POLL);let n=0;
+  LGLR_POLL=setInterval(()=>{
+    const f=LGLR;if(!f||!$("#dlg").open||++n>120){clearInterval(LGLR_POLL);LGLR_POLL=null;return}
+    run("ledgerLateSendStatus",{date:f.date}).then(r=>{
+      if(LGLR!==f)return;const s=(r&&r.sends)||[];lgLrRead();f.live=s;paintLgLr();
+      if(!s.some(z=>z.status==="pending"||z.status==="sending")){clearInterval(LGLR_POLL);LGLR_POLL=null;if(isLedger())loadLedger(true)}
+    }).catch(()=>{});
+  },3000);
+}
+function lgLrDoSend(o,b){
+  return lgAct("הבקשה נקלטה — ממתין לשליחה",()=>run("ledgerLateSend",o).then(r=>{if(LGLR){LGLR.ask=null;LGLR.reqId=null;LGLR.live=null;lgLrRead();paintLgLr();lgLrPoll()}return r}),b,"lrs:"+o.reqId);
 }
 function openLgLr(date,worker){
   const rv=lgLrRec({date,worker})||{chk:"none",note:"",dec:"none",min:0,defMin:0,from:"wage",done:false};
-  LGLR={date,worker,chk:rv.chk,note:rv.note||"",dec:rv.dec,min:lgLrHm(rv.dec==="deduct"&&rv.min?rv.min:(rv.defMin||rv.min)),from:rv.from||"wage",done:!!rv.done,ask:null,reqId:null};
-  paintLgLr();
+  LGLR={date,worker,chk:rv.chk,note:rv.note||"",dec:rv.dec,min:lgLrHm(rv.dec==="deduct"&&rv.min?rv.min:(rv.defMin||rv.min)),from:rv.from||"wage",done:!!rv.done,ask:null,reqId:null,live:null};
+  paintLgLr();if(lgLrBusy(LGLR))lgLrPoll();
 }
 function paintLgLr(){
   const f=LGLR,rv=lgLrRec(f)||{},a=lgA02(),x=(a.lateArr||[]).find(z=>z.date===f.date&&z.worker===f.worker)||{};
   const opt=(arr,v)=>arr.map(z=>`<option value="${z[0]}"${z[0]===v?" selected":""}>${esc(z[1])}</option>`).join("");
   const hist=(rv.hist||[]).map(h=>`<div class="sub">${esc(h.at)} · ${esc(h.by||"")} · ${esc(h.act)}</div>`).join("");
-  const askBox=f.ask?`<label class="f"><span>טיוטה בערבית (לקבוצה B «القدس 6 - التنفيذ والعمال»)</span><textarea id="lglr-ar" rows="4" dir="rtl">${esc(f.ask.ar)}</textarea></label><label class="f"><span>בעברית (לידיעה)</span><textarea id="lglr-he" rows="3">${esc(f.ask.he)}</textarea></label><div class="row" style="gap:6px;margin-top:6px"><button class="btn primary" type="button" data-lglr-send>שלח</button><button class="btn" type="button" data-lglr-noask>בטל</button></div><p class="sub">נשלח רק בלחיצה על «שלח» — לחיצה אחת = שליחה אחת, דרך הבוט וסוכן «וואטסאפ עסקי». לא בשבת.</p>`:'<button class="btn" type="button" data-lglr-ask>✉️ לשאול את עלאא</button>';
+  const cfg=lgLrCfg(),busy=lgLrBusy(f);
+  const askBox=f.ask?`<label class="f"><span>טיוטה בערבית (ל${esc(cfg.label||"קבוצה")} «${esc(cfg.group||"")}» · ${esc(cfg.foremanHe||"")})</span><textarea id="lglr-ar" rows="4" dir="rtl">${esc(f.ask.ar)}</textarea></label><label class="f"><span>בעברית (לידיעה)</span><textarea id="lglr-he" rows="3">${esc(f.ask.he)}</textarea></label><div class="row" style="gap:6px;margin-top:6px"><button class="btn primary" type="button" data-lglr-send>שלח</button><button class="btn" type="button" data-lglr-noask>בטל</button></div><p class="sub">נשלח רק בלחיצה על «שלח» — לחיצה אחת = שליחה אחת. «נשלח ✓» יופיע רק אחרי שהשולח אישר שההודעה יצאה לקבוצה. לא בשבת.</p>`:(!cfg.ok?`<button class="btn" type="button" disabled>✉️ ${esc(cfg.reason||"אין קבוצה מוגדרת לאתר")}</button>`:(cfg.shabbat?'<button class="btn" type="button" disabled>✉️ שבת — לא שולחים</button>':(busy?'<span class="sub">מחכים לאישור השליחה הקודמת…</span>':`<button class="btn" type="button" data-lglr-ask>✉️ לשאול את ${esc(cfg.foremanHe||"מנהל העבודה")}</button>`)))+lgLrStatHtml(f);
   const st=rv.reply?`<b>תשובת עלאא</b> (${esc(rv.reply.at)}):<div style="white-space:pre-wrap">${esc(rv.reply.text)}</div>`:(rv.sent?`נשאל (${rv.sent}) · עוד אין תשובה`:"עוד לא נשאל");
   secDlg(`${dlgHead("⏰ בדיקת איחור · "+esc(f.worker)+" · "+esc(short(f.date)))}
   <p class="sub">פנימי לחנוך בלבד — לא מוצג ללקוח. דיווח הגעה ב־${esc(x.msg||"")}. הורדה משפיעה על החישוב רק אחרי «להוריד» ו«שמור».</p>
@@ -2809,17 +2839,23 @@ document.addEventListener("change",e=>{
   if(de)de.style.display=LGLR.dec==="deduct"?"":"none";if(dn)dn.style.display=LGLR.dec==="complete"?"":"none";
 });
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-lglr],[data-lglr-ask],[data-lglr-noask],[data-lglr-send],[data-lglr-save]");if(!b)return;
+  const b=e.target.closest("[data-lglr],[data-lglr-ask],[data-lglr-noask],[data-lglr-send],[data-lglr-retry],[data-lglr-save]");if(!b)return;
   const d=b.dataset;
   if(d.lglr!=null){const p=d.lglr.split("|");return openLgLr(p[0],p.slice(1).join("|"))}
   if(!LGLR)return;lgLrRead();const f=LGLR;
-  if(d.lglrAsk!=null){f.ask=lgLrDraft(f.date);f.reqId="lr"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);return paintLgLr()}
+  if(d.lglrAsk!=null){if(!lgLrCfg().ok)return toast(lgLrCfg().reason||"אין קבוצה מוגדרת לאתר",true);f.ask=lgLrDraft(f.date);f.reqId=lgLrNewId();return paintLgLr()}
   if(d.lglrNoask!=null){f.ask=null;f.reqId=null;return paintLgLr()}
   if(d.lglrSend!=null){
     if(!f.ask||!f.reqId)return;
-    if(!confirm("לשלוח עכשיו לעלאא בקבוצה B? (שליחה אחת)"))return;
-    const o={date:f.date,reqId:f.reqId,ar:f.ask.ar,he:f.ask.he};
-    return lgAct("נשלחה בקשה",()=>run("ledgerLateSend",o).then(r=>{if(LGLR){LGLR.ask=null;LGLR.reqId=null}$("#dlg").open&&$("#dlg").close();return r}),b,"lrs:"+f.reqId);
+    const c=lgLrCfg();if(!c.ok)return toast(c.reason||"אין קבוצה מוגדרת לאתר",true);
+    if(!confirm("לשלוח עכשיו ל"+c.foremanHe+" בקבוצה «"+c.group+"»? (שליחה אחת)"))return;
+    return lgLrDoSend({date:f.date,reqId:f.reqId,ar:f.ask.ar,he:f.ask.he},b);
+  }
+  if(d.lglrRetry!=null){
+    const c=lgLrCfg();if(!c.ok)return toast(c.reason||"אין קבוצה מוגדרת לאתר",true);
+    const z=lgLrSends(f).find(q=>q.reqId===d.lglrRetry);if(!z||z.status!=="failed")return;
+    if(!confirm("לנסות לשלוח שוב ל"+c.foremanHe+" בקבוצה «"+c.group+"»? (שליחה אחת)"+(z.uncertain?"\n\nשים לב: ייתכן שההודעה הקודמת כבר יצאה. בדוק בקבוצה לפני שליחה חוזרת.":"")))return;
+    return lgLrDoSend({date:f.date,reqId:lgLrNewId(),ar:z.ar,he:z.he,retryOf:z.reqId},b);
   }
   if(d.lglrSave!=null){
     const o={date:f.date,worker:f.worker,chk:f.chk,note:f.note,dec:f.dec,from:f.from,done:f.done};if(f.dec==="deduct")o.min=f.min;
