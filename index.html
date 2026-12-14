@@ -435,7 +435,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.37.0";
+const CLIENT_VER="v3.38.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -2560,7 +2560,11 @@ function lgPriceBar(){
   return `<div class="note" id="lg-pbar" style="border-color:var(--warn);margin:10px 0"><b>ממתין למחיר — ${n} פריטים · ${ils(amt)} מחוץ לחיוב הלקוח</b><p class="sub" style="margin:2px 0 6px">אושר שהיה, אבל מחיר לגבייה עוד לא אושר. מחיר נכנס רק בלחיצה של חנוך ואז הסכומים מתעדכנים.</p>${L.slice(0,8).map(lgPriceItem).join("")}${X.slice(0,8).map(lgExpPriceItem).join("")}${n>16?`<p class="sub">ועוד… (מסך אישורים)</p>`:""}</div>`;
 }
 /* v3.31.9 (כלל חנוך 13.12 23:49): «ממתין לאישור נוכחות» — רק שורה עם הגעה ובלי יציאה. נרשמה יציאה / «הלכו» / «מאושר» = מאושר אוטומטית; «בוטל» לא נספר. */
-function lgPresPending(r){return !!(r.presence&&r.presence.status!=="מאושר"&&r.presence.status!=="הלכו"&&r.presence.status!=="בוטל"&&!r.presence.hasExit&&!String(r.end||"").trim())}
+/* v3.38.0 (חנוך 14.12 10:54): לפני 16:00 לא מציגים לחנוך שום בקשת אישור נוכחות של היום (רשימה / תג / מונה) — «נמצאים באתר» הוא מצב רגיל. מ-16:00 בלי יציאה → מופיע. ימים קודמים — תמיד. לא מאשרים כלום לפי שעה; זו רק שאלה מתי מציגים. */
+function lgPresBeforeCut(r){const a=lgA02(),t=(a&&a.today)||today(),d=r&&r.date||"";return d>t||(d===t&&jlmMins()<PRES_CUT)}
+function lgPresPending(r){return !!(r.presence&&r.presence.status!=="מאושר"&&r.presence.status!=="הלכו"&&r.presence.status!=="בוטל"&&!r.presence.hasExit&&!String(r.end||"").trim()&&!lgPresBeforeCut(r))}
+let lgPresWasBefore=null;
+setInterval(()=>{try{if(typeof isLedger==="function"&&isLedger()&&lgA02()){const b=jlmMins()<PRES_CUT;if(lgPresWasBefore!==null&&b!==lgPresWasBefore&&document.visibilityState==="visible")render();lgPresWasBefore=b}}catch(e){}},30000);
 function lgPendingPresence(){const a=lgA02();return a&&a.hasAttendance?(a.attendance||[]).filter(lgPresPending).sort((x,y)=>(y.date||"").localeCompare(x.date||"")||y.row-x.row):[]}
 const lgPresSub=r=>"אין שעת יציאה. אישור רק בלחיצה (לא לפי שעון). שורה "+r.row;
 function lgPresenceBar(){
