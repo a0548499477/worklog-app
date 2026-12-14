@@ -435,7 +435,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.43.0";
+const CLIENT_VER="v3.43.1";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -1633,6 +1633,52 @@ function vSec(){
   <div class="sec-grid">${list.length?list.map(secCard).join(""):'<p class="empty">לא נמצאו סעיפים.</p>'}</div>`;
 }
 const secById=id=>(SB&&SB.sections||[]).find(s=>s.id===id);
+/* v3.43.1: אישור בתוך הדף במקום confirm() של הדפדפן. confirm() לא תמיד מופיע (או חוזר false) ב-iframe של Apps Script ובחלק מהדפדפנים / הוובוויו בטלפון —
+   ואז לחיצה על «שלח» לא עשתה כלום. המודאל הוא שכבה קבועה מעל כל הדף (גם מעל <dialog>), עם הטקסט, ובשליחה — גם הקבוצה והטקסט שיישלח. */
+let CFM=null;
+function uiConfirm(msg,o){
+  o=o||{};
+  if(typeof document.createElement!=="function"||!document.body||typeof document.body.appendChild!=="function"){
+    try{return Promise.resolve(!!confirm(msg))}catch(e){return Promise.resolve(false)}
+  }
+  if(CFM)return Promise.resolve(null);
+  return new Promise(resolve=>{
+    const el=document.createElement("dialog");
+    el.id="cfmBg";el.setAttribute("dir","rtl");
+    el.style.cssText="position:fixed;inset:0;z-index:2147483000;background:rgba(11,33,55,.55);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box";
+    const send=!!o.send;
+    const box='<div role="dialog" aria-modal="true" aria-labelledby="cfmTitle" id="cfmBox" style="background:var(--card,#fff);color:var(--ink,#111);border-radius:16px;max-width:520px;width:100%;max-height:90vh;max-height:90dvh;overflow:auto;padding:16px;box-shadow:0 24px 60px rgba(11,33,55,.35);text-align:right">'+
+      '<h3 id="cfmTitle" style="margin:0 0 8px">'+(send?"אישור שליחה":"אישור")+'</h3>'+
+      '<div id="cfmMsg" style="white-space:pre-wrap;margin:0 0 8px">'+esc(msg)+'</div>'+
+      (o.group?'<div class="sub" id="cfmGroup" style="margin:0 0 6px">קבוצה: <b>«'+esc(o.group)+'»</b>'+(o.foreman?' · '+esc(o.foreman):"")+'</div>':"")+
+      (o.ar!=null?'<div class="sub">הטקסט שיישלח (בערבית):</div><div id="cfmAr" dir="rtl" style="white-space:pre-wrap;border:1px solid #ccd;border-radius:10px;padding:8px;margin:2px 0 8px;background:rgba(0,0,0,.03)">'+esc(o.ar)+'</div>':"")+
+      (o.warns&&o.warns.length?o.warns.map(w=>'<div class="note" id="cfmWarn" style="border-color:var(--warn);color:var(--warn);margin:6px 0;font-weight:bold">⚠ '+esc(w)+'</div>').join(""):"")+
+      (o.block?'<div class="note" id="cfmBlock" style="border-color:var(--warn);color:var(--warn);margin:6px 0">'+esc(o.block)+'</div>':"")+
+      (o.he?'<div class="sub">בעברית (לידיעה):</div><div id="cfmHe" style="white-space:pre-wrap;margin:2px 0 8px;color:var(--mute,#555)">'+esc(o.he)+'</div>':"")+
+      '<div class="row" style="gap:8px;margin-top:10px;justify-content:flex-start"><button class="btn primary" type="button" data-cfm-ok id="cfmOk"'+(o.block?' disabled aria-disabled="true"':'')+'>'+(send?"אשר שליחה":"אישור")+'</button><button class="btn" type="button" data-cfm-no id="cfmNo">ביטול</button></div></div>';
+    el.innerHTML=box;
+    const done=v=>{if(!CFM||CFM.el!==el)return;CFM=null;try{document.removeEventListener("keydown",onKey,true)}catch(e){}try{if(el.open&&el.close)el.close()}catch(eC){}try{el.remove()}catch(e){}resolve(v)};
+    const onKey=ev=>{if(ev.key==="Escape"){ev.preventDefault();ev.stopPropagation();done(false)}};
+    el.addEventListener("click",ev=>{
+      const t=ev.target;
+      if(t&&t.closest&&t.closest("[data-cfm-ok]")){ev.preventDefault();ev.stopPropagation();if(o.block)return;return done(true)}
+      if(t===el||(t&&t.closest&&t.closest("[data-cfm-no]"))){ev.preventDefault();ev.stopPropagation();return done(false)}
+    });
+    document.addEventListener("keydown",onKey,true);
+    el.addEventListener("cancel",ev=>{ev.preventDefault();done(false)});
+    document.body.appendChild(el);
+    // <dialog> פתוח נמצא ב«שכבה העליונה» של הדפדפן — חלון אישור רגיל היה מוסתר מאחוריו ולא ניתן ללחיצה
+    try{if(typeof el.showModal==="function"){el.showModal();el.style.border="0";el.style.maxWidth="none";el.style.maxHeight="none";el.style.width="100%";el.style.height="100%";el.style.margin="0";el.style.color="inherit"}else if(el.show)el.show()}catch(eS){}
+    CFM={el,resolve};
+    try{const ok=el.querySelector("#cfmOk");ok&&ok.focus()}catch(e){}
+  });
+}
+/* v3.43.1: הודעת מצב של שליחה בתוך החלון (לא רק toast שנעלם) */
+function sendMsgHtml(m){
+  if(!m)return "";
+  const err=m.kind==="err";
+  return '<div class="note" id="send-msg" role="status" style="margin:6px 0;'+(err?"border-color:var(--warn);color:var(--warn)":"")+'">'+esc(m.text)+(m.retry?' <button class="btn sm" type="button" data-send-retry="'+esc(m.retry)+'">🔁 נסה שוב</button>':"")+'</div>';
+}
 function secDlg(html){$("#dlgBody").innerHTML=permStrip(html);$("#dlg").showModal()}
 const dlgHead=t=>`<div class="row sp"><h2 style="margin:0">${t}</h2><button class="btn sq" data-x aria-label="סגור" type="button">×</button></div>`;
 /* v3.12: «בהסכם» בטופס — שלוש אפשרויות, «לבדיקה» פעם אחת (השרת עדיין מקבל 'בדיקה' משורות ישנות) */
@@ -1749,7 +1795,7 @@ async function secAct(label,call){
 }
 const numIn=id=>{const v=$("#"+id).value.trim();return v===""?"":Number(v)};
 const changedOr=(v,cur)=>v===""||(cur!=null&&+v===+cur)?"":v;
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-prl-reload],[data-sec-refresh],[data-sec-add],[data-sec-ag],[data-sa-ag],[data-sec-doc],[data-sdoc-pick],[data-sdoc-save],[data-sec-ok],[data-sec-prog],[data-sec-dates],[data-sec-rm],[data-sec-save-add],[data-sec-save-dates],[data-sec-save-prog],[data-sec-save-rm],[data-at-reload],[data-qx-reload],[data-fin-reload]");if(!b)return;
   if(b.hasAttribute("data-prl-reload")){return loadPrl(true)}
   if(b.hasAttribute("data-fin-reload")){FINerr="";softRender();return loadFin("cache")}
@@ -1761,7 +1807,7 @@ document.addEventListener("click",e=>{
   if(secSaving)return toast("שומר כבר: "+secSaving+"… רגע");
   if(b.hasAttribute("data-sec-add"))return openSecAdd();
   const d=b.dataset;
-  if(d.secOk){const s=secById(d.secOk);if(!confirm("לאשר את "+d.secOk+"?\n"+(s?s.desc:"")+"\nנרשם בלשונית «סעיפים – מעקב»"+(SB.billing&&SB.billing.usable&&s&&s.blockQty!=null?" ובעמודת הסטטוס של העדכון האחרון":"")+"."))return;return secAct("מאשר את "+d.secOk,()=>run("secApprove",d.secOk))}
+  if(d.secOk){const s=secById(d.secOk);if(!(await uiConfirm("לאשר את "+d.secOk+"?\n"+(s?s.desc:"")+"\nנרשם בלשונית «סעיפים – מעקב»"+(SB.billing&&SB.billing.usable&&s&&s.blockQty!=null?" ובעמודת הסטטוס של העדכון האחרון":"")+".")))return;return secAct("מאשר את "+d.secOk,()=>run("secApprove",d.secOk))}
   if(d.secDoc)return openSecDoc(d.secDoc);
   if(d.sdocPick!=null){const it=SDF&&SDF.items&&SDF.items[+d.sdocPick];if(it){$("#sdoc-url").value=it.url;$("#sdoc-label").value=it.label}return}
   if(b.hasAttribute("data-sdoc-save")){const id=SDF&&SDF.id,url=($("#sdoc-url").value||"").trim(),label=($("#sdoc-label").value||"").trim();
@@ -1785,7 +1831,7 @@ document.addEventListener("click",e=>{
     if(p!==""&&(p<0||p>100))return toast("אחוז בין 0 ל-100",true);
     if(q===""&&p===""&&pr===""&&!nt)return toast("לא שינית כלום");
     return secAct("שומר התקדמות ל-"+id,()=>run("secSaveProgress",id,q,p,nt,{price:pr,expect:{qty:x.qty??"",pct:x.pct??"",note:x.note??"",price:x.price??""}}))}
-  if(d.secSaveRm){const id=d.secSaveRm;if(!confirm(isAdmin()?"למחוק את "+id+" לגמרי מהגיליון?\nהשורה תימחק (גיבוי נשמר ב«תיעוד שינויים – אפליקציה»). אם יש תקבולים מקושרים לסעיף — הוא רק יסומן «הוסר».":"לסמן את "+id+" כ«הוסר»? השורה לא תימחק."))return;return secAct("מסמן הסרה ל-"+id,()=>run("secRemoveSection",id,$("#sr-why").value.trim()))}
+  if(d.secSaveRm){const id=d.secSaveRm;if(!(await uiConfirm(isAdmin()?"למחוק את "+id+" לגמרי מהגיליון?\nהשורה תימחק (גיבוי נשמר ב«תיעוד שינויים – אפליקציה»). אם יש תקבולים מקושרים לסעיף — הוא רק יסומן «הוסר».":"לסמן את "+id+" כ«הוסר»? השורה לא תימחק.")))return;return secAct("מסמן הסרה ל-"+id,()=>run("secRemoveSection",id,$("#sr-why").value.trim()))}
 });
 /* ----- v3.7: הרשאות. השרת אוכף; כאן רק מסתירים מה שאסור ----- */
 const PERM_BTN={"data-exp-ok":"exp.approve","data-exp-no":"exp.reject","data-exp-save":"exp.amount","data-approve":"journal.approve","data-ot":"journal.ot","data-save":"journal.edit","data-ask":"journal.ask","data-close":"check.close","data-qx-ok":"x.approve","data-sec-ok":"sec.approve","data-sec-add":"sec.add","data-sec-rm":"sec.remove","data-sec-dates":"sec.dates","data-sec-prog":"sec.progress","data-att-mark":"att.mark","data-del":"admin.only","data-chk-na":"admin.only","data-ot-ok":"admin.only","data-otr":"admin.only","data-otp":"admin.only","data-rej":"admin.only","data-chk-ok":"check.close","data-chk-no":"check.close","data-stay-ok":"admin.only","data-stay-no":"admin.only","data-chk-pick":"admin.only","data-chk-ans":"admin.only","data-pay-set":"admin.only"};
@@ -2138,7 +2184,7 @@ document.addEventListener("change",ev=>{
   const t=ev.target;if(!t||!t.id||!dwOn())return;
   const el=document.querySelector&&document.querySelector('[data-dw-for="'+t.id+'"]');if(el)el.textContent=dwFmt(String(t.value||""));
 });
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-lgpd-open],[data-lgpd-save]");if(!b||!LG||!isLedger())return;
   if(!lgPriceOk())return toast("פעולה של הבעלים בלבד",true);
   if(b.hasAttribute("data-lgpd-open"))return openLgPaid(b.dataset.lgpdOpen);
@@ -2146,7 +2192,7 @@ document.addEventListener("click",e=>{
   if(!LG.expPaidCol)return toast("חסרה העמודה «תאריך תשלום»",true);
   const el=document.getElementById("lgpd-date"),dv=el?String(el.value||"").trim():"";
   if(!valid(dv))return toast("תאריך תשלום לא תקין",true);
-  if(!confirm("לסמן את "+f.id+" כשולם ב-"+dwFmt(dv)+"?"))return;
+  if(!(await uiConfirm("לסמן את "+f.id+" כשולם ב-"+dwFmt(dv)+"?")))return;
   $("#dlg").close();
   return lgAct(f.id+" · שולם",()=>run("ledgerMarkExpensePaid",f.id,dv).then(r=>{LGPD=null;return r}),b,"paid:"+f.id);
 });
@@ -2277,7 +2323,7 @@ function openLgEditPres(row){
   <label class="f" style="margin-top:8px"><span>הערה</span><input id="lge-note" maxlength="500" value="${esc(r.notes||"")}"></label>
   <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-lge-save>שמור</button>${lgPriceOk()?`<button class="btn" type="button" data-lgd-open="${r.row}">שינוי מחיר</button>`:""}<button class="btn" type="button" data-x>ביטול</button></div>`);
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-lgd3],[data-lgpy],[data-lge-save],[data-lge-pay]");if(!b||!LG||!isLedger())return;
   const d=b.dataset;
   if(!canLgWrite())return toast("פעולה של מנהל בלבד",true);
@@ -2286,7 +2332,7 @@ document.addEventListener("click",e=>{
     const id=d.lgpy,w=d.v,x=(LG.expenses||[]).find(y=>y.id===id);
     if(x&&lgPayerOf(x)===w)return;
     const q=w==="חנוך"?"חנוך שילם / החזיר לעלא את "+id+"? החוב לעלא יתבטל. הסכום ללקוח לא משתנה.":"לסמן שעלא שילם את "+id+"? עלא זכאי להחזר. הסכום ללקוח לא משתנה.";
-    if(!confirm(q))return;
+    if(!(await uiConfirm(q)))return;
     return lgAct(id+" · שילם: "+w,()=>run("ledgerSetExpensePayer",id,w),b,"payer:"+id);
   }
   if(d.lgd3){
@@ -2295,20 +2341,20 @@ document.addEventListener("click",e=>{
       const el=document.getElementById("lgca-"+id),ans=el?String(el.value||"").trim():"";
       if(a==="edit")return openLgEditCheck(id);
       const dec=a==="ok"?"מאושר":"לא מאושר";
-      if(a==="no"&&!confirm("לסמן «לא מאושר» ל-"+id+"? השורה לא נמחקת, רק מסומנת «בוטל»."))return;
+      if(a==="no"&&!(await uiConfirm("לסמן «לא מאושר» ל-"+id+"? השורה לא נמחקת, רק מסומנת «בוטל».")))return;
       return lgAct(id+" · "+dec,()=>run("ledgerDecideCheck",id,dec,ans),b,"ck:"+id);
     }
     if(k==="ex"){
       if(a==="edit")return openLgEditExp(id);
-      if(a==="ok"){if(!confirm("לאשר את "+id+"? ההוצאה תיספר ללקוח."))return;return lgAct(id+" · מאושר",()=>run("ledgerSetExpenseStatus",id,"מאושר"),b,"st:"+id)}
-      if(!confirm("לסמן «לא מאושר» ל-"+id+"? ההוצאה לא נמחקת, רק מסומנת «בוטל» ולא תיספר בסכומים."))return;
+      if(a==="ok"){if(!(await uiConfirm("לאשר את "+id+"? ההוצאה תיספר ללקוח.")))return;return lgAct(id+" · מאושר",()=>run("ledgerSetExpenseStatus",id,"מאושר"),b,"st:"+id)}
+      if(!(await uiConfirm("לסמן «לא מאושר» ל-"+id+"? ההוצאה לא נמחקת, רק מסומנת «בוטל» ולא תיספר בסכומים.")))return;
       return lgAct(id+" · לא מאושר",()=>run("ledgerSetExpenseStatus",id,"בוטל"),b,"st:"+id);
     }
     if(k==="pr"){
       const row=+id,dt=d.d,w=d.w;
       if(a==="edit")return openLgEditPres(row);
-      if(a==="ok"){if(!confirm("לאשר נוכחות של "+w+" ב-"+dt+"? (אין שעת יציאה)"))return;return lgAct("אושרה נוכחות · "+w,()=>run("ledgerApprovePresence",row,dt,w),b,"pres:"+row)}
-      if(!confirm("לסמן «לא מאושר» לנוכחות של "+w+" ב-"+dt+"? השורה לא נמחקת, רק מסומנת «בוטל». נוסחאות השכר בגיליון לא משתנות."))return;
+      if(a==="ok"){if(!(await uiConfirm("לאשר נוכחות של "+w+" ב-"+dt+"? (אין שעת יציאה)")))return;return lgAct("אושרה נוכחות · "+w,()=>run("ledgerApprovePresence",row,dt,w),b,"pres:"+row)}
+      if(!(await uiConfirm("לסמן «לא מאושר» לנוכחות של "+w+" ב-"+dt+"? השורה לא נמחקת, רק מסומנת «בוטל». נוסחאות השכר בגיליון לא משתנות.")))return;
       return lgAct("נוכחות · לא מאושר · "+w,()=>run("ledgerRejectPresence",row,dt,w),b,"presno:"+row);
     }
     if(k==="pb"){return lgPriceOk()?openLgDay(+id):toast("פעולה של הבעלים בלבד",true)}
@@ -2324,7 +2370,7 @@ document.addEventListener("click",e=>{
       const am=lgDlgVal("lge-amount");
       if(am!==""&&!(Number(am)>0))return toast("סכום לא תקין",true);
       const o={supplier:lgDlgVal("lge-supplier"),desc:lgDlgVal("lge-desc"),category:lgDlgVal("lge-category"),amount:am,payer:E.payer||"",notes:lgDlgVal("lge-notes")};
-      if(!confirm("לשמור שינויים ב-"+E.id+"?"))return;
+      if(!(await uiConfirm("לשמור שינויים ב-"+E.id+"?")))return;
       call=()=>run("ledgerEditExpense",E.id,o);label=E.id+" · עודכן";
     }else if(E.kind==="pr"){
       const o={start:lgDlgVal("lge-start"),end:lgDlgVal("lge-end"),note:lgDlgVal("lge-note")};
@@ -2337,7 +2383,7 @@ document.addEventListener("click",e=>{
 function lgAct(label,call,b,key){
   return act(res=>(res&&res.message)||label,call,{btn:b,key:"lg:"+key,noRefresh:true,done:()=>{if(isLedger())loadLedger(true);else lateWlReload()}});
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-lg-page],[data-lg-add],[data-lgf-cat],[data-lgf-vat],[data-lgf-m],[data-lgf-p],[data-lgf-t],[data-lgf-save],[data-lg-st],[data-lg-close],[data-lgp-add],[data-lgp-save],[data-lgd-reload],[data-lgex],[data-lgex-go],[data-lgpr],[data-lgpr-all],[data-lgpr-go],[data-lgpay-add],[data-lgpay-edit],[data-lgpay-save],[data-lgpay-split],[data-lgpay-reload],[data-lgex-all],[data-lg-vat],[data-lgp-ok]");if(!b||!LG)return;
   const d=b.dataset;
   if(d.lgPage!=null){LGpage=Math.max(0,LGpage+ +d.lgPage);render();scrollTo(0,0);return}
@@ -2357,7 +2403,7 @@ document.addEventListener("click",e=>{
     $("#dlg").close();
     return act(res=>(res&&res.message)||"נוספה הוצאה",()=>run("ledgerAddExpense",obj),{btn:b,key:"lg:add",noRefresh:true,done:()=>{LGF=null;if(isLedger())loadLedger(true)}});
   }
-  if(d.lgSt){const id=d.lgId,st=d.lgSt;if(!confirm((st==="בוטל"?"לבטל את ":"לאשר את ")+id+"?"+(st==="בוטל"?" ההוצאה לא תיספר בסכומים.":"")))return;
+  if(d.lgSt){const id=d.lgId,st=d.lgSt;if(!(await uiConfirm((st==="בוטל"?"לבטל את ":"לאשר את ")+id+"?"+(st==="בוטל"?" ההוצאה לא תיספר בסכומים.":""))))return;
     return lgAct(id+" · "+st,()=>run("ledgerSetExpenseStatus",id,st),b,"st:"+id)}
   if(b.hasAttribute("data-lgex")){const id=b.getAttribute("data-lgex");if(b.checked)LGEX[id]=1;else delete LGEX[id];return}
   if(b.hasAttribute("data-lgex-all")){lgPending().forEach(e=>LGEX[e.id]=1);return render()}
@@ -2369,7 +2415,7 @@ document.addEventListener("click",e=>{
     const f=LGPF;if(!f)return;
     const o={date:f.date,payer:f.payer,amount:f.amount===""?"":Number(f.amount),method:f.method,ref:f.ref||"",note:f.note||""};
     if(!o.date)return toast("חסר תאריך",true);if(o.amount===""||!(o.amount>0))return toast("סכום לא תקין",true);
-    if(!confirm((f.row?"לעדכן":"להוסיף")+" תשלום ₪"+o.amount+" · "+o.payer+"?"))return;
+    if(!(await uiConfirm((f.row?"לעדכן":"להוסיף")+" תשלום ₪"+o.amount+" · "+o.payer+"?")))return;
     $("#dlg").close();
     if(!f.row)return lgPayAdd(b,o);
     return lgAct("נשמר תשלום",()=>run("ledgerUpdatePayment",f.row,f.before,o).then(r=>{LGPAY=null;LGPF=null;return r}),b,"pay:"+f.row);
@@ -2381,7 +2427,7 @@ document.addEventListener("click",e=>{
     const na=Number(sa),nb=Number(sb);
     if(sa===""||sb===""||!isFinite(na)||!isFinite(nb)||na<0||nb<0||na>100||nb>100)return toast("שני אחוזים בין 0 ל-100, או שניהם ריקים",true);
     if(Math.abs(na+nb-100)>0.01)return toast("האחוזים חייבים להסתכם ל-100% (עכשיו "+Math.round((na+nb)*100)/100+"%)",true);
-    if(!confirm("לשמור אחוזי חלוקה "+na+"% / "+nb+"%?"))return;
+    if(!(await uiConfirm("לשמור אחוזי חלוקה "+na+"% / "+nb+"%?")))return;
     return lgAct("נשמרו אחוזי חלוקה",()=>run("ledgerSavePaymentSplit",Math.round(na*100)/10000,Math.round(nb*100)/10000).then(r=>{LGPAY=null;return r}),b,"split");
   }
   if(b.hasAttribute("data-lgpr")){const k=b.getAttribute("data-lgpr");if(b.checked)LGPR[k]=1;else delete LGPR[k];return}
@@ -2389,19 +2435,19 @@ document.addEventListener("click",e=>{
   if(b.hasAttribute("data-lgpr-go")){
     const L=lgPendingPresence().filter(r=>LGPR[r.row]);
     if(!L.length)return toast("לא נבחרו ימי נוכחות",true);
-    if(!confirm("לאשר נוכחות ל-"+L.length+" ימים נבחרים? (אין שעת יציאה)"))return;
+    if(!(await uiConfirm("לאשר נוכחות ל-"+L.length+" ימים נבחרים? (אין שעת יציאה)")))return;
     return lgAct("אושרה נוכחות · "+L.length+" ימים",()=>L.reduce((p,r)=>p.then(()=>run("ledgerApprovePresence",r.row,r.date,r.worker)),Promise.resolve()),b,"presN:"+L.map(r=>r.row).join(",")).then(r=>{LGPR={};return r});
   }
   if(b.hasAttribute("data-lgex-go")){
     const ids=Object.keys(LGEX).filter(k=>LGEX[k]);
     if(!ids.length)return toast("לא נבחרו הוצאות",true);
-    if(!confirm("לאשר "+ids.length+" הוצאות נבחרות? הן ייספרו ללקוח."))return;
+    if(!(await uiConfirm("לאשר "+ids.length+" הוצאות נבחרות? הן ייספרו ללקוח.")))return;
     return lgAct("אושרו "+ids.length+" הוצאות",()=>run("ledgerApproveExpenses",ids),b,"ex:"+ids.join(",")).then(r=>{LGEX={};return r});
   }
-  if(d.lgVat){const id=d.lgVat,on=!!b.checked;if(!confirm((on?"לסמן ":"לבטל סימון ")+"«כולל מע״מ» ב-"+id+"?")){b.checked=!on;return}
+  if(d.lgVat){const id=d.lgVat,on=!!b.checked;if(!(await uiConfirm((on?"לסמן ":"לבטל סימון ")+"«כולל מע״מ» ב-"+id+"?"))){b.checked=!on;return}
     return lgAct(id+" · כולל מע״מ: "+(on?"כן":"לא"),()=>run("ledgerSetExpenseVatIncl",id,on?"כן":"לא"),b,"vat:"+id)}
   if(d.lgpOk){const row=Number(d.lgpOk),dt=b.getAttribute("data-d"),w=b.getAttribute("data-w");
-    if(!confirm("לאשר נוכחות של "+w+" ב-"+dt+"? (אין שעת יציאה)"))return;
+    if(!(await uiConfirm("לאשר נוכחות של "+w+" ב-"+dt+"? (אין שעת יציאה)")))return;
     return lgAct("אושרה נוכחות · "+w,()=>run("ledgerApprovePresence",row,dt,w),b,"pres:"+row)}
   if(d.lgClose){const id=d.lgClose,el=document.getElementById("lgca-"+id),ans=el?String(el.value||"").trim():"";
     return lgAct(id+" · טופל",()=>run("ledgerCloseCheck",id,ans),b,"close:"+id)}
@@ -2509,14 +2555,14 @@ function lgSupplierMarkupCard(){
   };
   return `<div class="note" id="lg-supm" style="margin:12px 0"><div class="row sp"><b>אחוז תוספת לגבייה לספק (חנוך בלבד)</b><button class="btn sm" type="button" data-supm-reload>רענון</button></div><p class="sub" style="margin:2px 0 6px">מחיר לגבייה להוצאה = העלות (כולל מע״מ) × (1 + האחוז). הוא נרשם «ממתין לאישור» ולא נכנס לדוח הלקוח עד «אשר מחיר» על ההוצאה. שורות שכבר אושרו לגבייה לא משתנות.</p>${SUPM.length?SUPM.map(row).join(""):'<p class="empty">אין ספקים.</p>'}</div>`;
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-supm-save],[data-supm-clear],[data-supm-reload]");if(!b)return;
   if(b.hasAttribute("data-supm-reload")){SUPMerr="";return loadSupM(true)}
   if(!lgPriceOk())return toast("פעולה של הבעלים בלבד",true);
   const d=b.dataset,clear=d.supmClear!=null,k=clear?+d.supmClear:+d.supmSave,s=SUPM&&SUPM[k];if(!s)return;
   let pct=null;
   if(!clear){const x=document.getElementById("supm-in-"+k);if(!x||x.value==="")return toast("חסר אחוז",true);pct=Number(x.value);if(!(pct>=0&&pct<=500))return toast("אחוז לא תקין (0 עד 500)",true)}
-  if(!confirm(clear?`לבטל את אחוז התוספת לספק «${s.supplier}»? מחירי גבייה ממתינים שחושבו ממנו יימחקו.`:`לשמור אחוז תוספת ${pct}% לספק «${s.supplier}»? ההוצאות שלו יקבלו מחיר לגבייה «ממתין לאישור».`))return;
+  if(!(await uiConfirm(clear?`לבטל את אחוז התוספת לספק «${s.supplier}»? מחירי גבייה ממתינים שחושבו ממנו יימחקו.`:`לשמור אחוז תוספת ${pct}% לספק «${s.supplier}»? ההוצאות שלו יקבלו מחיר לגבייה «ממתין לאישור».`)))return;
   return lgAct("נשמר אחוז · "+s.supplier,async()=>{const r=await run("ledgerSetSupplierMarkup",{supplier:s.supplier,pct:clear?"":pct});await loadSupM(true);return r},b,"supm:"+k);
 });
 
@@ -2594,7 +2640,7 @@ async function lgPayAdd(b,o,force){
     const msg=errHe(e);
     if(/^נראה כפול/.test(msg)){
       LGPSEND=false;if(b){try{b.disabled=false;b.innerHTML=oldHtml}catch(x){}}
-      if(confirm(msg+"\n\nלרשום בכל זאת?"))return lgPayAdd(b,o,true);
+      if((await uiConfirm(msg+"\n\nלרשום בכל זאת?")))return lgPayAdd(b,o,true);
       return openLgPay();
     }
     // שגיאה — לא מכריזים «לא נקלט» לפני שבודקים בשרת (requestId) ורואים אם התשלום נרשם
@@ -2697,10 +2743,10 @@ async function lgNwSend(b,id,kind){
     if(!name)return toast("חסר שם פועל",true);
     if(f.wage===""||!(wage>0))return toast("תעריף פנימי לא תקין",true);
     if(f.bill===""||!(bill>0))return toast("«מחיר לגבייה ליום» הוא שדה חובה",true);
-    if(!confirm("לאשר את "+name+" כפועל?\nתעריף פנימי ₪"+wage+" · מחיר לגבייה ₪"+bill+" ליום · החל מ-"+short(it.dateIso)+"\n"+(it.mode==="fill"?"יתעדכנו התעריף והמחיר בשורה הקיימת ב«פועלים», תיווסף שורה ל«היסטוריית תעריפים», ותאושר הנוכחות של אותו יום.":"תיווסף שורה ב«פועלים» ובהיסטוריית התעריפים, ותירשם ותאושר נוכחות לאותו יום.")))return;
+    if(!(await uiConfirm("לאשר את "+name+" כפועל?\nתעריף פנימי ₪"+wage+" · מחיר לגבייה ₪"+bill+" ליום · החל מ-"+short(it.dateIso)+"\n"+(it.mode==="fill"?"יתעדכנו התעריף והמחיר בשורה הקיימת ב«פועלים», תיווסף שורה ל«היסטוריית תעריפים», ותאושר הנוכחות של אותו יום.":"תיווסף שורה ב«פועלים» ובהיסטוריית התעריפים, ותירשם ותאושר נוכחות לאותו יום."))))return;
     call=()=>run("ledgerApproveNewWorker",{id,requestId:f.requestId,name,wage,bill});okMsg="אושר";
   }else{
-    if(!confirm("לדחות את הדיווח"+(name?" על "+name:"")+"?\nהשורה ב«לבדיקה» תסומן «נדחה» ו«טופל». שום דבר לא נמחק."))return;
+    if(!(await uiConfirm("לדחות את הדיווח"+(name?" על "+name:"")+"?\nהשורה ב«לבדיקה» תסומן «נדחה» ו«טופל». שום דבר לא נמחק.")))return;
     call=()=>run("ledgerRejectNewWorker",{id,requestId:f.rejectId});okMsg="נדחה";
   }
   LGNWBUSY=true;let oldHtml="";
@@ -2793,8 +2839,8 @@ function askStatHtml(z,id){
   if(!z)return "";const g=esc(z.group||((ASKD.d&&ASKD.d.cfg)||{}).group||"");
   if(z.status==="pending"||z.status==="sending")return '<div class="sub">⏳ ממתין · נקלט '+esc(z.at||"")+(z.workerDown?' · <b>⚠ השולח במחשב לא מחובר כרגע — לא יצא כלום</b>':' · עוד לא נשלח, מחכים לאישור מהשולח')+'</div>';
   if(z.status==="sent")return '<div class="sub">✓ נשלח ל«'+g+'» · '+esc(z.doneAt||"")+'</div>';
-  if(z.status==="failed")return '<div class="sub" style="color:var(--warn)">✗ נכשל · '+esc(z.reason||"סיבה לא ידועה")+(z.paused?"":(z.uncertain?' · ייתכן שההודעה כבר יצאה — בדוק בקבוצה':' · לא נשלח'))+' <button class="btn sm" type="button" data-ask-retry="'+esc(id)+'">🔁 נסה שוב</button></div>';
-  if(z.status==="cancelled")return '<div class="sub">לא נשלח – בוטל'+(z.reason&&z.reason!=="לא נשלח – בוטל"?' · '+esc(z.reason):"")+'</div>';
+  if(z.status==="failed")return '<div class="sub" style="color:var(--warn)">✗ נכשל · '+esc(z.reason||"סיבה לא ידועה")+(z.paused?"":(z.uncertain?' · ייתכן שההודעה כבר יצאה — בדוק בקבוצה':' · לא נשלח'))+' <button class="btn sm" type="button" data-ask-resend="'+esc(id)+'" data-ask-retry="'+esc(id)+'">🔁 שלח שוב</button></div>';
+  if(z.status==="cancelled")return '<div class="sub">לא נשלח – בוטל'+(z.reason&&z.reason!=="לא נשלח – בוטל"?' · '+esc(z.reason):"")+' <button class="btn sm" type="button" data-ask-resend="'+esc(id)+'" data-ask-retry="'+esc(id)+'">🔁 שלח שוב</button></div>';
   return '<div class="sub">סטטוס לא ידוע</div>';
 }
 function askRowHtml(x,short_){
@@ -2808,11 +2854,11 @@ function askCard(){
   askLoad();
   const d=ASKD.d,items=(d&&d.items)||[];
   const body=ASKD.err?'<p class="sub">לא נטען: '+esc(ASKD.err)+' <button class="btn sm" type="button" data-ask-reload>🔁 נסה שוב</button></p>':(!d?'<p class="sub">טוען…</p>':(items.length?items.slice(0,3).map(x=>askRowHtml(x,true)).join(""):'<p class="sub">עוד לא נשלחו שאלות לעלאא ב־21 הימים האחרונים.</p>'));
-  return '<div class="note" id="ask-card" style="margin:10px 0"><div class="row sp"><b>💬 שאלות לעלאא</b>'+askBtn(today())+'</div>'+body+'</div>';
+  return '<div class="note" id="ask-card" style="margin:10px 0"><div class="row sp"><b>💬 שאלות לעלאא</b>'+askBtn(today())+'</div>'+sendMsgHtml(ASK?null:ASK_PAGE_MSG)+body+'</div>';
 }
 function askOpen(date){
   if(!isOwnerMe())return;
-  ASK={date:date||today(),he:"",ar:"",reqId:askNewId(),tr:false};
+  ASK={date:date||today(),he:"",ar:"",reqId:askNewId(),tr:false,msg:null};ASK_PAGE_MSG=null;
   paintAsk();
   askLoad(true).then(()=>{if(ASK&&$("#dlg").open){paintAsk();if(((ASKD.d&&ASKD.d.items)||[]).some(x=>ASK_ST_BUSY(x.send)))askPoll()}});
 }
@@ -2825,16 +2871,16 @@ function paintAsk(){
   const d=ASKD.d||{},cfg=d.cfg||null,day=(d.items||[]).filter(x=>x.date===f.date);
   const busy=day.some(x=>ASK_ST_BUSY(x.send));
   const ok=cfg&&cfg.ok,greet=ok?'<div class="sub" dir="rtl" style="margin:2px 0">مرحبا '+esc(cfg.foremanAr)+' 🙏 <span class="sub">(נוסף אוטומטית בתחילת ההודעה)</span></div>':"";
-  const sendBtn=!cfg?'<button class="btn" type="button" disabled>טוען…</button>':(!ok?'<button class="btn" type="button" disabled>✉️ '+esc(cfg.reason||"אין קבוצה מוגדרת לאתר")+'</button>':(cfg.shabbat?'<button class="btn" type="button" disabled>✉️ שבת — לא שולחים</button>':'<button class="btn primary" type="button" data-ask-send>שלח</button>'));
+  const sendBtn=!cfg?'<button class="btn" type="button" disabled>טוען…</button>':(!ok?'<button class="btn" type="button" disabled>✉️ '+esc(cfg.reason||"אין קבוצה מוגדרת לאתר")+'</button>':(cfg.shabbat?'<button class="btn" type="button" disabled>✉️ שבת — לא שולחים</button>':'<button class="btn primary" type="button" data-ask-send'+(ASK_SENDING?' disabled aria-busy="true"':'')+'>'+(ASK_SENDING?"⏳ שולח…":"שלח")+'</button>'));
   secDlg(dlgHead("💬 שאלה לעלאא · "+esc(short(f.date)))+
   '<p class="sub">פנימי לחנוך בלבד — לא מוצג ללקוח.'+(ok?' נשלח ל«'+esc(cfg.group)+'» · '+esc(cfg.foremanHe)+' ('+esc(cfg.label||"")+').':"")+' נשלח רק בלחיצה על «שלח» — לחיצה אחת = שליחה אחת; «נשלח ✓» רק אחרי שהשולח אישר. לא בשבת.</p>'+
   '<label class="f"><span>תאריך</span><input id="ask-date" type="date" value="'+esc(f.date)+'"></label>'+
   (day.length?'<details open class="more"><summary>הודעות ביום הזה ('+day.length+')</summary>'+day.map(x=>askRowHtml(x,false)).join("")+'</details>':"")+
   '<label class="f"><span>שאלה / משימה בעברית</span><textarea id="ask-he" rows="4" maxlength="600" placeholder="כתוב כאן חופשי…">'+esc(f.he)+'</textarea></label>'+
-  '<div class="row" style="gap:6px;margin:6px 0"><button class="btn" type="button" data-ask-tr'+(f.tr?" disabled":"")+'>'+(f.tr?"מתרגם…":"🌐 תרגם לערבית")+'</button></div>'+
+  '<div class="row" style="gap:6px;margin:6px 0"><button class="btn" type="button" data-ask-tr'+(f.tr?" disabled":"")+'>'+(f.tr?"מתרגם…":"🌐 תרגם מחדש")+'</button></div>'+
   greet+
-  '<label class="f"><span>בערבית (ניתן לעריכה לפני שליחה)</span><textarea id="ask-ar" rows="4" dir="rtl" maxlength="600">'+esc(f.ar)+'</textarea></label>'+
-  '<div class="row" style="gap:6px;margin-top:8px">'+sendBtn+'</div>'+(busy?'<p class="sub">יש הודעה שממתינה לשליחה ביום הזה — אפשר לשלוח עוד הודעה רק אחרי שהיא נשלחה.</p>':""));
+  '<label class="f"><span>בערבית (ניתן לעריכה לפני שליחה)</span><textarea id="ask-ar" rows="4" dir="rtl" maxlength="600">'+esc(f.ar)+'</textarea></label><div id="ask-warn">'+arWarnHtml(f,f.he,f.ar,"ask")+'</div>'+
+  '<div class="row" style="gap:6px;margin-top:8px">'+sendBtn+'</div>'+sendMsgHtml(f.msg)+(busy?'<p class="sub">יש הודעה שממתינה לשליחה ביום הזה — אפשר לשלוח עוד הודעה רק אחרי שהיא נשלחה.</p>':""));
 }
 let ASK_POLL_N=0;
 function askPoll(){
@@ -2847,41 +2893,153 @@ function askPoll(){
     }).catch(()=>{});
   },3000);
 }
-function askDoSend(o,b){
-  return act(res=>(res&&res.message)||"הבקשה נקלטה — ממתין לשליחה",()=>run("askAlaaSend",o).then(r=>{
-    if(ASK){ASK.he="";ASK.ar="";ASK.reqId=askNewId()}
-    return askLoad(true).then(()=>{if(ASK&&$("#dlg").open)paintAsk();askPoll();return r});
-  }),{btn:b,key:"ask:"+o.reqId,noRefresh:true,done:()=>{}});
+/* v3.43.1: שליחה עם מצב ברור על המסך. כישלון / רשת / timeout = «✗ לא נשלח» + סיבה + «🔁 נסה שוב» (אותו reqId — לא נוצרת בקשה כפולה). נעילה בזמן הקריאה. */
+let ASK_SENDING=false,ASK_PAGE_MSG=null;
+function askMsgSet(m){if(ASK)ASK.msg=m;else ASK_PAGE_MSG=m}
+function askRepaint(){try{if(ASK&&$("#dlg").open)paintAsk();else askPaintPage()}catch(e){}}
+async function askSendRun(o){
+  if(ASK_SENDING){askMsgSet({kind:"info",text:"⏳ השליחה כבר רצה — רגע"});askRepaint();return}
+  ASK_SENDING=true;askMsgSet({kind:"info",text:"⏳ שולח לשרת…"});askRepaint();
+  try{
+    const r=await run("askAlaaSend",o);
+    if(r&&typeof r==="object"&&r.ok===false)throw new Error(r.message||"השרת דחה את השליחה");
+    if(ASK&&!o.retryOf){ASK.he="";ASK.ar="";ASK.reqId=askNewId()}
+    askMsgSet({kind:"ok",text:"⏳ הבקשה נקלטה — ממתין לשליחה"});
+    try{await askLoad(true)}catch(e){}
+    askRepaint();askPoll();
+  }catch(e){
+    askMsgSet({kind:"err",text:"✗ לא נשלח · "+errHe(e),retry:"ask",o:o});
+    askRepaint();
+  }finally{ASK_SENDING=false;askRepaint()}
+}
+function hhmm_(t){const m=String(t||"").match(/(\d{1,2}:\d{2})/);return m?m[1]:String(t||"")}
+function sentWarn_(list){const s=(list||[]).filter(z=>z&&z.status==="sent");if(!s.length)return "";const z=s[s.length-1];return "כבר נשלחה הודעה בנושא הזה ב-"+hhmm_(z.doneAt||z.at)+" — לשלוח שוב?"}
+function sendWarns_(ar,sentList,extraWarn){const w=[];const sw=sentWarn_(sentList);if(sw)w.push(sw);if(hasHe_(ar))w.push("יש אותיות בעברית בטקסט הערבי — בדוק לפני שליחה");(extraWarn||[]).forEach(x=>w.push(x));return w}
+function askSentList(date){return ((ASKD.d&&ASKD.d.items)||[]).filter(x=>x.date===date).map(x=>x.send)}
+function askSendConfirm(cfg,ar,he,extra,warns,block){
+  return uiConfirm("לשלוח עכשיו ל"+(cfg.foremanHe||"מנהל העבודה")+"?"+(extra||""),{send:true,group:cfg.group||"",foreman:cfg.foremanHe||"",ar:"مرحبا "+(cfg.foremanAr||"")+" 🙏\n"+ar,he:"שלום "+(cfg.foremanHe||"")+" 🙏\n"+he,warns:warns||[],block:block||""});
 }
 document.addEventListener("change",e=>{
   if(!ASK||e.target.id!=="ask-date")return;askRead();paintAsk();
 });
-document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-ask-open],[data-ask-send],[data-ask-tr],[data-ask-retry],[data-ask-reload]");if(!b)return;
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-ask-open],[data-ask-send],[data-ask-tr],[data-ask-retry],[data-ask-reload],[data-ask-resend],[data-send-retry]");if(!b)return;
   const d=b.dataset;
+  if(d.sendRetry==="ask"){const m=(ASK&&ASK.msg)||ASK_PAGE_MSG;if(m&&m.o){if(ASK)askRead();return askSendRun(m.o)}askMsgSet({kind:"err",text:"✗ לא נשלח · אין מה לנסות שוב — פתח שוב את «💬 שאלה לעלאא»"});return askRepaint()}
   if(d.askOpen!=null)return askOpen(d.askOpen);
   if(d.askReload!=null){ASKD.err="";return askLoad(true)}
   if(!isOwnerMe())return;
   const cfg=((ASKD.d&&ASKD.d.cfg)||{});
-  if(d.askRetry!=null){
-    const z=((ASKD.d&&ASKD.d.items)||[]).find(q=>q.reqId===d.askRetry);if(!z||!z.send||z.send.status!=="failed")return;
-    if(!cfg.ok)return toast(cfg.reason||"אין קבוצה מוגדרת לאתר",true);
-    if(!confirm("לנסות לשלוח שוב ל"+cfg.foremanHe+" בקבוצה «"+cfg.group+"»? (שליחה אחת)"+(z.send.uncertain?"\n\nשים לב: ייתכן שההודעה הקודמת כבר יצאה. בדוק בקבוצה לפני שליחה חוזרת.":"")))return;
-    return askDoSend({site:SITE,date:z.date,he:z.he,ar:z.ar,reqId:askNewId(),retryOf:z.reqId},b);
+  if(d.askResend!=null||d.askRetry!=null){if(d.askResend==null)d.askResend=d.askRetry;
+    const z=((ASKD.d&&ASKD.d.items)||[]).find(q=>q.reqId===d.askResend);
+    const st=z&&z.send&&z.send.status;
+    if(!z||!(st==="failed"||st==="cancelled")){askMsgSet({kind:"err",text:"✗ לא נשלח · ההודעה כבר לא במצב «לא נשלח» — רענן ובדוק את הסטטוס"});return askRepaint()}
+    if(!ASK||!$("#dlg").open){ASK={date:z.date,he:"",ar:"",reqId:askNewId(),tr:false,msg:null};ASK_PAGE_MSG=null}
+    ASK.date=z.date;ASK.he=z.he||"";ASK.ar=z.ar||"";ASK.heSrc=null;ASK.okHe=null;ASK.retryOf=z.reqId;ASK.reqId=askNewId();
+    ASK.msg={kind:"info",text:"🔁 שליחה חוזרת של הודעה מ-"+(z.at||"")+" — בדוק את הטקסט ולחץ «שלח»"};
+    paintAsk();
+    return trDo("ask");
   }
-  if(!ASK)return;askRead();const f=ASK;
+  if(d.askRetry!=null){
+    const z=((ASKD.d&&ASKD.d.items)||[]).find(q=>q.reqId===d.askRetry);
+    if(!z||!z.send||z.send.status!=="failed"){askMsgSet({kind:"err",text:"✗ לא נשלח · ההודעה כבר לא במצב «נכשל» — רענן ובדוק את הסטטוס"});return askRepaint()}
+    if(!cfg.ok){askMsgSet({kind:"err",text:"✗ לא נשלח · "+(cfg.reason||"אין קבוצה מוגדרת לאתר")});return askRepaint()}
+    if(cfg.shabbat){askMsgSet({kind:"err",text:"✗ לא נשלח · שבת — לא שולחים"});return askRepaint()}
+    if(ASK)askRead();
+    const okR=await askSendConfirm(cfg,z.ar||"",z.he||"",z.send.uncertain?"\n\nשים לב: ייתכן שההודעה הקודמת כבר יצאה. בדוק בקבוצה לפני שליחה חוזרת.":"\n(ניסיון חוזר — שליחה אחת)");
+    if(okR===null)return;
+    if(!okR){askMsgSet({kind:"info",text:"לא נשלח – בוטל על ידך"});return askRepaint()}
+    return askSendRun({site:SITE,date:z.date,he:z.he,ar:z.ar,reqId:askNewId(),retryOf:z.reqId});
+  }
+  if(!ASK){
+    if(d.askSend!=null||d.askTr!=null){ASK_PAGE_MSG={kind:"err",text:"✗ לא נשלח · חלון השאלה לא פתוח — פתח שוב את «💬 שאלה לעלאא»"};askPaintPage();toast("חלון השאלה לא פתוח — פתח שוב",true)}
+    return;
+  }
+  askRead();const f=ASK;
   if(d.askTr!=null){
     if(!String(f.he).trim())return toast("כתוב קודם את ההודעה בעברית",true);
-    f.tr=true;paintAsk();
-    return run("askAlaaTranslate",{text:f.he}).then(r=>{if(ASK===f){askRead();f.ar=r.ar||"";f.tr=false;paintAsk()}}).catch(er=>{f.tr=false;if(ASK===f){askRead();paintAsk()}toast(errText(er),true)});
+    clearTimeout(TR_TIMER);return trDo("ask");
   }
   if(d.askSend!=null){
-    if(!cfg.ok)return toast(cfg.reason||"אין קבוצה מוגדרת לאתר",true);
-    if(!String(f.he).trim())return toast("חסרה הודעה בעברית",true);
-    if(!String(f.ar).trim())return toast("חסרה הודעה בערבית — לחץ «תרגם לערבית» או כתוב ידנית",true);
-    if(!confirm("לשלוח עכשיו ל"+cfg.foremanHe+" בקבוצה «"+cfg.group+"»? (שליחה אחת)"))return;
-    return askDoSend({site:SITE,date:f.date,he:f.he,ar:f.ar,reqId:f.reqId},b);
+    const bad=t=>{f.msg={kind:"err",text:"✗ לא נשלח · "+t};paintAsk();toast(t,true)};
+    if(ASK_SENDING){f.msg={kind:"info",text:"⏳ השליחה כבר רצה — רגע"};return paintAsk()}
+    if(!cfg.ok)return bad(ASKD.d?(cfg.reason||"אין קבוצה מוגדרת לאתר"):"פרטי הקבוצה עוד לא נטענו — נסה שוב בעוד רגע");
+    if(cfg.shabbat)return bad("שבת — לא שולחים");
+    if(!String(f.he).trim())return bad("חסרה הודעה בעברית");
+    if(!String(f.ar).trim())return bad("חסרה הודעה בערבית — לחץ «תרגם לערבית» או כתוב ידנית");
+    if(!f.reqId)f.reqId=askNewId();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date||""))return bad("תאריך לא תקין");
+    if(f.tr)return bad("התרגום עדיין רץ — רגע");
+    const okS=await askSendConfirm(cfg,f.ar,f.he,"\n(שליחה אחת)",sendWarns_("مرحبا "+(cfg.foremanAr||"")+" "+f.ar,askSentList(f.date)),arOutdated(f,f.he)?'הערבית לא מעודכנת — לחץ «תרגם מחדש» או «הערבית נכונה»':"");
+    if(ASK!==f||okS===null)return;
+    if(!okS){f.msg={kind:"info",text:"לא נשלח – בוטל על ידך"};return paintAsk()}
+    return askSendRun({site:SITE,date:f.date,he:f.he,ar:f.ar,reqId:f.reqId,retryOf:f.retryOf||""});
   }
+});
+
+/* ===== v3.43.1: עברית היא הטקסט הראשי — שינוי בעברית מתרגם מחדש לערבית (debounce 1.5 שנ׳) + «תרגם מחדש».
+   ערבית לא מעודכנת = הערבית נוצרה מעברית אחרת ולא אושרה ידנית → «אשר שליחה» חסום. אותיות עבריות בערבית = אזהרה. ===== */
+const hasHe_=s=>/[\u0590-\u05FF]/.test(String(s||""));
+const TR_DEBOUNCE_MS=1500;
+let TR_TIMER=null;
+function trState(f){ // f = ASK או LGLR.ask
+  return f||null;
+}
+function arOutdated(o,he){return !!o&&o.heSrc!=null&&String(he)!==String(o.heSrc)&&o.okHe!==String(he)}
+function arWarnHtml(o,he,ar,kind){
+  let h="";
+  if(o&&o.tr)h+='<div class="sub" id="tr-busy">⏳ מתרגם…</div>';
+  if(arOutdated(o,he))h+='<div class="note" id="tr-stale" style="border-color:var(--warn);color:var(--warn);margin:4px 0">⚠ הערבית לא מעודכנת — העברית השתנתה אחרי התרגום האחרון. לחץ «תרגם מחדש» או «הערבית נכונה». <button class="btn sm" type="button" data-tr-ok="'+kind+'">הערבית נכונה</button></div>';
+  if(hasHe_(ar))h+='<div class="note" id="tr-heleft" style="border-color:var(--warn);color:var(--warn);margin:4px 0">⚠ יש אותיות בעברית בטקסט הערבי (למשל שם בלי שם ערבי ידוע). תקן את הערבית ידנית לפני שליחה.</div>';
+  if(o&&o.trErr)h+='<div class="sub" style="color:var(--warn)">התרגום נכשל: '+esc(o.trErr)+' — אפשר לכתוב את הערבית ידנית</div>';
+  return h;
+}
+function trNamesFor(site){
+  const a=(ASKD.d&&ASKD.d.site===site&&ASKD.d.cfg)||null;
+  const c=lgLrCfg();
+  return (a&&a.namesAr)||(c&&c.namesAr)||{};
+}
+async function trDo(kind){
+  if(kind==="ask"){
+    const f=ASK;if(!f)return;askRead();
+    if(!String(f.he).trim()){f.trErr="";return}
+    f.tr=true;f.trErr="";const he0=f.he;trPaintWarn("ask");
+    try{const r=await run("askAlaaTranslate",{text:he0,site:SITE});if(ASK!==f)return;askRead();f.ar=r.ar||"";f.heSrc=he0;f.okHe=null;f.tr=false;
+      if($("#dlg").open)paintAsk();}
+    catch(e){f.tr=false;f.trErr=errText(e)}
+    trPaintWarn("ask");
+  }else{
+    const f=LGLR;if(!f||!f.ask)return;lgLrRead();
+    const a=f.ask;if(!String(a.he).trim())return;
+    a.tr=true;a.trErr="";const he0=a.he;trPaintWarn("late");
+    try{const r=await run("askAlaaTranslate",{text:he0,site:SITE});if(LGLR!==f||!f.ask)return;lgLrRead();a.ar=r.ar||"";a.heSrc=he0;a.okHe=null;a.tr=false;
+      if($("#dlg").open)paintLgLr();}
+    catch(e){a.tr=false;a.trErr=errText(e)}
+    trPaintWarn("late");
+  }
+}
+function trPaintWarn(kind){
+  const box=document.getElementById(kind==="ask"?"ask-warn":"lglr-warn");if(!box)return;
+  if(kind==="ask"){const f=ASK;if(!f)return;box.innerHTML=arWarnHtml(f,f.he,f.ar,"ask")}
+  else{const f=LGLR;if(!f||!f.ask)return;box.innerHTML=arWarnHtml(f.ask,f.ask.he,f.ask.ar,"late")}
+}
+function trSchedule(kind){clearTimeout(TR_TIMER);TR_TIMER=setTimeout(()=>{TR_TIMER=null;trDo(kind)},TR_DEBOUNCE_MS)}
+document.addEventListener("input",e=>{
+  const t=e.target;if(!t||!t.id)return;
+  if(t.id==="ask-he"&&ASK){askRead();trSchedule("ask");trPaintWarn("ask")}
+  else if(t.id==="lglr-he"&&LGLR&&LGLR.ask){lgLrRead();trSchedule("late");trPaintWarn("late")}
+  else if(t.id==="ask-ar"&&ASK){askRead();trPaintWarn("ask")}
+  else if(t.id==="lglr-ar"&&LGLR&&LGLR.ask){lgLrRead();trPaintWarn("late")}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("[data-tr-ok],[data-tr-redo]");if(!b)return;
+  const d=b.dataset;
+  if(d.trOk!=null){
+    if(d.trOk==="ask"&&ASK){askRead();ASK.okHe=String(ASK.he);trPaintWarn("ask")}
+    if(d.trOk==="late"&&LGLR&&LGLR.ask){lgLrRead();LGLR.ask.okHe=String(LGLR.ask.he);trPaintWarn("late")}
+    return;
+  }
+  if(d.trRedo!=null){clearTimeout(TR_TIMER);return trDo(d.trRedo)}
 });
 let LGLR=null;
 function lgLrHm(m){m=+m||0;return Math.floor(m/60)+":"+String(m%60).padStart(2,"0")}
@@ -2908,22 +3066,31 @@ function lgLrPayCut(r){
 }
 function lgLrCfg(){const a=lateSrc();return (a&&a.lateSend)||{ok:false,reason:"אין קבוצה מוגדרת לאתר"}}
 function lgLrNewId(){return "lr"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function lateUnknownHtml(f){const u=(f.ask&&f.ask.unknown)||[];return u.length?'<div class="note" style="border-color:var(--warn);color:var(--warn);margin:4px 0">⚠ אין שם בערבית ידוע ל: '+esc(u.join(", "))+" — השם לא תורגם (לא מנחשים). אפשר לכתוב אותו בערבית ידנית.</div>":""}
+const AR_DAYS_=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+function arDayDate(date){if(!valid(date))return "";const d=dt(date);return AR_DAYS_[d.getDay()]+" "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
+function nmNorm(x){return String(x||"").replace(/[֑-ׇ]/g,"").replace(/\s+/g," ").trim()}
+/* v3.43.1: התבנית הערבית כולה בערבית — שם היום בערבית, שמות הפועלים בערבית לפי המיפוי. שם בלי שם ערבי ידוע נשאר ומסומן באזהרה (לא מנחשים). */
 function lgLrDraft(date){
   const a=lateSrc(),c=lgLrCfg(),L=(a.lateArr||[]).filter(x=>x.date===date),names=L.map(x=>x.worker).join(", "),msg=(L[0]||{}).msg||"",dm=short(date);
-  return {ar:"مرحبا "+(c.foremanAr||"")+" 🙏 سؤال صغير عن يوم "+dm+": رسالة الوصول وصلت الساعة "+msg+". هل وصل "+names+" متأخرين في هذا اليوم؟ وإذا نعم، في أي ساعة وصلوا بالضبط؟ شكراً جزيلاً",
+  const map=(c&&c.namesAr)||{},unknown=[];
+  const namesAr=L.map(x=>{const k=nmNorm(x.worker);if(map[k])return map[k];unknown.push(x.worker);return x.worker}).join("، ");
+  const fa=map[nmNorm(c.foremanHe||"")]||c.foremanAr||"";
+  return {unknown,
+    ar:"مرحبا "+fa+" 🙏 سؤال صغير عن يوم "+arDayDate(date)+": رسالة الوصول وصلت الساعة "+msg+". هل وصل "+namesAr+" متأخرين في هذا اليوم؟ وإذا نعم، في أي ساعة وصلوا بالضبط؟ شكراً جزيلاً",
     he:"שלום "+(c.foremanHe||"")+" 🙏 שאלה קטנה על "+dm+": הודעת ההגעה נשלחה ב־"+msg+". האם "+names+" הגיעו מאוחר באותו יום? ואם כן, באיזו שעה הגיעו בפועל? תודה רבה"};
 }
 function lgLrSends(f){const rv=lgLrRec(f)||{};return (f&&f.live)||rv.sends||[]}
 function lgLrBusy(f){return lgLrSends(f).some(z=>z.status==="pending"||z.status==="sending")}
 function lgLrStatHtml(f){
-  const c=lgLrCfg(),arr=lgLrSends(f).slice(-3);if(!arr.length)return "";
+  const c=lgLrCfg(),arr=lgLrSends(f).slice(-8);if(!arr.length)return "";
   return arr.map(z=>{
     const g=esc(z.group||c.group||"");
     if(z.status==="pending"||z.status==="sending")return '<div class="sub">⏳ ממתין לשליחה · נקלט '+esc(z.at)+(z.workerDown?' · <b>⚠ השולח במחשב לא מחובר כרגע — לא יצא כלום</b>':' · עוד לא נשלח, מחכים לאישור מהשולח')+'</div>';
     if(z.status==="sent")return '<div class="sub">✓ נשלח ל«'+g+'» · '+esc(z.doneAt)+'</div>';
-    if(z.status==="failed"&&z.paused)return '<div class="sub" style="color:var(--warn)">✗ לא נשלח — השליחה מושהית עד אישור <button class="btn sm" type="button" data-lglr-retry="'+esc(z.reqId)+'">🔁 נסה שוב</button></div>';
-    if(z.status==="failed")return '<div class="sub" style="color:var(--warn)">✗ נכשל · '+esc(z.reason||"סיבה לא ידועה")+(z.uncertain?' · ייתכן שההודעה כבר יצאה — בדוק בקבוצה':' · לא נשלח')+' <button class="btn sm" type="button" data-lglr-retry="'+esc(z.reqId)+'">🔁 נסה שוב</button></div>';
-    if(z.status==="cancelled")return '<div class="sub">לא נשלח – בוטל'+(z.reason&&z.reason!=="לא נשלח – בוטל"?' · '+esc(z.reason):"")+' · '+esc(z.at)+'</div>';
+    if(z.status==="failed"&&z.paused)return '<div class="sub" style="color:var(--warn)">✗ לא נשלח — השליחה מושהית עד אישור <button class="btn sm" type="button" data-lglr-resend="'+esc(z.reqId)+'" data-lglr-retry="'+esc(z.reqId)+'">🔁 שלח שוב</button></div>';
+    if(z.status==="failed")return '<div class="sub" style="color:var(--warn)">✗ נכשל · '+esc(z.reason||"סיבה לא ידועה")+(z.uncertain?' · ייתכן שההודעה כבר יצאה — בדוק בקבוצה':' · לא נשלח')+' <button class="btn sm" type="button" data-lglr-resend="'+esc(z.reqId)+'" data-lglr-retry="'+esc(z.reqId)+'">🔁 שלח שוב</button></div>';
+    if(z.status==="cancelled")return '<div class="sub">לא נשלח – בוטל'+(z.reason&&z.reason!=="לא נשלח – בוטל"?' · '+esc(z.reason):"")+' · '+esc(z.at)+' <button class="btn sm" type="button" data-lglr-resend="'+esc(z.reqId)+'" data-lglr-retry="'+esc(z.reqId)+'">🔁 שלח שוב</button></div>';
     return "";
   }).join("");
 }
@@ -2938,12 +3105,28 @@ function lgLrPoll(){
     }).catch(()=>{});
   },3000);
 }
-function lgLrDoSend(o,b){
-  return lgAct("הבקשה נקלטה — ממתין לשליחה",()=>(isLedger()?run("ledgerLateSend",o):run("lateWlSend",o)).then(r=>{if(LGLR){LGLR.ask=null;LGLR.reqId=null;LGLR.live=null;lgLrRead();paintLgLr();lgLrPoll()}return r}),b,"lrs:"+o.reqId);
+/* v3.43.1: שליחה עם מצב ברור על המסך. כישלון / רשת / timeout = «✗ לא נשלח» + סיבה + «🔁 נסה שוב» (אותו reqId — לא נוצרת בקשה כפולה). נעילה בזמן הקריאה. */
+let LGLR_SENDING=false;
+function lgLrRepaint(){try{if(LGLR&&$("#dlg").open)paintLgLr()}catch(e){}}
+async function lgLrSendRun(o){
+  if(LGLR_SENDING){if(LGLR)LGLR.msg={kind:"info",text:"⏳ השליחה כבר רצה — רגע"};lgLrRepaint();return}
+  LGLR_SENDING=true;if(LGLR)LGLR.msg={kind:"info",text:"⏳ שולח לשרת…"};lgLrRepaint();
+  try{
+    const r=await (isLedger()?run("ledgerLateSend",o):run("lateWlSend",o));
+    if(r&&typeof r==="object"&&r.ok===false)throw new Error(r.message||"השרת דחה את השליחה");
+    if(LGLR){LGLR.ask=null;LGLR.reqId=null;LGLR.live=null;LGLR.msg={kind:"ok",text:"⏳ הבקשה נקלטה — ממתין לשליחה"};lgLrRead();lgLrRepaint();lgLrPoll()}
+    try{if(isLedger())loadLedger(true);else lateWlReload()}catch(e){}
+  }catch(e){
+    if(LGLR)LGLR.msg={kind:"err",text:"✗ לא נשלח · "+errHe(e),retry:"late",o:o};
+    lgLrRepaint();
+  }finally{LGLR_SENDING=false;lgLrRepaint()}
+}
+function lgLrSendConfirm(c,ar,he,extra,warns,block){
+  return uiConfirm("לשלוח עכשיו ל"+(c.foremanHe||"מנהל העבודה")+"?"+(extra||""),{send:true,group:c.group||"",foreman:c.foremanHe||"",ar:ar,he:he,warns:warns||[],block:block||""});
 }
 function openLgLr(date,worker){
   const rv=lgLrRec({date,worker})||{chk:"none",note:"",dec:"none",min:0,defMin:0,from:"wage",done:false};
-  LGLR={date,worker,chk:rv.chk,note:rv.note||"",dec:rv.dec,min:lgLrHm(rv.dec==="deduct"&&rv.min?rv.min:(rv.defMin||rv.min)),from:rv.from||"wage",done:!!rv.done,ask:null,reqId:null,live:null};
+  LGLR={date,worker,chk:rv.chk,note:rv.note||"",dec:rv.dec,min:lgLrHm(rv.dec==="deduct"&&rv.min?rv.min:(rv.defMin||rv.min)),from:rv.from||"wage",done:!!rv.done,ask:null,reqId:null,live:null,msg:null};
   paintLgLr();if(lgLrBusy(LGLR))lgLrPoll();
 }
 function paintLgLr(){
@@ -2951,7 +3134,7 @@ function paintLgLr(){
   const opt=(arr,v)=>arr.map(z=>`<option value="${z[0]}"${z[0]===v?" selected":""}>${esc(z[1])}</option>`).join("");
   const hist=(rv.hist||[]).map(h=>`<div class="sub">${esc(h.at)} · ${esc(h.by||"")} · ${esc(h.act)}</div>`).join("");
   const cfg=lgLrCfg(),busy=lgLrBusy(f);
-  const askBox=f.ask?`<label class="f"><span>טיוטה בערבית (ל${esc(cfg.label||"קבוצה")} «${esc(cfg.group||"")}» · ${esc(cfg.foremanHe||"")})</span><textarea id="lglr-ar" rows="4" dir="rtl">${esc(f.ask.ar)}</textarea></label><label class="f"><span>בעברית (לידיעה)</span><textarea id="lglr-he" rows="3">${esc(f.ask.he)}</textarea></label><div class="row" style="gap:6px;margin-top:6px"><button class="btn primary" type="button" data-lglr-send>שלח</button><button class="btn" type="button" data-lglr-noask>בטל</button></div><p class="sub">נשלח רק בלחיצה על «שלח» — לחיצה אחת = שליחה אחת. «נשלח ✓» יופיע רק אחרי שהשולח אישר שההודעה יצאה לקבוצה. לא בשבת.</p>`:(!cfg.ok?`<button class="btn" type="button" disabled>✉️ ${esc(cfg.reason||"אין קבוצה מוגדרת לאתר")}</button>`:(cfg.shabbat?'<button class="btn" type="button" disabled>✉️ שבת — לא שולחים</button>':(busy?'<span class="sub">מחכים לאישור השליחה הקודמת…</span>':`<button class="btn" type="button" data-lglr-ask>✉️ לשאול את ${esc(cfg.foremanHe||"מנהל העבודה")}</button>`)))+lgLrStatHtml(f);
+  const askBox=(f.ask?`<label class="f"><span>בעברית (הטקסט הראשי — שינוי כאן מתרגם מחדש לערבית)</span><textarea id="lglr-he" rows="3">${esc(f.ask.he)}</textarea></label><div class="row" style="gap:6px;margin:6px 0"><button class="btn" type="button" data-tr-redo="late"${f.ask.tr?" disabled":""}>${f.ask.tr?"מתרגם…":"🌐 תרגם מחדש"}</button></div><label class="f"><span>טיוטה בערבית (ל${esc(cfg.label||"קבוצה")} «${esc(cfg.group||"")}» · ${esc(cfg.foremanHe||"")}) — ניתנת לעריכה</span><textarea id="lglr-ar" rows="4" dir="rtl">${esc(f.ask.ar)}</textarea></label><div id="lglr-warn">${arWarnHtml(f.ask,f.ask.he,f.ask.ar,"late")}${lateUnknownHtml(f)}</div><div class="row" style="gap:6px;margin-top:6px"><button class="btn primary" type="button" data-lglr-send${LGLR_SENDING?" disabled aria-busy=true":""}>${LGLR_SENDING?"⏳ שולח…":"שלח"}</button><button class="btn" type="button" data-lglr-noask>בטל</button></div><p class="sub">נשלח רק בלחיצה על «שלח» — לחיצה אחת = שליחה אחת. «נשלח ✓» יופיע רק אחרי שהשולח אישר שההודעה יצאה לקבוצה. לא בשבת.</p>`:(!cfg.ok?`<button class="btn" type="button" disabled>✉️ ${esc(cfg.reason||"אין קבוצה מוגדרת לאתר")}</button>`:(cfg.shabbat?'<button class="btn" type="button" disabled>✉️ שבת — לא שולחים</button>':(busy?'<span class="sub">מחכים לאישור השליחה הקודמת…</span>':`<button class="btn" type="button" data-lglr-ask>✉️ לשאול את ${esc(cfg.foremanHe||"מנהל העבודה")}</button>`))))+lgLrStatHtml(f)+sendMsgHtml(f.msg);
   const st=rv.reply?`<b>תשובת עלאא</b> (${esc(rv.reply.at)}):<div style="white-space:pre-wrap">${esc(rv.reply.text)}</div>`:(rv.sent?`נשאל (${rv.sent}) · עוד אין תשובה`:"עוד לא נשאל");
   secDlg(`${dlgHead("⏰ בדיקת איחור · "+esc(f.worker)+" · "+esc(short(f.date)))}
   <p class="sub">פנימי לחנוך בלבד — לא מוצג ללקוח. דיווח הגעה ב־${esc(x.msg||"")}. הורדה משפיעה על החישוב רק אחרי «להוריד» ו«שמור».</p>
@@ -2975,24 +3158,60 @@ document.addEventListener("change",e=>{
   const de=document.getElementById("lglr-ded"),dn=document.getElementById("lglr-donew");
   if(de)de.style.display=LGLR.dec==="deduct"?"":"none";if(dn)dn.style.display=LGLR.dec==="complete"?"":"none";
 });
-document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-lglr],[data-lglr-ask],[data-lglr-noask],[data-lglr-send],[data-lglr-retry],[data-lglr-save]");if(!b)return;
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-lglr],[data-lglr-ask],[data-lglr-noask],[data-lglr-send],[data-lglr-retry],[data-lglr-resend],[data-lglr-save],[data-send-retry]");if(!b)return;
   const d=b.dataset;
+  if(d.sendRetry==="late"){if(!LGLR)return;const m=LGLR.msg;if(m&&m.o){lgLrRead();return lgLrSendRun(m.o)}LGLR.msg={kind:"err",text:"✗ לא נשלח · אין מה לנסות שוב"};return paintLgLr()}
+  if(d.sendRetry!=null)return;
   if(d.lglr!=null){const p=d.lglr.split("|");return openLgLr(p[0],p.slice(1).join("|"))}
-  if(!LGLR)return;lgLrRead();const f=LGLR;
-  if(d.lglrAsk!=null){if(!lgLrCfg().ok)return toast(lgLrCfg().reason||"אין קבוצה מוגדרת לאתר",true);f.ask=lgLrDraft(f.date);f.reqId=lgLrNewId();return paintLgLr()}
-  if(d.lglrNoask!=null){f.ask=null;f.reqId=null;return paintLgLr()}
+  if(!LGLR){
+    if(d.lglrSend!=null||d.lglrRetry!=null)toast("✗ לא נשלח · חלון הבדיקה לא פתוח — פתח שוב «🔎 בדיקה»",true);
+    return;
+  }
+  lgLrRead();const f=LGLR;
+  if(d.lglrAsk!=null){if(!lgLrCfg().ok){f.msg={kind:"err",text:"✗ "+(lgLrCfg().reason||"אין קבוצה מוגדרת לאתר")};return paintLgLr()}f.msg=null;f.ask=lgLrDraft(f.date);f.ask.heSrc=f.ask.he;f.ask.okHe=null;f.retryOf=null;f.reqId=lgLrNewId();return paintLgLr()}
+  if(d.lglrNoask!=null){f.ask=null;f.reqId=null;f.msg={kind:"info",text:"לא נשלח – בוטל על ידך"};return paintLgLr()}
   if(d.lglrSend!=null){
-    if(!f.ask||!f.reqId)return;
-    const c=lgLrCfg();if(!c.ok)return toast(c.reason||"אין קבוצה מוגדרת לאתר",true);
-    if(!confirm("לשלוח עכשיו ל"+c.foremanHe+" בקבוצה «"+c.group+"»? (שליחה אחת)"))return;
-    return lgLrDoSend({date:f.date,reqId:f.reqId,ar:f.ask.ar,he:f.ask.he},b);
+    const bad=t=>{f.msg={kind:"err",text:"✗ לא נשלח · "+t};paintLgLr();toast(t,true)};
+    if(LGLR_SENDING){f.msg={kind:"info",text:"⏳ השליחה כבר רצה — רגע"};return paintLgLr()}
+    if(!f.ask)return bad("הטיוטה לא פתוחה — לחץ שוב על «✉️ לשאול»");
+    if(!f.reqId)f.reqId=lgLrNewId();
+    const c=lgLrCfg();
+    if(!c.ok)return bad(c.reason||"אין קבוצה מוגדרת לאתר");
+    if(c.shabbat)return bad("שבת — לא שולחים");
+    if(!String(f.ask.ar||"").trim())return bad("הטיוטה בערבית ריקה");
+    if(f.ask.tr)return bad("התרגום עדיין רץ — רגע");
+    const okS=await lgLrSendConfirm(c,f.ask.ar,f.ask.he,"\n(שליחה אחת)"+(f.retryOf?" · שליחה חוזרת":""),sendWarns_(f.ask.ar,lgLrSends(f),(f.ask.unknown||[]).length&&hasHe_(f.ask.ar)?["אין שם בערבית ידוע ל: "+f.ask.unknown.join(", ")]:[]),arOutdated(f.ask,f.ask.he)?'הערבית לא מעודכנת — לחץ «תרגם מחדש» או «הערבית נכונה»':"");
+    if(LGLR!==f||okS===null)return;
+    lgLrRead();
+    if(!okS){f.msg={kind:"info",text:"לא נשלח – בוטל על ידך"};return paintLgLr()}
+    if(!f.ask||!String(f.ask.ar||"").trim())return bad("הטיוטה בערבית ריקה");
+    return lgLrSendRun({date:f.date,reqId:f.reqId,ar:f.ask.ar,he:f.ask.he,retryOf:f.retryOf||""});
+  }
+  if(d.lglrResend!=null||d.lglrRetry!=null){if(d.lglrResend==null)d.lglrResend=d.lglrRetry;
+    const z=lgLrSends(f).find(q=>q.reqId===d.lglrResend);
+    if(!z||!(z.status==="failed"||z.status==="cancelled")){f.msg={kind:"err",text:"✗ לא נשלח · הבקשה כבר לא במצב «לא נשלח» — רענן ובדוק את הסטטוס"};return paintLgLr()}
+    const dr=lgLrDraft(f.date);
+    const he0=String(z.he||"").trim()||dr.he;
+    const sameTpl=he0.replace(/\s+/g," ")===String(dr.he).trim().replace(/\s+/g," ");
+    // אותה תבנית (או טקסט ריק בשורה שבוטלה) — הערבית נבנית מהתבנית הערבית המעודכנת (יום ושמות בערבית), בלי תרגום
+    f.ask=sameTpl?{he:he0,ar:dr.ar,unknown:dr.unknown||[],heSrc:he0,okHe:null,tr:false}:{he:he0,ar:String(z.ar||"").trim()||dr.ar,unknown:[],heSrc:null,okHe:null,tr:false};
+    f.retryOf=z.reqId;f.reqId=lgLrNewId();f.msg={kind:"info",text:"🔁 שליחה חוזרת של בקשה מ-"+(z.at||"")+" — בדוק את הטיוטה ולחץ «שלח»"};
+    paintLgLr();
+    return sameTpl?undefined:trDo("late");
   }
   if(d.lglrRetry!=null){
-    const c=lgLrCfg();if(!c.ok)return toast(c.reason||"אין קבוצה מוגדרת לאתר",true);
-    const z=lgLrSends(f).find(q=>q.reqId===d.lglrRetry);if(!z||z.status!=="failed")return;
-    if(!confirm("לנסות לשלוח שוב ל"+c.foremanHe+" בקבוצה «"+c.group+"»? (שליחה אחת)"+(z.uncertain?"\n\nשים לב: ייתכן שההודעה הקודמת כבר יצאה. בדוק בקבוצה לפני שליחה חוזרת.":"")))return;
-    return lgLrDoSend({date:f.date,reqId:lgLrNewId(),ar:z.ar,he:z.he,retryOf:z.reqId},b);
+    const bad=t=>{f.msg={kind:"err",text:"✗ לא נשלח · "+t};paintLgLr();toast(t,true)};
+    if(LGLR_SENDING){f.msg={kind:"info",text:"⏳ השליחה כבר רצה — רגע"};return paintLgLr()}
+    const c=lgLrCfg();
+    if(!c.ok)return bad(c.reason||"אין קבוצה מוגדרת לאתר");
+    if(c.shabbat)return bad("שבת — לא שולחים");
+    const z=lgLrSends(f).find(q=>q.reqId===d.lglrRetry);if(!z||z.status!=="failed")return bad("הבקשה כבר לא במצב «נכשל» — רענן ובדוק את הסטטוס");
+    if(!String(z.ar||"").trim())return bad("הטיוטה בערבית ריקה");
+    const okR=await lgLrSendConfirm(c,z.ar,z.he,z.uncertain?"\n\nשים לב: ייתכן שההודעה הקודמת כבר יצאה. בדוק בקבוצה לפני שליחה חוזרת.":"\n(ניסיון חוזר — שליחה אחת)");
+    if(LGLR!==f||okR===null)return;
+    if(!okR){f.msg={kind:"info",text:"לא נשלח – בוטל על ידך"};return paintLgLr()}
+    return lgLrSendRun({date:f.date,reqId:lgLrNewId(),ar:z.ar,he:z.he,retryOf:z.reqId});
   }
   if(d.lglrSave!=null){
     const o={date:f.date,worker:f.worker,chk:f.chk,note:f.note,dec:f.dec,from:f.from,done:f.done};if(f.dec==="deduct")o.min=f.min;
@@ -3127,7 +3346,7 @@ function lgNField(e){
 }
 document.addEventListener("input",lgNField);
 document.addEventListener("change",lgNField);
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-lgw-add],[data-lgw-edit],[data-lgw-m],[data-lgw-more],[data-lgw-act],[data-lgw-save],[data-lgw-apply],[data-lga-add],[data-lga-w],[data-lga-r],[data-lga-save],[data-lga-del],[data-lg-wk],[data-lgs-adv],[data-lgs-paid],[data-lgv-save]");
   if(!b||!LG)return;
   const d=b.dataset;
@@ -3138,7 +3357,7 @@ document.addEventListener("click",e=>{
   if(d.lgwM!=null){LGW.method=d.lgwM;return paintLgWorker()}
   if(b.hasAttribute("data-lgw-more")){LGW.moreOpen=true;return paintLgWorker()}
   if(d.lgwAct!=null){LGW.active=d.lgwAct==="1";return paintLgWorker()}
-  if(d.lgwApply!=null){const n=d.lgwApply;if(!confirm("להחיל עכשיו את התעריף החדש של "+n+" בגיליון «פועלים»?"))return;return lgAct("הוחל תעריף · "+n,()=>run("ledgerApplyRate",n),b,"apply:"+n)}
+  if(d.lgwApply!=null){const n=d.lgwApply;if(!(await uiConfirm("להחיל עכשיו את התעריף החדש של "+n+" בגיליון «פועלים»?")))return;return lgAct("הוחל תעריף · "+n,()=>run("ledgerApplyRate",n),b,"apply:"+n)}
   if(b.hasAttribute("data-lgw-save")){
     const f=LGW,base=Number(f.base);
     if(!String(f.name).trim())return toast("חסר שם פועל",true);
@@ -3150,15 +3369,15 @@ document.addEventListener("click",e=>{
     if(f.mode==="edit"&&(ch||bch)&&f.effective&&f.effective<=today()){
       const ri=lgRetroInfo(f);
       if(ri.days){
-        if(!confirm(ri.days+" ימים יעודכנו — ימי הנוכחות של "+f.name+" מ-"+f.effective+" יחושבו מחדש ("+(ch?"שכר":"")+(ch&&bch?" + ":"")+(bch?"מחיר לגבייה":"")+"). ימים לפני התאריך לא משתנים. גיבוי נשמר בתיעוד."+(ch&&ri.paid.length?"\n⚠️ שבועות שכבר סומנו «שולם» ("+ri.paid.join(", ")+") — השכר שלהם לא ישתנה; יסומנו לך.":"")+"\nלהמשיך?"))return;
+        if(!(await uiConfirm(ri.days+" ימים יעודכנו — ימי הנוכחות של "+f.name+" מ-"+f.effective+" יחושבו מחדש ("+(ch?"שכר":"")+(ch&&bch?" + ":"")+(bch?"מחיר לגבייה":"")+"). ימים לפני התאריך לא משתנים. גיבוי נשמר בתיעוד."+(ch&&ri.paid.length?"\n⚠️ שבועות שכבר סומנו «שולם» ("+ri.paid.join(", ")+") — השכר שלהם לא ישתנה; יסומנו לך.":"")+"\nלהמשיך?")))return;
         retroConfirm=ri.days;
       }
     }
     if(f.mode==="edit"&&ch){
       const a=lgA02(),has=a.attendance.some(r=>r.worker===f.name);
       const sc=a.snapshotCols||{};
-      if(has&&!(sc.base&&sc.method)&&!confirm("עד שבגיליון יהיו עמודות תעריף ביום (והנוסחה תשתמש בהן) — הגיליון יחשב מחדש גם ימים קודמים לפי התעריף החדש. להמשיך?"))return;
-      if(f.effective>today()&&!confirm("השינוי מתוכנן מ-"+f.effective+". בגיליון «פועלים» ישאר התעריף הנוכחי עד שתלחץ «החל עכשיו» מאותו תאריך. להמשיך?"))return;
+      if(has&&!(sc.base&&sc.method)&&!(await uiConfirm("עד שבגיליון יהיו עמודות תעריף ביום (והנוסחה תשתמש בהן) — הגיליון יחשב מחדש גם ימים קודמים לפי התעריף החדש. להמשיך?")))return;
+      if(f.effective>today()&&!(await uiConfirm("השינוי מתוכנן מ-"+f.effective+". בגיליון «פועלים» ישאר התעריף הנוכחי עד שתלחץ «החל עכשיו» מאותו תאריך. להמשיך?")))return;
     }
     const obj={mode:f.mode,name:String(f.name).trim(),phone:f.phone,lang:f.lang,method:f.method,base:base,ot:["sqm","contract","unit"].includes(f.method)?"":f.ot,start:f.start,active:f.active,note:f.note,effective:f.mode==="edit"?f.effective:"",bill:bch?+f.bill:"",retroConfirm};
     $("#dlg").close();
@@ -3174,14 +3393,14 @@ document.addEventListener("click",e=>{
     if(qty&&!(+f.qty>0))return toast("חובה כמות",true);
     if(!qty&&!lgHours(f.start,f.end))return toast("בחר שעות (סיום אחרי התחלה)",true);
     const dup=a.attendance.filter(x=>x.worker===f.worker&&x.date===f.date);
-    if(dup.length&&!confirm("כבר יש נוכחות של "+f.worker+" בתאריך "+f.date+" (שורה "+dup[0].row+"). להוסיף עוד אחת בכל זאת?"))return;
+    if(dup.length&&!(await uiConfirm("כבר יש נוכחות של "+f.worker+" בתאריך "+f.date+" (שורה "+dup[0].row+"). להוסיף עוד אחת בכל זאת?")))return;
     const obj={date:f.date,worker:f.worker,start:qty?"":f.start,end:qty?"":f.end,qty:qty?+f.qty:"",did:f.did,place:f.place,note:f.note,force:!!dup.length};
     $("#dlg").close();
     return act(res=>(res&&res.message)||"נרשמה נוכחות",()=>run("ledgerAddAttendance",obj),{btn:b,key:"lg:att",noRefresh:true,done:()=>{LGA=null;if(isLedger())loadLedger(true)}});
   }
   if(d.lgaDel!=null){
     const row=+d.lgaDel,dt=d.d,w=d.w;
-    if(!confirm("למחוק את הנוכחות של "+w+" ב-"+dt+"? התאים בשורה "+row+" יתנקו (הנוסחאות נשארות; גיבוי נשמר בתיעוד השינויים)."))return;
+    if(!(await uiConfirm("למחוק את הנוכחות של "+w+" ב-"+dt+"? התאים בשורה "+row+" יתנקו (הנוסחאות נשארות; גיבוי נשמר בתיעוד השינויים).")))return;
     return lgAct("נמחקה נוכחות · "+w,()=>run("ledgerDeleteAttendance",row,dt,w),b,"attdel:"+row);
   }
   if(d.lgsAdv!=null){LGV={week:d.lgsAdv,worker:b.dataset.w,amount:"",note:""};return openLgAdv()}
@@ -3193,7 +3412,7 @@ document.addEventListener("click",e=>{
   }
   if(d.lgsPaid!=null){
     const wk=d.lgsPaid,w=b.dataset.w;
-    if(!confirm("לסמן ש"+w+" קיבל שכר לשבוע "+wk+" (שולם = כן, תאריך תשלום = היום)?"))return;
+    if(!(await uiConfirm("לסמן ש"+w+" קיבל שכר לשבוע "+wk+" (שולם = כן, תאריך תשלום = היום)?")))return;
     return lgAct("סומן שולם · "+w,()=>run("ledgerWeeklyPaid",wk,w,today()),b,"paid:"+wk+w);
   }
 });
@@ -3256,14 +3475,14 @@ function vLgClients(){
   return `<h1>לקוחות — צפייה בלבד</h1><p class="sub">ללקוח יש קישור אישי (למטה בכל לקוח) — נפתח בלי חשבון Google ובלי מסך הרשאות. כניסה עם חשבון Google לאפליקציה הזו עדיין אפשרית (האימייל כאן). הלקוח רואה רק את ${esc(LGU.site||"A02")} ורק את מה שסימנת — אף פעם לא שכר, היסטוריית שכר או מסך השכר. האכיפה בשרת. אין לשתף איתו את הגיליונות עצמם.</p>
   ${(LGU.users||[]).map(form).join("")}<h2>הוספת לקוח</h2>${form(null)}`;
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-cl-refresh],[data-lgxp],[data-lgxp-in],[data-lgxp-pct],[data-lgb],[data-lgb-x],[data-lgb-other],[data-lgu-save],[data-lgu-active],[data-lgu-prev],[data-lgu-copy],[data-lgu-rot]");if(!b)return;
   const d=b.dataset;
   if(b.hasAttribute("data-cl-refresh")){CL=null;CLerr="";return render()}
   if(!LG||!canLgWrite())return toast("פעולה של חנוך בלבד",true);
-  const approve=(row,dt,w,p,h)=>{
+  const approve=async (row,dt,w,p,h)=>{
     if(!(p>0))return toast("מחיר לא תקין",true);
-    if(!confirm("לאשר מחיר לגבייה "+ils(p)+" ליום ל"+w+" ("+dt+")? אם זה שונה מהמחיר הקודם — נשמר בהיסטוריה מהתאריך הזה."))return;
+    if(!(await uiConfirm("לאשר מחיר לגבייה "+ils(p)+" ליום ל"+w+" ("+dt+")? אם זה שונה מהמחיר הקודם — נשמר בהיסטוריה מהתאריך הזה.")))return;
     delete LGBX[row];
     return lgAct("אושר מחיר · "+w,()=>run("ledgerApprovePrice",row,dt,w,p,h),b,"bill:"+row);
   };
@@ -3273,14 +3492,14 @@ document.addEventListener("click",e=>{
     if(!ex||!(ex.gross>0))return toast("אין סכום עלות לחישוב",true);
     if(!x||!lgPctValid(x.value))return toast("אחוז לא תקין (0 עד 500)",true);
     const pct=Number(x.value),p=lgPctPrice(ex.gross,pct);
-    if(!confirm("לאשר מחיר לגבייה "+ils(p)+" ל"+id+" — עלות "+ils(ex.gross)+" + "+num(pct)+"%? הפריט ייכנס לחיוב הלקוח."))return;
+    if(!(await uiConfirm("לאשר מחיר לגבייה "+ils(p)+" ל"+id+" — עלות "+ils(ex.gross)+" + "+num(pct)+"%? הפריט ייכנס לחיוב הלקוח.")))return;
     return lgAct("אושר מחיר · "+id,()=>run("ledgerApproveExpensePrice",id,p,"pct",pct),b,"xp:"+id);
   }
   if(d.lgxp!=null||d.lgxpIn!=null){
     if(!lgPriceOk())return toast("פעולה של הבעלים בלבד",true);
     const id=d.lgxp!=null?d.lgxp:d.lgxpIn,x=document.getElementById("lgxp-in-"+id),p=d.lgxp!=null?+d.p:Number(x?x.value:"");
     if(!(p>=0)||(d.lgxpIn!=null&&(!x||x.value==="")))return toast("מחיר לא תקין",true);
-    if(!confirm("לאשר מחיר לגבייה "+ils(p)+" ל"+id+"? הפריט ייכנס לחיוב הלקוח."))return;
+    if(!(await uiConfirm("לאשר מחיר לגבייה "+ils(p)+" ל"+id+"? הפריט ייכנס לחיוב הלקוח.")))return;
     return lgAct("אושר מחיר · "+id,()=>run("ledgerApproveExpensePrice",id,p,d.lgxp!=null?"cost":"other"),b,"xp:"+id);
   }
   if(d.lgb!=null)return approve(+d.lgb,d.d,d.w,+d.p,d.h);
@@ -3293,12 +3512,12 @@ document.addEventListener("click",e=>{
     let msg="נשמר";
     return act(()=>msg,async()=>{LGU=await run("ledgerSaveClientUser",obj);msg=(LGU&&LGU.message)||"נשמר"},{btn:b,key:"lgu:"+k,noRefresh:true,done:()=>softRender()})}
   if(d.lguActive!=null){const k=d.lguActive,on=d.on==="1",u=(LGU&&LGU.users||[]).find(x=>x.email===k);if(!u)return;
-    if(!on&&!confirm("להשבית את "+k+"? המשתמש לא יימחק."))return;
+    if(!on&&!(await uiConfirm("להשבית את "+k+"? המשתמש לא יימחק.")))return;
     let msg="נשמר";
     return act(()=>msg,async()=>{LGU=await run("ledgerSaveClientUser",{email:u.email,name:u.name,views:u.views,active:on});msg=(LGU&&LGU.message)||"נשמר"},{btn:b,key:"lgu:"+k,noRefresh:true,done:()=>softRender()})}
   if(d.lguCopy!=null)return lguCopy(d.lguCopy);
   if(d.lguRot!=null){const k=d.lguRot,has=d.has==="1";
-    if(!confirm(has?"ליצור קישור חדש ל-"+k+"?\nהקישור הקודם יפסיק לעבוד (תוך דקה), וצריך לשלוח ללקוח את החדש.":"ליצור קישור אישי ל-"+k+"?"))return;
+    if(!(await uiConfirm(has?"ליצור קישור חדש ל-"+k+"?\nהקישור הקודם יפסיק לעבוד (תוך דקה), וצריך לשלוח ללקוח את החדש.":"ליצור קישור אישי ל-"+k+"?")))return;
     let msg="נוצר קישור";
     return act(()=>msg,async()=>{LGU=await run("ledgerClientPortalRotate",k);msg=(LGU&&LGU.message)||"נוצר קישור"},{btn:b,key:"lgu:rot:"+k,noRefresh:true,done:()=>softRender()})}
   if(d.lguPrev!=null){const em=d.lguPrev;
@@ -3372,7 +3591,7 @@ function vUsers(){
   return `<h1>משתמשים והרשאות</h1><p class="sub">${US.tabExists?"נשמר בלשונית «משתמשים»":"הלשונית «משתמשים» תיווצר בשמירה הראשונה"} · לא מוחקים משתמשים — רק משביתים · האכיפה בשרת</p>
   ${US.users.map(userForm).join("")}<h2>הוספת משתמש</h2>${userForm(null)}`;
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-att-mark],[data-user-save],[data-user-active]");if(!b)return;
   const d=b.dataset;
   /* v3.9: דרך act — כפתור מושבת + «שומר…» מיד, בלי לחיצה כפולה, שגיאה בהודעה. בלי רענון יומן אחרי (לא נוגע בו) */
@@ -3387,7 +3606,7 @@ document.addEventListener("click",e=>{
     if(!obj.email)return toast("חסר אימייל",true);
     let msg="נשמר";
     return act(()=>msg,async()=>{US=await run("permSaveUser",obj);msg=(US&&US.message)||"נשמר"},{btn:b,key:"user:"+k,sel:`data-user-save="${esc(k)}"`,noRefresh:true})}
-  if(d.userActive){const on=d.on==="1";if(!on&&!confirm("להשבית את "+d.userActive+"? המשתמש לא יימחק."))return;
+  if(d.userActive){const on=d.on==="1";if(!on&&!(await uiConfirm("להשבית את "+d.userActive+"? המשתמש לא יימחק.")))return;
     let msg="נשמר";
     return act(()=>msg,async()=>{US=await run("permSetUserActive",d.userActive,on);msg=(US&&US.message)||"נשמר"},{btn:b,key:"user:"+d.userActive,sel:`data-user-active="${esc(d.userActive)}"`,noRefresh:true})}
 });
@@ -3754,7 +3973,7 @@ async function pbAct(okMsg,fn,btn){
   if(btn){btn.disabled=true;btn.textContent="שומר…"}
   try{await fn();toast(okMsg);await pbLoad(true)}catch(e){toast(errText(e),true);if(btn){btn.disabled=false}softRender()}
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target&&e.target.closest?e.target.closest("[data-pb]"):null;if(!b)return;
   const a=b.dataset.pb,g=b.dataset.pbG||"";
   if(a==="reload")return pbLoad(true);
@@ -3764,12 +3983,12 @@ document.addEventListener("click",e=>{
   if(a==="cam-stop")return pbCamStop();
   if(a==="bc-go"){const el=document.getElementById("pb-bc");return pbGotCode(el?el.value:"")}
   if(a==="bc-save"){const n=(document.getElementById("pb-bc-name")||{}).value||"",p=(document.getElementById("pb-bc-pid")||{}).value||"";if(!n&&!p)return toast("בחר פריט לשיוך",true);return pbAct("הברקוד שויך ונשמר בקטלוג",()=>run("pbSaveBarcode",PBS.scan,n,p),b)}
-  if(a==="bc-del"){if(!confirm("לבטל את שיוך הברקוד "+PBS.scan+"?"))return;return pbAct("השיוך בוטל",()=>run("pbRemoveBarcode",PBS.scan),b)}
+  if(a==="bc-del"){if(!(await uiConfirm("לבטל את שיוך הברקוד "+PBS.scan+"?")))return;return pbAct("השיוך בוטל",()=>run("pbRemoveBarcode",PBS.scan),b)}
   if(a==="link")return pbLinkDlg(g);
   if(a==="link-save"){const n=(document.getElementById("pb-l-name")||{}).value||"",p=(document.getElementById("pb-l-pid")||{}).value||"";if(!n)return toast("בחר פריט",true);
     const rs=PB.byName[pbK(n)]||[],where=[...new Set(rs.map(r=>r.site+" · "+r.supplier))].join(", ");
     try{$("#dlg").close()}catch(x){}return pbAct("הפריט קושר לקבוצה",()=>run("pbLinkName",n,g,p,where),null)}
-  if(a==="unlink"){const n=b.dataset.pbN||"";if(!confirm("לנתק את «"+n+"» מהקבוצה?"))return;return pbAct("הפריט נותק מהקבוצה",()=>run("pbUnlinkName",n,g),b)}
+  if(a==="unlink"){const n=b.dataset.pbN||"";if(!(await uiConfirm("לנתק את «"+n+"» מהקבוצה?")))return;return pbAct("הפריט נותק מהקבוצה",()=>run("pbUnlinkName",n,g),b)}
   if(a==="approve")return pbAct("הקבוצה אושרה",()=>run("pbSetGroupStatus",g,true),b);
   if(a==="unapprove")return pbAct("הקבוצה הוחזרה להצעה",()=>run("pbSetGroupStatus",g,false),b);
   if(a==="new-grp")return pbNewGrpDlg();
@@ -4000,7 +4219,7 @@ function prField(e){
 }
 document.addEventListener("input",prField);
 document.addEventListener("change",prField);
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-pr-rate],[data-prr-t],[data-prr-apply],[data-prr-save],[data-pr-day],[data-prd-clear],[data-prd-save],[data-lgw-price],[data-lgd-open],[data-lgdr-m],[data-lgdr-save]");if(!b)return;
   const d=b.dataset;
   if(d.prRate!=null)return openPrRate(d.prRate);
@@ -4018,14 +4237,14 @@ document.addEventListener("click",e=>{
     const apply=prDaily(f.type)&&!!f.apply,n=apply?prFixedN(f.worker,from):0;
     const expect=f.cur&&!f.cur.fallback?{currentRate:f.cur.rate,currentType:f.cur.type}:(PRR&&!f.cur?{currentRate:"",currentType:""}:undefined);
     const obj={worker:f.worker,type:f.type,rate,otRate:prHasOt(f.type)&&ot!==""?+ot:"",unit,from,note:String(f.note||"").trim(),applyToDays:apply,expect};
-    if(!confirm("לשמור תעריף: "+f.worker+" · "+prTypeLbl(f.type)+" "+num(rate)+" ₪ מ-"+prDm(from)+"/"+from.slice(0,4)+(apply?" · + "+n+" ימים שנרשמו":"")+"?"))return;
+    if(!(await uiConfirm("לשמור תעריף: "+f.worker+" · "+prTypeLbl(f.type)+" "+num(rate)+" ₪ מ-"+prDm(from)+"/"+from.slice(0,4)+(apply?" · + "+n+" ימים שנרשמו":"")+"?")))return;
     $("#dlg").close();
     return act(res=>(res&&res.message)||"התעריף נשמר",()=>run("prSetStandingRate",obj),{btn:b,key:"pr:rate:"+f.worker,done:()=>{PRF=null;PRR=null}});
   }
   if((b.hasAttribute("data-prd-save")||b.hasAttribute("data-prd-clear"))&&PRD){
     const f=PRD,clear=b.hasAttribute("data-prd-clear"),raw=String(f.amount==null?"":f.amount).trim(),amt=clear?"":Number(raw);
     if(!clear&&(raw===""||!(amt>=0&&amt<=100000)))return toast("סכום לא תקין",true);
-    if(!confirm(clear?"להחזיר לחישוב: "+f.worker+" · "+short(f.date)+"? הסכום הקבוע יימחק והשכר יחושב לפי התעריף (כולל ש״נ).":"לשנות מחיר ליום: "+f.worker+" · "+short(f.date)+" · "+ils(f.cur)+" → "+ils(amt)+"?"))return;
+    if(!(await uiConfirm(clear?"להחזיר לחישוב: "+f.worker+" · "+short(f.date)+"? הסכום הקבוע יימחק והשכר יחושב לפי התעריף (כולל ש״נ).":"לשנות מחיר ליום: "+f.worker+" · "+short(f.date)+" · "+ils(f.cur)+" → "+ils(amt)+"?")))return;
     $("#dlg").close();
     return act(res=>(res&&res.message)||"המחיר עודכן",()=>run("prDayAmount",f.id,{date:f.date,worker:f.worker,row:f.row},amt,String(f.note||"").trim()),{btn:b,key:"pr:day:"+f.row,done:()=>{PRD=null;PRR=null}});
   }
@@ -4039,7 +4258,7 @@ document.addEventListener("click",e=>{
     if(String(f.bill).trim()!==""&&String(f.bill).trim()!==String(f.orig.bill).trim()){if(!(+f.bill>0&&+f.bill<=100000))return toast("מחיר לגבייה לא תקין",true);o.billPrice=+f.bill;parts.push("לגבייה "+ils(f.bill))}
     if(!parts.length)return toast("לא שינית כלום");
     if(String(f.note||"").trim())o.note=String(f.note).trim();
-    if(!confirm("לשנות מחיר ליום: "+f.worker+" · "+short(f.date)+" · "+parts.join(" · ")+"?"))return;
+    if(!(await uiConfirm("לשנות מחיר ליום: "+f.worker+" · "+short(f.date)+" · "+parts.join(" · ")+"?")))return;
     $("#dlg").close();
     const row=f.row,date=f.date,worker=f.worker;
     return lgAct("המחיר ליום עודכן",()=>run("ledgerSetDayRate",row,date,worker,o),b,"day:"+row);
@@ -4170,7 +4389,7 @@ let refreshT=0;
 function scheduleRefresh(){clearTimeout(refreshT);refreshT=setTimeout(()=>load(true,false),250)}
 const exp=r=>({date:r.date,worker:r.worker});
 const rowOf=id=>D.journal.find(x=>x.row===+id);
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   const pb=e.target.closest("[data-play]");
   if(pb){const box=document.getElementById(pb.dataset.pl);if(box)box.innerHTML=`<iframe src="${esc(pb.dataset.play)}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="נגן"></iframe>`;return}
   const qb=e.target.closest("[data-qx-ok]");
@@ -4181,7 +4400,7 @@ document.addEventListener("click",e=>{
     if(k==="row"||k==="ot"){const r=rowOf(ref);if(!r)return;if(rowLocked(r))return toast("שורה מוגנת – לא מוחקים",true);ex=exp(r);what=(k==="ot"?"ש״נ של ":"שורת יומן: ")+r.worker+" · "+fmt(r.date)}
     else if(k==="check"){const o=((D&&D.open)||[]).find(x=>x.row===+ref);if(!o)return;ex={field:o.field,src:o.src};what="שאלה «לבדיקה»: "+(o.field||"שורה "+ref)}
     else what=(k==="exp"?"הוצאה ":"עבודה מחוץ להסכם ")+ref;
-    const fullDel=(k==="exp"||k==="check");if(!confirm("בטוח?\nלמחוק את "+what+"?\n"+(fullDel?"השורה תימחק לגמרי מהגיליון (גיבוי נשמר ב«תיעוד שינויים – אפליקציה»).":"בגיליון זה יסומן «בוטל» עם הערה «נמחק ע\"י חנוך» – שום שורה לא נמחקת.")))return;
+    const fullDel=(k==="exp"||k==="check");if(!(await uiConfirm("בטוח?\nלמחוק את "+what+"?\n"+(fullDel?"השורה תימחק לגמרי מהגיליון (גיבוי נשמר ב«תיעוד שינויים – אפליקציה»).":"בגיליון זה יסומן «בוטל» עם הערה «נמחק ע\"י חנוך» – שום שורה לא נמחקת."))))return;
     $("#dlg").open&&$("#dlg").close();
     return act("נמחק: "+what,()=>run("admDeleteItem",k,(k==="exp"||k==="x")?ref:+ref,ex),actOpts(db,k,ref,`data-del="${esc(k)}" data-ref="${esc(ref)}"`,{qx:k==="x",extraDone:k==="row"?["ot:"+ref]:[]}))}
   const nb=e.target.closest("[data-chk-na]");
@@ -4190,7 +4409,7 @@ document.addEventListener("click",e=>{
   const rjb=e.target.closest("[data-rej]");
   if(rjb){const k=rjb.dataset.rej,ref=rjb.dataset.ref;let ex=null,what="";
     if(k==="row"){const r=rowOf(ref);if(!r)return;if(rowLocked(r))return toast("שורה מוגנת – לא משנים",true);ex=exp(r);what="שורת יומן: "+r.worker+" · "+fmt(r.date)}else what="עבודה מחוץ להסכם "+ref;
-    if(!confirm("לדחות את "+what+"?"))return;
+    if(!(await uiConfirm("לדחות את "+what+"?")))return;
     return act("נדחה: "+what,()=>run("admRejectItem",k,k==="row"?+ref:ref,ex,""),actOpts(rjb,k,ref,`data-rej="${esc(k)}" data-ref="${esc(ref)}"`,{qx:k==="x",extraDone:k==="row"?["ot:"+ref]:[]}))}
   const cb=e.target.closest("[data-chk-ok],[data-chk-no]");
   if(cb){const yes=cb.hasAttribute("data-chk-ok"),row=+(yes?cb.dataset.chkOk:cb.dataset.chkNo),o=((D&&D.open)||[]).find(x=>x.row===row);if(!o)return;
@@ -4233,7 +4452,7 @@ document.addEventListener("click",e=>{
   const sb=e.target.closest("[data-stay-ok],[data-stay-no]");
   if(sb){const yes=sb.hasAttribute("data-stay-ok"),date=yes?sb.dataset.stayOk:sb.dataset.stayNo,c=stayCandidates();
     if(!c||c.date!==date)return toast("אין שורות להישארות — רענן",true);
-    if(!yes&&!confirm("לא לאשר הישארות אחרי 16:00 ל: "+c.names.join(", ")+"?"))return;
+    if(!yes&&!(await uiConfirm("לא לאשר הישארות אחרי 16:00 ל: "+c.names.join(", ")+"?")))return;
     const rows=c.rows.slice(),dec=yes?"yes":"no";
     return act(yes?"ההישארות אושרה: "+c.names.join(", ")+" (בלי שעות)":"ההישארות לא אושרה: "+c.names.join(", "),()=>run("admConfirmStay",rows.map(r=>r.row),dec,rows.map(exp)),
       actOpts(sb,"stay",date,yes?`data-stay-ok="${esc(date)}"`:`data-stay-no="${esc(date)}"`,{after:()=>{const t=yes?"הישארות אושרה":"הישארות לא אושרה";rows.forEach(r=>{if(!STAY_MARK_RE.test(String(r.note||"")))r.note=(r.note?r.note+" | ":"")+t})}}))}
@@ -4256,7 +4475,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.step){const ds=dates(),i=ds.indexOf(curDay)+ +b.dataset.step;if(ds[i]){curDay=ds[i];render()}return}
   if(b.dataset.day){curDay=b.dataset.day;view="today";render();scrollTo(0,0);return}
   if(b.dataset.expOk){const id=b.dataset.expOk;return act("ההוצאה "+id+" אושרה ונרשמה בכספים",()=>run("approveKasafim",id),actOpts(b,"exp",id,`data-exp-ok="${esc(id)}"`))}
-  if(b.dataset.expNo){const id=b.dataset.expNo;if(!confirm("לדחות את "+id+"? הסטטוס יהיה בוטל."))return;return act("ההוצאה "+id+" נדחתה",()=>run("rejectKasafim",id),actOpts(b,"exp",id,`data-exp-no="${esc(id)}"`))}
+  if(b.dataset.expNo){const id=b.dataset.expNo;if(!(await uiConfirm("לדחות את "+id+"? הסטטוס יהיה בוטל.")))return;return act("ההוצאה "+id+" נדחתה",()=>run("rejectKasafim",id),actOpts(b,"exp",id,`data-exp-no="${esc(id)}"`))}
   if(b.dataset.expSave){const id=b.dataset.expSave,el=$("#exp-amt-"+id),amt=el?Number(el.value):NaN;if(!isFinite(amt)||amt===0)return toast("סכום לא תקין",true);
     return act("הסכום של "+id+" עודכן",()=>run("updateKasafimAmount",id,amt),actOpts(b,"exp",id,`data-exp-save="${esc(id)}"`,{noDone:true,after:()=>{delete DRAFT["exp-amt-"+id]}}))}
   if(b.dataset.approve){const r=rowOf(b.dataset.approve);if(!r)return toast("השורה לא נמצאה בנתונים — רענן",true);const nEl=document.getElementById("jn-"+r.row),note=nEl?nEl.value.trim():"";$("#dlg").open&&$("#dlg").close();
@@ -4736,7 +4955,7 @@ async function splDo(b,job,okMsg){
   catch(e){toast(errText(e),true)}
   finally{if(b&&b.isConnected){b.disabled=false;b.textContent=b.dataset.t||"שמור"}}
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
   if(e.target.closest&&e.target.closest("[data-spl-open]")){e.preventDefault();return splOpen()}
   const b=e.target&&e.target.closest?e.target.closest("[data-spl]"):null;if(!b)return;
   if(!isOwnerMe()){toast("מחירון ספקים — לחנוך בלבד",true);return}
@@ -4759,9 +4978,9 @@ document.addEventListener("click",e=>{
   if(a==="save-item")return splDo(b,()=>runTimed("splSaveItem",60000,{id,name:splV("spl-i-name"),cat:splV("spl-i-cat"),unit:splV("spl-i-unit"),notes:splV("spl-i-notes")}),"הפריט נשמר");
   if(a==="save-sup")return splDo(b,()=>runTimed("splSaveSupplier",60000,{id,name:splV("spl-s-name"),cats:splV("spl-s-cats"),region:splV("spl-s-region"),contact:splV("spl-s-contact"),phone:splV("spl-s-phone"),hp:splV("spl-s-hp"),notes:splV("spl-s-notes")}),"הספק נשמר");
   if(a==="save-price")return splDo(b,()=>runTimed("splSavePrice",60000,{id,itemId:splV("spl-p-item"),supplierId:splV("spl-p-sup"),price:splV("spl-p-price"),vat:splV("spl-p-vat"),unit:splV("spl-p-unit"),cmpUnit:splV("spl-p-cmp"),qty:splV("spl-p-qty"),qtyMax:splV("spl-p-qmax"),region:splV("spl-p-region"),date:splV("spl-p-date"),notes:splV("spl-p-notes")}),"המחיר נשמר");
-  if(a==="del-price"){if(!confirm("לבטל את המחיר הזה? (השורה נשארת בגיליון עם סטטוס «בוטל»)"))return;return splDo(b,()=>runTimed("splSetStatus",60000,"price",id,"בוטל"),"המחיר בוטל")}
-  if(a==="del-item"){if(!confirm("לבטל את הפריט? (נשאר בגיליון עם סטטוס «בוטל»)"))return;return splDo(b,()=>runTimed("splSetStatus",60000,"item",id,"בוטל"),"הפריט בוטל")}
-  if(a==="del-sup"){if(!confirm("לבטל את הספק? (נשאר בגיליון עם סטטוס «בוטל»)"))return;return splDo(b,()=>runTimed("splSetStatus",60000,"supplier",id,"בוטל"),"הספק בוטל")}
+  if(a==="del-price"){if(!(await uiConfirm("לבטל את המחיר הזה? (השורה נשארת בגיליון עם סטטוס «בוטל»)")))return;return splDo(b,()=>runTimed("splSetStatus",60000,"price",id,"בוטל"),"המחיר בוטל")}
+  if(a==="del-item"){if(!(await uiConfirm("לבטל את הפריט? (נשאר בגיליון עם סטטוס «בוטל»)")))return;return splDo(b,()=>runTimed("splSetStatus",60000,"item",id,"בוטל"),"הפריט בוטל")}
+  if(a==="del-sup"){if(!(await uiConfirm("לבטל את הספק? (נשאר בגיליון עם סטטוס «בוטל»)")))return;return splDo(b,()=>runTimed("splSetStatus",60000,"supplier",id,"בוטל"),"הספק בוטל")}
 });
 document.addEventListener("input",e=>{const t=e.target;if(!t||!t.id||!/^spl-(q|cat|sup|region)$/.test(t.id))return;const k=t.id.slice(4);SPLS[k]=t.value;if(k==="q")splRes();else splRender()});
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.id||!/^spl-(cat|sup|region)$/.test(t.id))return;SPLS[t.id.slice(4)]=t.value;splRender()});
