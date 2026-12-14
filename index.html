@@ -435,7 +435,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.42.3";
+const CLIENT_VER="v3.43.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -451,7 +451,7 @@ function checkClientVer(v){
 }
 let SITE="A01";
 const LATE_WL_FNS=["lateWlData","lateWlReview","lateWlSend","lateWlSendStatus"]; // v3.42.3: כלי האיחור ב-A01 עובר דרך siteCall (גם ל-A01)
-const SITE_MASTER_FNS=["splData","splSyncCheck","splSyncRun","splSaveSupplier","splSaveItem","splSavePrice","splAddCategory","splSetStatus","permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
+const SITE_MASTER_FNS=["askAlaaData","askAlaaTranslate","askAlaaSend","splData","splSyncCheck","splSyncRun","splSaveSupplier","splSaveItem","splSavePrice","splAddCategory","splSetStatus","permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
 const runRaw=(fn,...a)=>new Promise((res,rej)=>{
   try{
     if(typeof google==="undefined"||!google.script||!google.script.run)throw new Error("google.script.run לא זמין");
@@ -1258,6 +1258,7 @@ function vDash(){
     ${thuWindow()?thuCard():""}
     ${kpis}
     ${lateWlBox()}
+    ${askCard()}
     <div class="dash-charts">
       <div class="chart-card chart-span"><h3>הכנסות מול הוצאות לפי שבוע</h3><p class="sub">עמודה שמאל בכל שבוע: חומרים + הוצאות אחרות + פועלים. ימין: הכנסות. ${moneySub}</p>${legend}${hasFin||weekGroups.some(g=>g.lab||g.inc)?svgStack(weekGroups,{label:"הכנסות מול הוצאות שבועיות"}):'<p class="chart-empty">אין נתונים לתרשים</p>'}</div>
       <div class="chart-card chart-span"><h3>האם ההוצאות חוצות את ההכנסות</h3><p class="sub">מצטבר מתחילת הנתונים · קו ירוק הכנסות שהתקבלו, קו כהה הוצאות מאושרות בכספים</p><div class="chart-legend"><span><i style="background:${COL_INC}"></i>הכנסות מצטברות</span><span><i style="background:#28296C"></i>הוצאות מאושרות בכספים</span></div>${hasFin?svgLines([{c:COL_INC,pts:lineInc},{c:"#28296C",pts:lineExp}],{label:"הכנסות מול הוצאות מצטברות",cross,crossLabel:cross>=0?"חצייה":""}):'<p class="chart-empty">אין נתוני כספים</p>'}${crossNote}</div>
@@ -1278,7 +1279,7 @@ function vToday(){
   const cost=rsJ.reduce((a,r)=>a+wage(r),0)+rs.filter(r=>r.att).reduce((a,r)=>a+(r.amt||0),0),ws=payWs(curDay),wk=weekCalc(ws);
   const descs=[...new Set(rs.map(r=>r.desc).filter(Boolean))],links=[...new Set(rs.flatMap(r=>r.links))];
   return `<div class="row"><button class="btn sq" data-step="-1" ${i<=0?"disabled":""} aria-label="יום קודם">›</button><h1>${fmt(curDay)}</h1><button class="btn sq" data-step="1" ${i>=ds.length-1?"disabled":""} aria-label="יום הבא">‹</button></div>
-  ${noToday}<p class="sub">${rs.filter(r=>r.att||wage(r)>0).length} פועלים · ${esc([...new Set(rs.map(r=>siteName(r.site)))].join(", "))} · לחץ על פועל לפרטים ולתיקון</p>
+  ${noToday}<div class="row" style="margin:4px 0">${askBtn(curDay)}</div><p class="sub">${rs.filter(r=>r.att||wage(r)>0).length} פועלים · ${esc([...new Set(rs.map(r=>siteName(r.site)))].join(", "))} · לחץ על פועל לפרטים ולתיקון</p>
   <div class="crew">${rs.map(r=>r.att?`<div class="w" style="cursor:default"><div class="n">${esc(r.worker)}</div><div class="r">${r.end?ils(r.amt||0)+" · מאושר אוטומטית":NOEXIT}</div><div class="t"><span dir="ltr">${esc(r.start||"—")}–${esc(r.end||"—")}</span></div><div style="margin-top:6px">${attTags(r)}</div></div>`:`<button class="w" data-row="${r.row}"><div class="n">${esc(r.worker)}</div><div class="r">${ils(wage(r))}${otHours(r)?` · ${num(otHours(r))} ש״נ`:""}</div>
    <div class="t"><span dir="ltr">${esc(r.start||"—")}–${esc(r.end||"—")}</span></div>
    <div class="t"><span class="dot" style="background:${confColor(r.conf)}"></span>${r.conf==null?"ביטחון לא נרשם":"ביטחון "+Math.round(r.conf*100)+"%"}</div><div style="margin-top:6px">${stTag(r)}</div></button>`).join("")}</div>${prDayLine(rs)}
@@ -1860,7 +1861,7 @@ function switchSite(code){
   try{localStorage.setItem(LS_SITE+String((ME&&ME.email)||""),code)}catch(e){}
   loadSeq++;D=null;rendered=false;staleChecked=false;REGMARK=false;PREF=false;
   QX=null;QXload=false;QXerr="";SB=null;SBload=false;SBerr="";AT=null;ATload=false;ATerr="";WD=null;WDload=false;WDerr="";US=null;USload=false;USerr="";
-  FINerr="";LGU=null;LGUerr="";CL=null;CLerr="";SBat=0;WDat=0;USat=0;SBstale=false;PH.d=null;PH.f=null;LATEWL=null;LATEWLload=false;LATEWLerr="";LG=null;LGerr="";LGq="";LGpage=0;LGD=null;LGDerr="";LGPAY=null;LGPAYerr="";LGF=null;LGP=null;
+  FINerr="";LGU=null;LGUerr="";CL=null;CLerr="";SBat=0;WDat=0;USat=0;SBstale=false;PH.d=null;PH.f=null;ASK=null;ASKD={site:"",d:null,err:"",busy:false};LATEWL=null;LATEWLload=false;LATEWLerr="";LG=null;LGerr="";LGq="";LGpage=0;LGD=null;LGDerr="";LGPAY=null;LGPAYerr="";LGF=null;LGP=null;
   [PENDING,DONE,DRAFT].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));
   paintSite();
   $("#main").innerHTML='<div class="load"><div><div class="spin"></div>קורא את הגיליון…<div class="sub" id="bootStep">שלב: מעבר לאתר '+esc(code)+'</div></div></div>';
@@ -2012,7 +2013,7 @@ function vLedgerDash(){
   return `<div class="dash-head"><div><h1>דשבורד</h1><p class="sub">${esc(s.code||"")} · ${esc(s.name||"")} · יומן הוצאות${lgModeTxt()}</p></div>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div>
   ${ofinCard()}
   ${lgA02()&&lgA02().hasAttendance&&thuWindow()?thuCard():""}
-  ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgLateWeekBox(lgSunday(lgA02()&&lgA02().today||today()))}${lgExpBar()}${see&&siteCfg().clientBilling?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
+  ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgLateWeekBox(lgSunday(lgA02()&&lgA02().today||today()))}${askCard()}${lgExpBar()}${see&&siteCfg().clientBilling?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
   <div class="dash-kpis">${lgTodayCard()}${cube}${kpi("הוצאות בגיליון",num(T.count),"")}${kpi("פתוחים לבדיקה",num(LG.openChecks||0),'<button type="button" class="dash-more" data-view="inbox">לרשימה ‹</button>')}</div>
   ${lgA02()&&lgA02().hasAttendance?`<div class="dash-charts">${weekGraphHtml()}${thuWindow()?"":forecastCard()}</div>`:""}
   <div class="dash-charts">${budget}<div class="chart-card"><h3>ספקים מובילים</h3><p class="sub">כולל מע״מ</p>${svgHBars(sup,{label:"ספקים מובילים"})}</div></div>`;
@@ -2776,6 +2777,112 @@ function lateWlBox(){
   }).join("");
   return '<div class="note" id="lg-late" style="'+st+'"><b>⏰ הגיעו מאוחר — '+L.length+'</b><p class="sub" style="margin:2px 0 6px">דיווח הגעה אחרי 07:45 ב־14 הימים האחרונים. תזכורת פנימית בלבד — לא משפיע על השכר, הגבייה או הגיליון עד שבוחרים «להוריד» ב«🔎 בדיקה» (גם אז: רכיב פנימי, לא נכתב לגיליון), ולא מוצג ללקוח.</p>'+(a.scanErr?'<p class="sub" style="color:var(--warn)">הסריקה האחרונה נכשלה: '+esc(a.scanErr)+'</p>':"")+(L.length?'<div class="dash-list">'+rows+'</div>':'<p class="sub">אין ימים מסומנים.</p>')+'</div>';
 }
+/* v3.43.0: «💬 שאלה לעלאא» — בכל יום ובכל פרויקט (A01 / A02 / A03), בלי קשר לאיחור. חנוך בלבד (isOwnerMe); השרת חוסם את כל השאר. */
+let ASKD={site:"",d:null,err:"",busy:false},ASK=null,ASK_POLL=null;
+const askNewId=()=>"aq"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ASK_ST_BUSY=z=>z&&(z.status==="pending"||z.status==="sending");
+function askPaintPage(){if(view==="dash")try{softRender()}catch(e){render()}}
+function askLoad(force){
+  if(!isOwnerMe())return Promise.resolve();
+  if(ASKD.site!==SITE)ASKD={site:SITE,d:null,err:"",busy:false};
+  if(ASKD.busy||(!force&&(ASKD.d||ASKD.err)))return Promise.resolve();
+  ASKD.busy=true;const s=SITE;
+  return run("askAlaaData",{site:s}).then(r=>{if(ASKD.site===s){ASKD.d=r;ASKD.err=""}}).catch(e=>{if(ASKD.site===s)ASKD.err=errText(e)}).finally(()=>{ASKD.busy=false;if(ASKD.site===SITE){askPaintPage();if(ASK&&$("#dlg").open)paintAsk()}});
+}
+function askStatHtml(z,id){
+  if(!z)return "";const g=esc(z.group||((ASKD.d&&ASKD.d.cfg)||{}).group||"");
+  if(z.status==="pending"||z.status==="sending")return '<div class="sub">⏳ ממתין · נקלט '+esc(z.at||"")+(z.workerDown?' · <b>⚠ השולח במחשב לא מחובר כרגע — לא יצא כלום</b>':' · עוד לא נשלח, מחכים לאישור מהשולח')+'</div>';
+  if(z.status==="sent")return '<div class="sub">✓ נשלח ל«'+g+'» · '+esc(z.doneAt||"")+'</div>';
+  if(z.status==="failed")return '<div class="sub" style="color:var(--warn)">✗ נכשל · '+esc(z.reason||"סיבה לא ידועה")+(z.paused?"":(z.uncertain?' · ייתכן שההודעה כבר יצאה — בדוק בקבוצה':' · לא נשלח'))+' <button class="btn sm" type="button" data-ask-retry="'+esc(id)+'">🔁 נסה שוב</button></div>';
+  if(z.status==="cancelled")return '<div class="sub">לא נשלח – בוטל'+(z.reason&&z.reason!=="לא נשלח – בוטל"?' · '+esc(z.reason):"")+'</div>';
+  return '<div class="sub">סטטוס לא ידוע</div>';
+}
+function askRowHtml(x,short_){
+  const rep=(x.replies||[]).map(r=>'<div class="note" style="margin:4px 0"><b>תשובת עלאא</b> ('+esc(r.at||"")+'):<div style="white-space:pre-wrap" dir="auto">'+esc(r.text)+'</div></div>').join("");
+  const noRep=(x.send&&x.send.status==="sent"&&!rep)?'<div class="sub">עוד אין תשובה</div>':"";
+  return '<div class="item" style="margin:6px 0"><div class="sub"><b>'+esc(short(x.date))+'</b> · '+esc(x.at||"")+(x.retryOf?" · ניסיון חוזר":"")+'</div><div style="white-space:pre-wrap">'+esc(short_?String(x.he||"").slice(0,140)+(String(x.he||"").length>140?"…":""):(x.he||""))+'</div>'+(short_?"":'<div dir="rtl" style="white-space:pre-wrap;color:var(--mute,#666)">'+esc(x.ar||"")+'</div>')+askStatHtml(x.send,x.reqId)+rep+noRep+'</div>';
+}
+function askBtn(date,label){return isOwnerMe()?'<button class="btn sm" type="button" data-ask-open="'+esc(date||today())+'">'+(label||"💬 שאלה לעלאא")+'</button>':""}
+function askCard(){
+  if(!isOwnerMe())return "";
+  askLoad();
+  const d=ASKD.d,items=(d&&d.items)||[];
+  const body=ASKD.err?'<p class="sub">לא נטען: '+esc(ASKD.err)+' <button class="btn sm" type="button" data-ask-reload>🔁 נסה שוב</button></p>':(!d?'<p class="sub">טוען…</p>':(items.length?items.slice(0,3).map(x=>askRowHtml(x,true)).join(""):'<p class="sub">עוד לא נשלחו שאלות לעלאא ב־21 הימים האחרונים.</p>'));
+  return '<div class="note" id="ask-card" style="margin:10px 0"><div class="row sp"><b>💬 שאלות לעלאא</b>'+askBtn(today())+'</div>'+body+'</div>';
+}
+function askOpen(date){
+  if(!isOwnerMe())return;
+  ASK={date:date||today(),he:"",ar:"",reqId:askNewId(),tr:false};
+  paintAsk();
+  askLoad(true).then(()=>{if(ASK&&$("#dlg").open){paintAsk();if(((ASKD.d&&ASKD.d.items)||[]).some(x=>ASK_ST_BUSY(x.send)))askPoll()}});
+}
+function askRead(){
+  const f=ASK;if(!f)return;const g=id=>document.getElementById(id);
+  if(g("ask-he"))f.he=g("ask-he").value;if(g("ask-ar"))f.ar=g("ask-ar").value;if(g("ask-date")&&g("ask-date").value)f.date=g("ask-date").value;
+}
+function paintAsk(){
+  const f=ASK;if(!f)return;
+  const d=ASKD.d||{},cfg=d.cfg||null,day=(d.items||[]).filter(x=>x.date===f.date);
+  const busy=day.some(x=>ASK_ST_BUSY(x.send));
+  const ok=cfg&&cfg.ok,greet=ok?'<div class="sub" dir="rtl" style="margin:2px 0">مرحبا '+esc(cfg.foremanAr)+' 🙏 <span class="sub">(נוסף אוטומטית בתחילת ההודעה)</span></div>':"";
+  const sendBtn=!cfg?'<button class="btn" type="button" disabled>טוען…</button>':(!ok?'<button class="btn" type="button" disabled>✉️ '+esc(cfg.reason||"אין קבוצה מוגדרת לאתר")+'</button>':(cfg.shabbat?'<button class="btn" type="button" disabled>✉️ שבת — לא שולחים</button>':'<button class="btn primary" type="button" data-ask-send>שלח</button>'));
+  secDlg(dlgHead("💬 שאלה לעלאא · "+esc(short(f.date)))+
+  '<p class="sub">פנימי לחנוך בלבד — לא מוצג ללקוח.'+(ok?' נשלח ל«'+esc(cfg.group)+'» · '+esc(cfg.foremanHe)+' ('+esc(cfg.label||"")+').':"")+' נשלח רק בלחיצה על «שלח» — לחיצה אחת = שליחה אחת; «נשלח ✓» רק אחרי שהשולח אישר. לא בשבת.</p>'+
+  '<label class="f"><span>תאריך</span><input id="ask-date" type="date" value="'+esc(f.date)+'"></label>'+
+  (day.length?'<details open class="more"><summary>הודעות ביום הזה ('+day.length+')</summary>'+day.map(x=>askRowHtml(x,false)).join("")+'</details>':"")+
+  '<label class="f"><span>שאלה / משימה בעברית</span><textarea id="ask-he" rows="4" maxlength="600" placeholder="כתוב כאן חופשי…">'+esc(f.he)+'</textarea></label>'+
+  '<div class="row" style="gap:6px;margin:6px 0"><button class="btn" type="button" data-ask-tr'+(f.tr?" disabled":"")+'>'+(f.tr?"מתרגם…":"🌐 תרגם לערבית")+'</button></div>'+
+  greet+
+  '<label class="f"><span>בערבית (ניתן לעריכה לפני שליחה)</span><textarea id="ask-ar" rows="4" dir="rtl" maxlength="600">'+esc(f.ar)+'</textarea></label>'+
+  '<div class="row" style="gap:6px;margin-top:8px">'+sendBtn+'</div>'+(busy?'<p class="sub">יש הודעה שממתינה לשליחה ביום הזה — אפשר לשלוח עוד הודעה רק אחרי שהיא נשלחה.</p>':""));
+}
+let ASK_POLL_N=0;
+function askPoll(){
+  clearInterval(ASK_POLL);ASK_POLL_N=0;
+  ASK_POLL=setInterval(()=>{
+    if(++ASK_POLL_N>120){clearInterval(ASK_POLL);ASK_POLL=null;return}
+    run("askAlaaData",{site:SITE}).then(r=>{
+      ASKD.d=r;ASKD.err="";if(ASK&&$("#dlg").open){askRead();paintAsk()}
+      if(!(r.items||[]).some(x=>ASK_ST_BUSY(x.send))){clearInterval(ASK_POLL);ASK_POLL=null;askPaintPage()}
+    }).catch(()=>{});
+  },3000);
+}
+function askDoSend(o,b){
+  return act(res=>(res&&res.message)||"הבקשה נקלטה — ממתין לשליחה",()=>run("askAlaaSend",o).then(r=>{
+    if(ASK){ASK.he="";ASK.ar="";ASK.reqId=askNewId()}
+    return askLoad(true).then(()=>{if(ASK&&$("#dlg").open)paintAsk();askPoll();return r});
+  }),{btn:b,key:"ask:"+o.reqId,noRefresh:true,done:()=>{}});
+}
+document.addEventListener("change",e=>{
+  if(!ASK||e.target.id!=="ask-date")return;askRead();paintAsk();
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-ask-open],[data-ask-send],[data-ask-tr],[data-ask-retry],[data-ask-reload]");if(!b)return;
+  const d=b.dataset;
+  if(d.askOpen!=null)return askOpen(d.askOpen);
+  if(d.askReload!=null){ASKD.err="";return askLoad(true)}
+  if(!isOwnerMe())return;
+  const cfg=((ASKD.d&&ASKD.d.cfg)||{});
+  if(d.askRetry!=null){
+    const z=((ASKD.d&&ASKD.d.items)||[]).find(q=>q.reqId===d.askRetry);if(!z||!z.send||z.send.status!=="failed")return;
+    if(!cfg.ok)return toast(cfg.reason||"אין קבוצה מוגדרת לאתר",true);
+    if(!confirm("לנסות לשלוח שוב ל"+cfg.foremanHe+" בקבוצה «"+cfg.group+"»? (שליחה אחת)"+(z.send.uncertain?"\n\nשים לב: ייתכן שההודעה הקודמת כבר יצאה. בדוק בקבוצה לפני שליחה חוזרת.":"")))return;
+    return askDoSend({site:SITE,date:z.date,he:z.he,ar:z.ar,reqId:askNewId(),retryOf:z.reqId},b);
+  }
+  if(!ASK)return;askRead();const f=ASK;
+  if(d.askTr!=null){
+    if(!String(f.he).trim())return toast("כתוב קודם את ההודעה בעברית",true);
+    f.tr=true;paintAsk();
+    return run("askAlaaTranslate",{text:f.he}).then(r=>{if(ASK===f){askRead();f.ar=r.ar||"";f.tr=false;paintAsk()}}).catch(er=>{f.tr=false;if(ASK===f){askRead();paintAsk()}toast(errText(er),true)});
+  }
+  if(d.askSend!=null){
+    if(!cfg.ok)return toast(cfg.reason||"אין קבוצה מוגדרת לאתר",true);
+    if(!String(f.he).trim())return toast("חסרה הודעה בעברית",true);
+    if(!String(f.ar).trim())return toast("חסרה הודעה בערבית — לחץ «תרגם לערבית» או כתוב ידנית",true);
+    if(!confirm("לשלוח עכשיו ל"+cfg.foremanHe+" בקבוצה «"+cfg.group+"»? (שליחה אחת)"))return;
+    return askDoSend({site:SITE,date:f.date,he:f.he,ar:f.ar,reqId:f.reqId},b);
+  }
+});
 let LGLR=null;
 function lgLrHm(m){m=+m||0;return Math.floor(m/60)+":"+String(m%60).padStart(2,"0")}
 function lgLrRec(x){const a=lateSrc();return (a&&a.lateRev&&a.lateRev[x.date+"|"+x.worker])||null}
@@ -2962,7 +3069,7 @@ function vLgAtt(){
     return `<div class="item"><div class="qline"><h3>${esc(short(r.date))} · ${esc(r.worker)} · ${what} · ${amt(r)}</h3><div class="qbtns">${bt}${del}</div></div><details class="more" data-more="${esc(key)}"${MORE[key]?" open":""}><summary>פרטים</summary>${body}</details></div>`;
   };
   const warn=lgRateWarn();
-  return `${lgPriceBar()}${lgPresenceBar()}${lgLateWeekBox(lgWeek)}<div class="row sp"><h1 style="margin:0">נוכחות</h1>${canLgWrite()?'<button class="btn pri" type="button" data-lga-add>＋ נוכחות</button>':""}</div>
+  return `${lgPriceBar()}${lgPresenceBar()}${lgLateWeekBox(lgWeek)}<div class="row sp"><h1 style="margin:0">נוכחות</h1>${askBtn(a.today)}${canLgWrite()?'<button class="btn pri" type="button" data-lga-add>＋ נוכחות</button>':""}</div>
   <p class="sub">שבוע ${esc(short(lgWeek))} – ${esc(short(lgAddDays(lgWeek,6)))} · ${rows.length} שורות · סה״כ ${ils(tot)}${lgModeTxt()}</p>${lgA02Missing()}${warn?lgWarnHtml([warn]):""}
   <div class="row" style="justify-content:center;margin:6px 0"><button class="btn sm" type="button" data-lg-wk="-7">‹ שבוע קודם</button><button class="btn sm" type="button" data-lg-wk="0">השבוע</button><button class="btn sm" type="button" data-lg-wk="7">שבוע הבא ›</button></div>
   ${rows.length?rows.map(card).join(""):'<p class="empty">אין נוכחות בשבוע הזה.</p>'}`;
