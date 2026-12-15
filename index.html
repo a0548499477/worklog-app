@@ -337,6 +337,18 @@ nav a[aria-current]::after{background:var(--orange-2)}
 .ofin .chip{border:1px solid #28296C;background:#fff;color:#28296C;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer}.ofin .chip.on{background:#28296C;color:#fff}
 .ofin .ofin-ul{margin:6px 0;padding:0 18px;font-size:13px}.ofin .ofin-ul.warn{color:#8A6D00}
 .ofin .ofin-d{margin:8px 0}.ofin .ofin-d summary{cursor:pointer;font-weight:600}
+
+.bc-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.bc-card{display:flex;gap:10px;align-items:flex-start;padding:10px;margin:0;min-width:0}
+.bc-img{flex:0 0 88px;width:88px;height:88px;border-radius:10px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;text-align:center}
+.bc-img img{max-width:100%;max-height:100%;object-fit:contain}
+.bc-img span{font-size:11px;color:#777;padding:4px}.bc-img .bc-gone{color:var(--bad);font-weight:700}
+.bc-body{flex:1;min-width:0;display:grid;gap:4px}.bc-name{font-size:15px;overflow-wrap:anywhere}
+.bc-tags .chip{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin:1px 0}
+.bc-cheap{background:rgba(40,160,90,.08);border-radius:8px;padding:4px 8px}
+.bc-st{width:100%;font-size:12px;border-collapse:collapse}.bc-st th,.bc-st td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.bc-st tr.bc-best td{font-weight:700;color:var(--ok)}.bc-foot{gap:6px;flex-wrap:wrap;align-items:center}
+@media(max-width:560px){.bc-grid{grid-template-columns:1fr}.bc-img{flex-basis:64px;width:64px;height:64px}}
 </style>
 
 <style>/* v3.33.0-spl */.spl-wrap{position:fixed;inset:0;z-index:50;background:var(--bg,#F7F3EA);overflow:auto;-webkit-overflow-scrolling:touch}.spl-in{max-width:1200px;margin:0 auto;padding:16px max(3vw,12px) 80px}.spl-item{margin:10px 0}.spl-cat{margin:18px 0 6px;font-size:18px}tr.spl-best td{background:var(--ok-bg,#E8F5EC)}body.spl-on{overflow:hidden}body.spl-on .toast{z-index:70}</style>
@@ -435,7 +447,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.43.4";
+const CLIENT_VER="v3.44.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -451,7 +463,7 @@ function checkClientVer(v){
 }
 let SITE="A01";
 const LATE_WL_FNS=["lateWlData","lateWlReview","lateWlSend","lateWlSendStatus"]; // v3.42.3: כלי האיחור ב-A01 עובר דרך siteCall (גם ל-A01)
-const SITE_MASTER_FNS=["askAlaaData","askAlaaTranslate","askAlaaSend","splData","splSyncCheck","splSyncRun","splSaveSupplier","splSaveItem","splSavePrice","splAddCategory","splSetStatus","permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
+const SITE_MASTER_FNS=["bcData","bcSave","bcDismiss","askAlaaData","askAlaaTranslate","askAlaaSend","splData","splSyncCheck","splSyncRun","splSaveSupplier","splSaveItem","splSavePrice","splAddCategory","splSetStatus","permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
 const runRaw=(fn,...a)=>new Promise((res,rej)=>{
   try{
     if(typeof google==="undefined"||!google.script||!google.script.run)throw new Error("google.script.run לא זמין");
@@ -3945,15 +3957,138 @@ function vPbCat(){
 function vPb(){
   if(!pbOk())return '<p class="empty">המסך הזה לחנוך בלבד.</p>';
   if(!PB&&!PBload&&!PBerr)setTimeout(()=>pbLoad(),0);
-  const subs=[["buy","קניות"],["scan","סריקה"],["grp","קבוצות שקולות"],["cat","קטלוג"]];
+  const subs=[["buy","קניות"],["bc","🏷️ ברקודים והשוואה"],["scan","סריקה"],["grp","קבוצות שקולות"],["cat","קטלוג"]];
   const head=`<div class="row sp"><h1 style="margin:0">מחירון פריטים</h1><button class="btn" type="button" data-pb="reload">רענן</button></div>
   <p class="sub">כל האתרים · מחירים לפני מע״מ · קניות מהמחירון המרכזי (קריאה בלבד) · קטלוג וקבוצות מגיליון הקטלוג${PB&&PB.at?" · עודכן "+esc(PB.at):""}</p>
   <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${subs.map(([k,l])=>`<button class="btn${PBS.sub===k?" pri":""}" type="button" data-pb="sub" data-pb-s="${k}" ${PBS.sub===k?'aria-current="page"':""}>${l}</button>`).join("")}</div>`;
+  if(PBS.sub==="bc")return head+vPbBc(); // v3.44.0: לא תלוי בטעינת המחירון המרכזי
   if(PBerr)return head+`<p class="empty">לא נטען: ${esc(PBerr)}</p>`;
   if(!PB)return head+'<div class="load"><div><div class="spin"></div>טוען מחירון…</div></div>';
   const errs=(PB.errors||[]).length?`<div class="note" style="border-color:var(--bad)">${esc(PB.errors.join(" · "))}</div>`:"";
   return head+errs+(PBS.sub==="scan"?vPbScan():PBS.sub==="grp"?vPbGroups():PBS.sub==="cat"?vPbCat():vPbBuy());
 }
+/* ===== v3.44.0: «🏷️ ברקודים והשוואה» — זיהוי מוצר לפי ברקוד יצרן + השוואת מחיר בין חנויות (חנוך בלבד).
+ * קניות: «מחירון פריטים» של כל האתרים (קריאה בלבד). זהות: גיליון הקטלוג. לא שומרים תמונה — רק קישור; התמונה נטענת מהקישור.
+ * קישור שלא נטען ← «ייתכן שהוחלף או ירד מהמדף». ההשוואה לאתרים — מידע בלבד. ===== */
+let BC=null,BCload=false,BCerr="";
+const BCS={q:"",f:"all",lim:60};
+const BC_BROKEN="ייתכן שהוחלף או ירד מהמדף";
+async function bcLoad(force){
+  if(BCload)return;BCload=true;BCerr="";if(view==="pb")softRender();
+  try{BC=await runTimed("bcData",90000,!!force);BC.by={};(BC.items||[]).forEach(g=>BC.by[g.key]=g)}catch(e){BCerr=errText(e)}
+  finally{BCload=false;if(view==="pb")softRender()}
+}
+function bcValid(c){c=String(c||"").replace(/\D/g,"");if(!/^(\d{8}|\d{12}|\d{13})$/.test(c))return false;const d=c.split("").map(Number),k=d.pop();let s=0;for(let i=d.length-1,w=3;i>=0;i--,w=w===3?1:3)s+=d[i]*w;return (10-s%10)%10===k}
+const bcP=v=>v==null?"—":ils(v);
+const bcPct=x=>x==null?"":`<span${pbPctSt(x)}>${pbPct(x)}</span>`;
+const bcSearch=g=>{const q=g.code||[g.maker,g.name].filter(Boolean).join(" ");return [["גוגל","https://www.google.com/search?q="+encodeURIComponent(g.code?'"'+g.code+'"':q)],["זאפ","https://www.zap.co.il/search.aspx?keyword="+encodeURIComponent(g.code||q)]]};
+function bcFiltered(){
+  const q=pbK(BCS.q);
+  return (BC.items||[]).filter(g=>{
+    if(q&&!pbK([g.name,g.maker,g.model,g.code,g.names.join(" "),g.stores.map(s=>s.store+" "+s.skus.join(" ")).join(" ")].join(" ")).includes(q))return false;
+    if(BCS.f==="cmp")return g.nStores>1;
+    if(BCS.f==="todo")return !g.code&&g.n>0;
+    if(BCS.f==="first")return g.first;
+    if(BCS.f==="up")return g.chg>0;
+    if(BCS.f==="broken")return /ירד מהמדף/.test(g.lstate||"");
+    return true;
+  });
+}
+function bcCard(g){
+  const broken=/ירד מהמדף/.test(g.lstate||"");
+  const img=g.img?`<div class="bc-img"><img data-bc-img="1" src="${escUrl(g.img)}" alt="${esc(g.name)}" loading="lazy" referrerpolicy="no-referrer"><span class="bc-gone" hidden>${BC_BROKEN}</span></div>`:`<div class="bc-img bc-noimg"><span>אין קישור לתמונה</span></div>`;
+  const tags=[g.code?`<span class="chip">ברקוד ${esc(g.code)}${/^729/.test(g.code)?" · ישראלי":""}</span>`:'<span class="chip" style="border-color:#c80;color:#a60">אין ברקוד — לזיהוי</span>',g.first?'<span class="chip">קנייה ראשונה</span>':"",broken?`<span class="chip" style="border-color:var(--bad);color:var(--bad)">${BC_BROKEN}</span>`:""].join(" ");
+  const cheap=g.nStores>1&&g.cheapest?`<div class="bc-cheap">הזול: <b>${esc(g.cheapest)}</b> ${bcP(g.cheapestP)}${g.lastStore&&pbK(g.lastStore)!==pbK(g.cheapest)&&g.lastP!=null&&g.cheapestP>0?` · בקנייה האחרונה יקר ב-<b style="color:var(--bad)">${num(Math.round((g.lastP-g.cheapestP)/g.cheapestP*1000)/10)}%</b>`:""}</div>`:"";
+  const srt=g.stores.slice().sort((a,b)=>((a.last&&a.last.p!=null)?a.last.p:1e9)-((b.last&&b.last.p!=null)?b.last.p:1e9));
+  const st=g.stores.length?`<table class="bc-st"><thead><tr><th>חנות</th><th>מק״ט חנות</th><th class="num">אחרון</th><th>תאריך</th><th class="num">קניות</th></tr></thead><tbody>${srt.map(s=>`<tr${s.store===g.cheapest&&g.nStores>1?' class="bc-best"':""}><td>${esc(s.store)}</td><td>${esc(s.skus.join(", ")||"—")}</td><td class="num">${s.last?bcP(s.last.p):"—"}</td><td>${s.last&&s.last.date?short(s.last.date):""}${s.last&&s.last.link?` <a href="${escUrl(s.last.link)}" target="_blank" rel="noopener">מסמך</a>`:""}</td><td class="num">${s.n}</td></tr>`).join("")}</tbody></table>`:'<p class="sub">עוד לא נקנה</p>';
+  const links=[g.page?`<a href="${escUrl(g.page)}" target="_blank" rel="noopener">דף המוצר</a>`:""].concat(bcSearch(g).map(([l,u])=>`<a href="${escUrl(u)}" target="_blank" rel="noopener">🔎 ${l}</a>`)).filter(Boolean).join(" · ");
+  const asNamed=g.names.length>1||(g.names.length&&g.names[0]!==g.name)?`<p class="sub">כפי שנרשם: ${esc(g.names.join(" · "))}</p>`:"";
+  const last=g.lastP!=null?`<div class="bc-last">אחרון: <b>${bcP(g.lastP)}</b> <small>לפני מע״מ${g.lastPv!=null?" · "+bcP(g.lastPv)+" כולל":""}</small> · ${esc(g.lastStore||"")}${g.lastDate?" · "+short(g.lastDate):""}${g.prevP!=null?` · קודם ${bcP(g.prevP)} ${bcPct(g.chg)}`:""}</div>`:"";
+  return `<article class="card bc-card" data-bc-key="${esc(g.key)}">${img}<div class="bc-body">
+  <div class="bc-name"><b>${esc(g.name||"—")}</b>${g.maker?` <small>· ${esc(g.maker)}</small>`:""}${g.model?` <small>· ${esc(g.model)}</small>`:""}</div>
+  <div class="bc-tags">${tags}</div>${last}${cheap}<div class="scroll">${st}</div>${asNamed}
+  <div class="row sp bc-foot"><small>${links}</small><button class="btn" type="button" data-bc="edit" data-bc-k="${esc(g.key)}">${g.code?"✏️ פרטים":"🏷️ הוסף ברקוד"}</button></div>
+  </div></article>`;
+}
+function bcRes(){
+  const l=bcFiltered(),sh=l.slice(0,BCS.lim);
+  return `<p class="sub">${l.length} מוצרים${l.length>sh.length?" · מוצגים "+sh.length:""}</p><div class="bc-grid">${sh.map(bcCard).join("")||'<p class="empty">אין מוצרים שמתאימים.</p>'}</div>${l.length>sh.length?'<div class="row" style="justify-content:center;margin:10px 0"><button class="btn" type="button" data-bc="more">הצג עוד</button></div>':""}`;
+}
+function vPbBc(){
+  if(!BC&&!BCload&&!BCerr)setTimeout(()=>bcLoad(),0);
+  if(BCerr)return `<p class="empty">לא נטען: ${esc(BCerr)}</p><button class="btn" type="button" data-bc="reload">נסה שוב</button>`;
+  if(!BC)return '<div class="load"><div><div class="spin"></div>טוען ברקודים וקניות מכל האתרים…</div></div>';
+  const it=BC.items||[],cnt=f=>{const o=BCS.f;BCS.f=f;const n=bcFiltered().length;BCS.f=o;return n};
+  const mc=BC.missingCols||{},miss=[].concat(mc.prod||[],mc.bar||[]);
+  const errs=(BC.errors||[]).length?`<div class="note" style="border-color:var(--bad)">${esc(BC.errors.join(" · "))}</div>`:"";
+  const pend=(BC.pending||[]);
+  const pendH=pend.length?`<div class="card"><h3 style="margin-top:0">📷 ברקודים שנקראו מתמונות בקבוצה (${pend.length})</h3><p class="sub">התמונה לא נשמרה — רק הברקוד. שייך אותו לשורה מהחשבונית.</p>${pend.slice().reverse().map(p=>`<div class="row sp" style="gap:6px;border-top:1px solid var(--line);padding:6px 0"><span><b>${esc(p.code)}</b> <small>${esc(p.site||"")} · ${esc(p.at||"")}${p.chat?" · "+esc(p.chat):""}</small></span><span class="row" style="gap:6px"><button class="btn pri" type="button" data-bc="pend" data-bc-id="${esc(p.id)}">שייך</button><button class="btn" type="button" data-bc="pend-x" data-bc-id="${esc(p.id)}">הסר</button></span></div>`).join("")}</div>`:"";
+  const sum=(BC.summary||[]).length?`<details class="note"><summary>${BC.summary.length} שורות סיכום של מסמך לא נספרו (כמה מק״טים בשורה אחת — ייתכן כפילות של השורות המפורטות)</summary>${BC.summary.map(s=>`<div><small>${esc(s.site)} שורה ${s.row} · ${s.date?short(s.date):""} · ${esc(s.store)} · מסמך ${esc(s.doc)} · ${esc(s.st)}</small></div>`).join("")}</details>`:"";
+  const fs=[["all","הכל"],["cmp","כמה חנויות"],["up","מחיר עלה"],["todo","לזיהוי"],["first","קנייה ראשונה"],["broken","קישור לא עובד"]];
+  return `${errs}${miss.length?`<div class="note">חסרות עמודות בקטלוג: ${esc(miss.join(", "))}</div>`:""}
+  <div class="note">מחיר להשוואה = מחיר יחידה לפני מע״מ מ«מחירון פריטים» של האתרים. ההשוואה מול אתרים — מידע בלבד, לא קונים כלום. תמונות לא נשמרות — רק קישור.</div>
+  ${pendH}
+  <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${fs.map(([k,l])=>`<button class="btn${BCS.f===k?" pri":""}" type="button" data-bc="f" data-bc-f="${k}">${l} (${cnt(k)})</button>`).join("")}<button class="btn" type="button" data-bc="reload">רענן</button></div>
+  <input id="bc-q" type="search" value="${esc(BCS.q)}" placeholder="חיפוש: שם, ברקוד, מק״ט, חנות" aria-label="חיפוש מוצר" style="width:100%">
+  <div id="bc-res" style="margin-top:8px">${bcRes()}</div>${sum}<p class="sub">עודכן ${esc(BC.at||"")}${BC.cached?" (מטמון)":""} · אתרים: ${esc((BC.sites||[]).join(", "))} · ${it.filter(g=>g.code).length} עם ברקוד</p>`;
+}
+function bcPurchOpts(g,pend){
+  let l=g?[g]:(BC.items||[]).filter(x=>!x.code&&x.n>0);
+  if(pend){const d=String(pend.at||"").slice(0,10);l=l.slice().sort((a,b)=>((pend.site&&a.lastSite===pend.site)?0:1)-((pend.site&&b.lastSite===pend.site)?0:1)||((String(b.lastDate)===d)?1:0)-((String(a.lastDate)===d)?1:0)||String(b.lastDate).localeCompare(String(a.lastDate)))}
+  return l.slice(0,80).map(x=>`<option value="${esc(x.key)}">${esc((x.lastDate?short(x.lastDate)+" · ":"")+(x.lastStore||"")+" · "+(x.lastItem||x.name)+(x.lastSku?" · "+x.lastSku:"")+(x.lastP!=null?" · ₪"+num(x.lastP):""))}</option>`).join("");
+}
+function bcDlg(key,pendId){
+  const g=key?BC.by[key]:null,p=pendId?(BC.pending||[]).find(x=>x.id===pendId):null;
+  const v=k=>esc(g&&g[k]||"");
+  const cat=(BC.catalog||[]).filter(c=>!c.code||(g&&c.code===g.code));
+  secDlg(`${dlgHead(g&&g.code?"פרטי מוצר":"זיהוי מוצר לפי ברקוד")}
+  <p class="sub">נשמר בקטלוג רק: ברקוד, שם, יצרן, דגם, קישור לתמונה וקישור לדף המוצר. התמונה עצמה לא נשמרת.</p>
+  <label class="f"><span>ברקוד יצרן (13 ספרות, בישראל מתחיל ב-729)</span><input id="bc-code" inputmode="numeric" autocomplete="off" maxlength="14" value="${esc(p?p.code:(g&&g.code)||"")}"></label>
+  <div id="bc-code-ok" class="sub"></div>
+  <label class="btn" style="display:inline-block;cursor:pointer">📷 קרא ברקוד מתמונה (לא נשמרת)<input id="bc-file" type="file" accept="image/*" capture="environment" hidden></label>
+  <label class="f"><span>שורת קנייה (חנות + מק״ט)</span><select id="bc-buy">${bcPurchOpts(g,p)}</select></label>
+  <label class="f"><span>מוצר קיים בקטלוג (לא חובה)</span><select id="bc-pid"><option value="">— מוצר חדש / לפי ברקוד —</option>${cat.map(c=>`<option value="${esc(c.id)}"${g&&g.pid===c.id?" selected":""}>${esc(c.id+" · "+(c.maker?c.maker+" · ":"")+c.name)}</option>`).join("")}</select></label>
+  <label class="f"><span>שם המוצר</span><input id="bc-name" maxlength="160" value="${v("name")}"></label>
+  <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"><label class="f"><span>יצרן</span><input id="bc-maker" maxlength="80" value="${v("maker")}"></label><label class="f"><span>דגם / צבע</span><input id="bc-model" maxlength="80" value="${v("model")}"></label></div>
+  <label class="f"><span>קישור לתמונה (מאתר היצרן)</span><input id="bc-img" type="url" dir="ltr" placeholder="https://…" value="${v("img")}"></label>
+  <label class="f"><span>קישור לדף המוצר</span><input id="bc-page" type="url" dir="ltr" placeholder="https://…" value="${v("page")}"></label>
+  <label class="row" style="gap:6px"><input id="bc-ow" type="checkbox"><span>לעדכן גם שדות שכבר מלאים</span></label>
+  <div class="row" style="gap:8px;margin-top:10px"><button class="btn pri" type="button" data-bc="save" data-bc-id="${esc(pendId||"")}">שמור</button><button class="btn" type="button" data-pb="dlg-x">ביטול</button></div>`);
+  bcCodeHint();
+}
+function bcCodeHint(){const el=document.getElementById("bc-code"),o=document.getElementById("bc-code-ok");if(!el||!o)return;const c=el.value.replace(/\D/g,"");o.innerHTML=!c?"":bcValid(c)?'<span style="color:var(--ok)">✓ ברקוד תקין'+(/^729/.test(c)?" · מוצר ישראלי":"")+"</span>":'<span style="color:var(--bad)">ספרת הביקורת לא מתאימה — בדוק את המספר</span>'}
+async function bcReadFile(f){
+  if(!f)return;const el=document.getElementById("bc-code");
+  try{
+    let t="";
+    if("BarcodeDetector" in window){try{const bmp=await createImageBitmap(f);const d=await new BarcodeDetector().detect(bmp);if(d&&d.length)t=d[0].rawValue}catch(e){}}
+    if(!t){await pbLoadLib();let box=document.getElementById("pb-file-box");if(!box){box=document.createElement("div");box.id="pb-file-box";box.style.display="none";document.body.appendChild(box)}
+      const h=new Html5Qrcode("pb-file-box");t=await h.scanFile(f,false);try{h.clear()}catch(e){}}
+    if(el){el.value=String(t||"").replace(/\D/g,"");bcCodeHint()}
+  }catch(e){toast("לא זוהה ברקוד בתמונה — נסה קרוב יותר ועם אור, או הקלד את המספר",true)}
+}
+document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&t.dataset&&t.dataset.bcImg){t.hidden=true;const s=t.parentNode&&t.parentNode.querySelector(".bc-gone");if(s)s.hidden=false}},true);
+document.addEventListener("click",async e=>{
+  const b=e.target&&e.target.closest?e.target.closest("[data-bc]"):null;if(!b)return;
+  const a=b.dataset.bc;
+  if(a==="reload")return bcLoad(true);
+  if(a==="f"){BCS.f=b.dataset.bcF||"all";BCS.lim=60;return softRender()}
+  if(a==="more"){BCS.lim+=60;const r=document.getElementById("bc-res");if(r)r.innerHTML=bcRes();return}
+  if(a==="edit")return bcDlg(b.dataset.bcK||"");
+  if(a==="pend")return bcDlg("",b.dataset.bcId||"");
+  if(a==="pend-x"){if(!(await uiConfirm("להסיר את הברקוד מהרשימה? (הקטלוג לא משתנה)")))return;b.disabled=true;try{await run("bcDismiss",b.dataset.bcId||"");toast("הוסר");await bcLoad(true)}catch(x){toast(errText(x),true);b.disabled=false}return}
+  if(a==="save"){
+    const v=id=>((document.getElementById(id)||{}).value||"").trim();
+    const code=v("bc-code").replace(/\D/g,"");if(!bcValid(code))return toast("ברקוד לא תקין — בדוק את הספרות",true);
+    const g=BC.by[v("bc-buy")]||null;
+    const o={code,name:v("bc-name")||(g&&g.name)||"",maker:v("bc-maker"),model:v("bc-model"),img:v("bc-img"),page:v("bc-page"),pid:v("bc-pid"),overwrite:!!(document.getElementById("bc-ow")||{}).checked,pendingId:b.dataset.bcId||""};
+    if(g){o.store=g.lastStore||"";o.sku=g.lastSku||"";o.item=g.lastItem||g.name||""}
+    b.disabled=true;b.textContent="שומר…";
+    try{const r=await run("bcSave",o);try{$("#dlg").close()}catch(x){}toast(r&&r.added?"נוסף מוצר "+r.pid:"נשמר");await bcLoad(true)}catch(x){toast(errText(x),true);b.disabled=false;b.textContent="שמור"}
+  }
+});
+document.addEventListener("input",e=>{const t=e.target;if(!t)return;if(t.id==="bc-q"){BCS.q=t.value;BCS.lim=60;const r=document.getElementById("bc-res");if(r)r.innerHTML=bcRes()}if(t.id==="bc-code")bcCodeHint()});
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.id==="bc-file")bcReadFile(t.files&&t.files[0])});
 function pbLinkDlg(code){
   const g=PB.grp[code]||{name:code},linked=new Set((PB.names||[]).filter(n=>n.code===code).map(n=>pbK(n.name)));
   const items=[...new Set(PB.rows.map(r=>r.item))].filter(x=>!linked.has(pbK(x))).sort();
