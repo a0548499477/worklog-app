@@ -349,6 +349,73 @@ nav a[aria-current]::after{background:var(--orange-2)}
 .bc-st{width:100%;font-size:12px;border-collapse:collapse}.bc-st th,.bc-st td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .bc-st tr.bc-best td{font-weight:700;color:var(--ok)}.bc-foot{gap:6px;flex-wrap:wrap;align-items:center}
 @media(max-width:560px){.bc-grid{grid-template-columns:1fr}.bc-img{flex-basis:64px;width:64px;height:64px}}
+/* v3.45.0: «יום בלי דיווח» + «דף תשלום שבועי» */
+.nr-card,.pw-card{background:var(--card,#fff);border:1px solid var(--line);border-radius:var(--radius,16px);padding:14px 16px;margin:10px 0;box-shadow:var(--shadow)}
+.nr-card h3,.pw-card h3{margin:0 0 4px;font-size:17px}
+.nr-card.ask{border:2px solid var(--warn);background:var(--warn-bg)}
+.nr-card.done{border-color:var(--line);background:#F6F7F9}
+.nr-btns{gap:8px;flex-wrap:wrap;margin-top:8px}
+.nr-btns .btn{min-height:44px}
+.pw-card.hot{border:2px solid #918231}
+.pw-big{font-size:28px;font-weight:800;margin:4px 0 0}
+.pres.orange{color:var(--warn)}
+.nr-ws{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}
+.nr-w{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;cursor:pointer}
+.nr-w input{width:20px;height:20px;flex:none}
+body.pw-on{overflow:hidden}
+.pw-ov{position:fixed;inset:0;z-index:60;background:#F7F3EA;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.pw-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#F7F3EA;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pw-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pw-page{max-width:760px;margin:0 auto;padding:14px 14px 40px;background:#fff;min-height:100%;overflow-wrap:anywhere}
+.pw-ov .pw-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid #28296C;padding:0 0 10px;margin-bottom:10px;position:static;z-index:auto;background:transparent;flex-wrap:nowrap}
+.pw-logo{height:56px;width:auto;max-width:42%;object-fit:contain}
+.pw-head h1{margin:0;font-size:24px;color:#28296C}
+.pw-head p{margin:2px 0 0;color:var(--muted,#5B6472)}
+.pw-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0 10px}
+.pw-meta>div{display:flex;flex-direction:column}
+.pw-meta span{font-size:13px;color:var(--muted,#5B6472)}
+.pw-meta em{font-style:normal;font-size:13px;color:var(--warn)}
+.pw-wk{display:flex;flex-direction:column;font-size:13px}
+.pw-wk select{width:auto;max-width:100%;min-height:40px}
+.pw-st{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px}
+.pw-st.ok{background:var(--ok-bg);border:1px solid var(--ok)}
+.pw-st.warn{background:var(--warn-bg);border:1px solid var(--warn)}
+.pw-total{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;background:#28296C;color:#fff;border-radius:14px;padding:12px 16px;margin:10px 0 14px}
+.pw-total span{font-size:16px}
+.pw-total b{font-size:30px}
+.pw-total small{flex-basis:100%;font-size:14px;opacity:.9}
+.pw-w{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;break-inside:avoid}
+.pw-wh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pw-wh h3{margin:0;font-size:19px}
+.pw-wt{font-size:22px;font-weight:800;white-space:nowrap}
+.pw-days{margin-top:6px;border-top:1px solid var(--line)}
+.pw-day{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.pw-day.none{color:#9AA1AC}
+.pw-day.open{background:var(--warn-bg);margin:0 -6px;padding:7px 6px;border-radius:8px}
+.pw-day.extra{font-size:14px}
+.pw-dn{font-weight:700;white-space:nowrap}
+.pw-da{white-space:nowrap;font-weight:700;text-align:left}
+.pw-wsum{display:flex;justify-content:space-between;padding-top:8px;font-size:16px}
+.pw-sum table{width:100%;border-collapse:collapse;font-size:15px}
+.pw-sum th,.pw-sum td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+.pw-sum .num{text-align:left;white-space:nowrap}
+.pw-o{color:var(--warn);font-weight:800}
+.pw-notes{font-size:13px;color:var(--muted,#5B6472);margin-top:10px}
+.pw-notes p{margin:4px 0}
+.pw-foot{margin-top:16px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted,#5B6472);text-align:center}
+.pw-set{border:2px solid #28296C;border-radius:14px;padding:10px 12px;margin:8px 0;background:#F4F4FB}
+.pw-set h3{margin:0 0 4px}
+.pw-chips{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:420px){.pw-head h1{font-size:20px}.pw-logo{height:44px}.pw-total b{font-size:26px}.pw-day{font-size:14px;gap:2px 8px}.pw-wt{font-size:19px}}
+@media print{
+  body.pw-printing>*:not(#pw-ov){display:none!important}
+  body.pw-printing{background:#fff;padding:0}
+  body.pw-printing .pw-ov{position:static;overflow:visible;background:#fff}
+  .pw-noprint{display:none!important}
+  .pw-page{max-width:none;padding:0}
+  .pw-total{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pw-day.open,.pw-st{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 
 <style>/* v3.33.0-spl */.spl-wrap{position:fixed;inset:0;z-index:50;background:var(--bg,#F7F3EA);overflow:auto;-webkit-overflow-scrolling:touch}.spl-in{max-width:1200px;margin:0 auto;padding:16px max(3vw,12px) 80px}.spl-item{margin:10px 0}.spl-cat{margin:18px 0 6px;font-size:18px}tr.spl-best td{background:var(--ok-bg,#E8F5EC)}body.spl-on{overflow:hidden}body.spl-on .toast{z-index:70}</style>
@@ -447,7 +514,7 @@ function errHe(e){
 /* v3.13: האתר הנבחר. A01 — קריאה ישירה בדיוק כמו קודם; אתר אחר — דרך siteCall בשרת (בדיקת הרשאה לאתר + הקשר).
    permWhoAmI / admAddSite תמיד ישירות (משתמשים ורשימת האתרים בגיליון הראשי) */
 /* v3.25.8: גרסת הקוד של הדף. אם השרת מחזיר גרסה אחרת — הדף ישן (טאב / PWA פתוח מלפני הפריסה) ונטען מחדש פעם אחת */
-const CLIENT_VER="v3.44.0";
+const CLIENT_VER="v3.45.0";
 function checkClientVer(v){
   try{
     if(!v||v===CLIENT_VER)return false;
@@ -463,12 +530,13 @@ function checkClientVer(v){
 }
 let SITE="A01";
 const LATE_WL_FNS=["lateWlData","lateWlReview","lateWlSend","lateWlSendStatus"]; // v3.42.3: כלי האיחור ב-A01 עובר דרך siteCall (גם ל-A01)
+const PW_FNS=["payWeekData","payWeekSetDay","noRepState","noRepClose","noRepManual"]; /* v3.45.0: תמיד דרך siteCall (גם A01) */
 const SITE_MASTER_FNS=["bcData","bcSave","bcDismiss","askAlaaData","askAlaaTranslate","askAlaaSend","splData","splSyncCheck","splSyncRun","splSaveSupplier","splSaveItem","splSavePrice","splAddCategory","splSetStatus","permWhoAmI","ownerFinData","admAddSite","pbData","pbLinkName","pbUnlinkName","pbAddGroup","pbSetGroupStatus","pbSaveBarcode","pbRemoveBarcode"];
 const runRaw=(fn,...a)=>new Promise((res,rej)=>{
   try{
     if(typeof google==="undefined"||!google.script||!google.script.run)throw new Error("google.script.run לא זמין");
     const gr=google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e instanceof Error?e:new Error(errText(e))));
-    if((SITE!=="A01"||LATE_WL_FNS.includes(fn))&&!SITE_MASTER_FNS.includes(fn))gr.siteCall(SITE,fn,a);else gr[fn](...a);
+    if((SITE!=="A01"||LATE_WL_FNS.includes(fn)||PW_FNS.includes(fn))&&!SITE_MASTER_FNS.includes(fn))gr.siteCall(SITE,fn,a);else gr[fn](...a);
   }catch(e){rej(e instanceof Error?e:new Error(errText(e)))}
 });
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1176,7 +1244,7 @@ function vDash(){
   presenceTimer();PRES_STAY=staySig();
   const kpis=`<div class="dash-kpis">
     ${spendCube()}
-    <div class="dash-kpi">${svgDonut(present,teamN)}<div class="txt"><div class="l">עובדים היום</div><div class="v">${present}/${teamN}</div>${presenceHtml(presenceNow())}${(!todayRows.length&&!attToday.length)?`<div class="pres gray"><i></i><span>לא נמצאים בשטח · אין נוכחות רשומה להיום (${short(anchor)})${lastDay?" · הדיווח האחרון: "+short(lastDay):""}</span></div>`:""}${stayMini(stayCandidates())}</div></div>
+    <div class="dash-kpi">${svgDonut(present,teamN)}<div class="txt"><div class="l">עובדים היום</div><div class="v">${present}/${teamN}</div>${presenceHtml(presenceNow())}${(!todayRows.length&&!attToday.length)?(anchor===today()&&nrPresLine())||`<div class="pres gray"><i></i><span>לא נמצאים בשטח · אין נוכחות רשומה להיום (${short(anchor)})${lastDay?" · הדיווח האחרון: "+short(lastDay):""}</span></div>`:""}${stayMini(stayCandidates())}</div></div>
     <div class="dash-kpi">${ico("#F4EEDC","#766526",'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>')}<div class="txt"><div class="l">עלות היום</div>${(costToday===0&&noExitN)?`<div class="v" style="font-size:15px;line-height:1.3">${NOEXIT}</div>`:`<div class="v">${ils(costToday)}</div>${pendToday>0?`<div class="hint">מזה ${ils(pendToday)} מ«נוכחות יומית» (אושר אוטומטית)</div>`:""}${noExitN?`<div class="hint">ל-${noExitN} עדיין ${NOEXIT.replace("אין עדיין","אין")}</div>`:""}`}</div></div>
     <div class="dash-kpi">${ico("#E8F4F2","#2BB39A",'<path d="M3 7h7l2 3h9v9H3z"/>')}<div class="txt"><div class="l">חומרים השבוע</div><div class="v">${hasFin?ils(matWeek):"—"}</div></div></div>
     <div class="dash-kpi">${ico("#E8F7EE","#22B45C",'<path d="M4 19V5M10 19V9M16 19V7M22 19V11"/>')}<div class="txt"><div class="l">פועלים השבוע</div><div class="v">${ils(costWeek)}</div>${pendWeek>0?`<div class="hint">מזה ${ils(pendWeek)} מ«נוכחות יומית» (אושר אוטומטית)</div>`:""}${reconLine("עלות שכר השבוע",costWeek,(D.sheetKpis||{}).weekWage)?`<div class="hint recon">${esc(reconLine("עלות שכר השבוע",costWeek,(D.sheetKpis||{}).weekWage))}</div>`:""}</div></div>
@@ -1266,6 +1334,7 @@ function vDash(){
   return `<div class="dash-head"><div><h1>דשבורד</h1><p class="sub">${fmt(anchor)} · ${esc(sitesToday.join(", ")||"כל האתרים")} · שכר מהיומן, כסף מלשוניות כספים / חומרים / סעיפים${finNote("כספים")}</p></div>
     <button type="button" class="btn pri" data-view="today">ליום הזה</button></div>
     ${isAdmin()&&(D.calcWarnings||[]).length?`<span class="calc-warn" title="${esc((D.calcWarnings||[]).map(w=>w.worker+" "+w.date+" (שורה "+w.row+")").join(", "))}">הגיליון סופר ש״נ שלא אושרו: ${(D.calcWarnings||[]).length} שורות – לתקן נוסחה</span>`:""}
+    ${pwDashCards()}
     ${ofinCard()}
     ${thuWindow()?thuCard():""}
     ${kpis}
@@ -1507,7 +1576,7 @@ function vPay(){
   const weeks=[];for(let w=wkStart(ds[0]);w<=wkStart(ds[ds.length-1]);w=addD(w,7))weeks.push(w);
   if(!weeks.includes(curWeek))curWeek=weeks[weeks.length-1];
   const rows=weekCalc(curWeek),T=k=>rows.reduce((a,x)=>a+x[k],0),pp=D.payPage||{rows:[]};
-  return `<div class="row sp"><h1 style="margin:0">שכר שבועי</h1>${isAdmin()?'<button class="btn pri" type="button" data-pw-open="">＋ תשלום ששולם</button>':""}</div><p class="sub">ראשון–${DOW_NAME[payOff()]} (שישי–שבת בשבוע הבא) · יום תשלום ${esc(D.settings.payday||"שישי")} · השכר לכל שורה נלקח מלשונית "חישוב שכר" בגיליון</p>
+  return `<div class="row sp"><h1 style="margin:0">שכר שבועי</h1><div class="row" style="gap:6px;flex-wrap:wrap">${canPw()?'<button class="btn" type="button" data-pw="open">📄 דף תשלום שבועי</button>':""}${isAdmin()?'<button class="btn pri" type="button" data-pw-open="">＋ תשלום ששולם</button>':""}</div></div><p class="sub">ראשון–${DOW_NAME[payOff()]} (שישי–שבת בשבוע הבא) · יום תשלום ${esc(D.settings.payday||"שישי")} · השכר לכל שורה נלקח מלשונית "חישוב שכר" בגיליון</p>
   <select id="wk" style="width:auto" aria-label="שבוע">${weeks.slice().reverse().map(w=>`<option value="${w}" ${w===curWeek?"selected":""}>${short(w)} – ${short(addD(w,payOff()))}</option>`).join("")}</select>
   <div class="scroll" style="margin-top:12px"><table><thead><tr><th>פועל</th><th class="num">ימים</th><th class="num">ש״נ</th><th class="num">ברוטו ₪</th><th class="num">יתרה ₪</th><th class="num">שולם ₪</th><th class="num">נותר ₪</th></tr></thead>
   <tbody>${rows.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td class="num">${x.days}</td><td class="num">${x.ot?num(x.ot):"–"}</td><td class="num">${num(x.g)}</td><td class="num">${Math.abs(x.prev)>.01?num(x.prev):"–"}</td><td class="num">${x.paid?num(x.paid):"–"}</td><td class="num" style="${x.left>.01?"color:var(--bad);font-weight:700":""}">${Math.abs(x.left)<.01?"✔":num(x.left)}${isAdmin()?` <button class="btn sm" type="button" data-pw-open="${esc(x.n)}" data-amt="${x.left>.01?r2(x.left):""}">שולם</button>`:""}</td></tr>`).join("")}</tbody>
@@ -2037,6 +2106,7 @@ function lgLiveLight0(A){
   if(here.length)return `<div class="live on" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>נמצאים בשטח<p class="sub">${here.length} · ${esc(here.map(o=>o.worker).join(", "))}${here[0].start?" · מ-"+esc(here[0].start):""}</p></div></div>`;
   const left=A.filter(o=>o.presence&&(o.presence.status==="הלכו"||o.presence.hasExit));
   const why=left.length?"הלכו"+(left[0].end?" ב-"+esc(left[0].end):"")+" · "+esc(left.map(o=>o.worker).join(", ")):A.length?"אין פועל שמסומן «נמצאים באתר»":"אין דיווח הגעה היום";
+  if(!A.length&&canPw()){nrEnsure();if(NR&&NR.today===today()&&NR.workday&&NR.state!=="reported"){const nt=NR.state==="closedNoShow"?"לא באו היום":"לא נקלט דיווח הגעה היום";return `<div class="live off nr-live" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>${nt}<p class="sub">${NR.state==="closedNoShow"?"סומן «כן, לא באו»":"התשובה בדשבורד: «כן, לא באו» / «לא, היו פועלים»"}</p></div></div>`}}
   return `<div class="live off" id="lg-live" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><div>לא נמצאים בשטח<p class="sub">${why}</p></div></div>`;
 }
 setInterval(()=>{try{if(typeof isLedger==="function"&&isLedger()&&view==="today"&&siteCfg().presenceStates&&document.visibilityState==="visible"&&!LGload)loadLedger(true)}catch(e){}},180000);
@@ -2048,7 +2118,7 @@ function vLgToday(){
   const one=o=>{const ex=!!(o.presence&&o.presence.hasExit),amt=+(o.amount!=null?o.amount:(o.calc||0))||0;
     return `<div class="item"><div class="row sp"><h3>${esc(o.worker)}</h3>${cfg.presenceStates?presTag(o.presence&&o.presence.status):ex?'<span class="tag ok">מאושר אוטומטית</span>':`<span class="tag">${NOEXIT}</span>`}</div>${lgLateTag(o)}<p class="sub"><span dir="ltr">${esc(o.start||"—")}–${esc(o.end||"—")}</span>${o.did?" · "+esc(o.did):""}${ex?" · "+ils(amt):""}${cfg.doubleApproval?" · מחיר ללקוח: "+esc(o.priceState||"—"):""}</p></div>`};
   return `<div class="dash-head"><div><h1>היום</h1><p class="sub">${fmt(T)} · ${esc(lgSite().code||"")} · ${A.length} פועלים · עלות ${ils(cost)}</p></div></div>
-  ${cfg.presenceStates?lgLiveLight(A):""}${presenceHtml(cfg.presenceStates?lgTodayStrip():presenceNow())}
+  ${!A.length&&canPw()?nrCard():""}${cfg.presenceStates?lgLiveLight(A):""}${presenceHtml(cfg.presenceStates?lgTodayStrip():presenceNow())}
   ${A.length?A.map(one).join(""):`<p class="empty">אין נוכחות רשומה להיום (${short(T)}).</p>`}`;
 }
 function vLedgerDash(){
@@ -2069,6 +2139,7 @@ function vLedgerDash(){
     ${LG.budgetTotal?`<tr><td><b>${esc(LG.budgetTotal.category)}</b></td><td class="num"><b>${LG.budgetTotal.planned==null?"":ils(LG.budgetTotal.planned)}</b></td><td class="num"><b>${LG.budgetTotal.actual==null?"":ils(LG.budgetTotal.actual)}</b></td><td class="num"><b>${LG.budgetTotal.remaining==null?"":ils(LG.budgetTotal.remaining)}</b></td></tr>`:""}</tbody></table></div></div>`;
   const sup=(T.bySupplier||[]).map((x,i)=>({l:x.supplier,v:x.gross,c:CHART_C[i%CHART_C.length],show:compactIls(x.gross)}));
   return `<div class="dash-head"><div><h1>דשבורד</h1><p class="sub">${esc(s.code||"")} · ${esc(s.name||"")} · יומן הוצאות${lgModeTxt()}</p></div>${canLgWrite()?'<button class="btn pri" type="button" data-lg-add>＋ הוצאה</button>':""}</div>
+  ${pwDashCards()}
   ${ofinCard()}
   ${lgA02()&&lgA02().hasAttendance&&thuWindow()?thuCard():""}
   ${lgDupWarn()}${lgAlaaBar()}${lgPriceBar()}${lgPresenceBar()}${lgLateWeekBox(lgSunday(lgA02()&&lgA02().today||today()))}${askCard()}${lgExpBar()}${see&&siteCfg().clientBilling?lgCostPlus(T):""}${see?lgWarnHtml(warns):""}
@@ -3340,7 +3411,7 @@ function vLgPay(){
     const body=`<p class="sub">שבוע ${esc(r.week)}${r.until?" עד "+esc(r.until):""} · שורה ${r.row}${r.payDate?" · שולם ב-"+esc(r.payDate):""}</p><p class="sub">${r.days!=null?r.days+" ימים · ":""}${r.hours!=null?num(r.hours)+" ש׳ · ":""}${r.ot?num(r.ot)+" ש״נ · ":""}${r.qty?num(r.qty)+" יח׳ · ":""}${r.advance!=null?"מקדמות "+ils(r.advance):""}</p>${r.notes?`<p class="sub">${linkify(r.notes)}</p>`:""}`;
     return `<div class="item"><div class="qline"><h3>${esc(r.worker)} · ${esc(short(r.week))}–${esc(short(lgAddDays(r.week,6)))} · ברוטו ${r.gross==null?"–":ils(r.gross)} · יתרה ${r.balance==null?"–":ils(r.balance)}${lgLrPayCut(r)}</h3><div class="qbtns">${paid?'<span class="tag ok">שולם</span>':'<span class="tag warn">לא שולם</span>'}${btns}</div></div><details class="more" data-more="${esc(key)}"${MORE[key]?" open":""}><summary>פרטים</summary>${body}</details></div>`;
   };
-  return `<h1>שכר שבועי</h1><p class="sub">${rows.length} שורות · החדשים ראשונים · הברוטו והיתרה מחושבים בגיליון · «מקדמה» / «סמן שולם» — רק בלחיצה של חנוך${lgModeTxt()}</p>${lgA02Missing()}${rows.length?rows.map(card).join(""):'<p class="empty">אין שורות שכר שבועי עדיין. הן נוצרות אוטומטית בשמירת נוכחות.</p>'}`;
+  return `<div class="row sp"><h1 style="margin:0">שכר שבועי</h1>${canPw()?'<button class="btn" type="button" data-pw="open">📄 דף תשלום שבועי</button>':""}</div><p class="sub">${rows.length} שורות · החדשים ראשונים · הברוטו והיתרה מחושבים בגיליון · «מקדמה» / «סמן שולם» — רק בלחיצה של חנוך${lgModeTxt()}</p>${lgA02Missing()}${rows.length?rows.map(card).join(""):'<p class="empty">אין שורות שכר שבועי עדיין. הן נוצרות אוטומטית בשמירת נוכחות.</p>'}`;
 }
 function openLgAdv(){
   const f=LGV;
@@ -4399,6 +4470,196 @@ document.addEventListener("click",async e=>{
     return lgAct("המחיר ליום עודכן",()=>run("ledgerSetDayRate",row,date,worker,o),b,"day:"+row);
   }
 });
+/* ===== v3.45.0: «📄 דף תשלום שבועי» + «יום בלי דיווח» — מנהל בלבד (חנוך; יוסי רק בלעלוב A03). כאן רק מסתירים — השרת אוכף (pwAssert_ ב-PayWeek.js).
+   הנתונים לא נשמרים במכשיר ולא נכנסים לתצוגת לקוח / פורטל / ייצוא ללקוח. ===== */
+const canPw=()=>!!(ME&&!ME.blocked&&!ME.client&&canEditPrice());
+let PW=null,PWload=false,PWerr="",PWsite="",PWbusy=false,PWset=false;
+let NR=null,NRload=false,NRerr="",NRsite="",NRbusy=false,NRt=0;
+const pwD=s=>{const p=String(s||"").split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:String(s||"")};
+const pwDs=s=>{const p=String(s||"").split("-");return p.length===3?p[2]+"/"+p[1]:String(s||"")};
+const PW_DOWL=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"],PW_DOWS=["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"];
+const pwDow=s=>dt(s).getDay();
+function pwReset(){if(PWsite!==SITE){PW=null;PWerr="";PWsite=SITE;PWset=false}if(NRsite!==SITE||(NR&&NR.today!==today())){NR=null;NRerr="";NRsite=SITE}}
+function pwLoad(week,exact,fresh){
+  if(!canPw())return Promise.resolve(null);
+  const s=SITE;PWload=true;PWerr="";pwPaint();
+  const o={};if(week){o.week=week;o.exactWeek=!!exact}if(fresh)o.fresh=true;
+  return runTimed("payWeekData",120000,o).then(r=>{if(SITE!==s)return null;PW=r;PWerr="";return r}).catch(e=>{if(SITE===s)PWerr=errHe(e);return null})
+    .finally(()=>{PWload=false;if(SITE===s){pwPaint();if(view==="dash")softRender()}});
+}
+function pwEnsure(){if(!canPw())return;pwReset();if(!PW&&!PWload&&!PWerr)pwLoad()}
+function nrLoad(){
+  if(!canPw())return;
+  const s=SITE;NRload=true;NRerr="";
+  runTimed("noRepState",90000).then(r=>{if(SITE!==s)return;NR=r;NRerr="";NRt=Date.now()}).catch(e=>{if(SITE===s)NRerr=errHe(e)})
+    .finally(()=>{NRload=false;if(SITE===s&&(view==="dash"||view==="today"))softRender()});
+}
+function nrEnsure(){if(!canPw())return;pwReset();if(!NR&&!NRload&&!NRerr)nrLoad()}
+setInterval(()=>{try{if(canPw()&&view==="dash"&&document.visibilityState==="visible"&&!NRload&&NR&&NR.state!=="reported"&&NR.state!=="notWorkday"&&Date.now()-NRt>300000)nrLoad()}catch(e){}},60000);
+/* «לא נמצאים בשטח» לא נקבע אוטומטית אצל המנהל ביום עבודה בלי דיווח — במקומו המצב מ-noRepState */
+function nrPresLine(){
+  if(!canPw()||!NR||NR.today!==today()||!NR.workday)return "";
+  if(NR.state==="closedNoShow")return `<div class="pres gray" id="nr-pres"><i></i><span>לא באו היום</span></div>`;
+  if(NR.state==="ask"||NR.state==="waiting")return `<div class="pres orange" id="nr-pres"><i></i><span>לא נקלט דיווח הגעה היום</span></div>`;
+  return "";
+}
+function nrCard(){
+  if(!canPw())return "";
+  if(NRerr)return `<div class="note nr-card" id="nr-card"><b>בדיקת דיווח ההגעה היום לא נטענה</b><p class="sub">${esc(NRerr)}</p><button class="btn sm" type="button" data-nr="reload">נסה שוב</button></div>`;
+  if(!NR||NR.today!==today()||!NR.workday)return "";
+  const man=`<button class="btn" type="button" data-nr="manual">לא, היו פועלים</button>`;
+  if(NR.state==="ask")return `<div class="nr-card ask" id="nr-card" role="group" aria-label="לא נקלט דיווח היום"><h3>לא נקלט דיווח היום – האם נכון שלא באו?</h3>
+    <p class="sub">${esc(NR.dow)} ${pwD(NR.today)} · ${esc(NR.siteName||NR.site)} · עד ${esc(NR.now)} לא נרשמה הגעה של אף פועל. שום דבר לא נקבע לבד — רק לפי התשובה שלך.</p>
+    <div class="row nr-btns"><button class="btn pri" type="button" data-nr="no">כן, לא באו</button>${man}</div></div>`;
+  if(NR.state==="waiting")return `<div class="nr-card" id="nr-card"><h3>עדיין לא נקלט דיווח הגעה היום</h3><p class="sub">${esc(NR.siteName||NR.site)} · דיווחי בוקר מגיעים בדרך כלל עד 08:30 · השאלה תופיע מ-${esc(NR.askFrom)}.</p><div class="row nr-btns"><button class="btn sm" type="button" data-nr="manual">רישום הגעה ידני</button></div></div>`;
+  if(NR.state==="closedNoShow")return `<div class="nr-card done" id="nr-card"><h3>לא באו היום</h3><p class="sub">${esc(NR.siteName||NR.site)} · ${pwD(NR.today)}${NR.closed&&NR.closed.at?" · סומן "+esc(NR.closed.at):""}</p><div class="row nr-btns"><button class="btn sm" type="button" data-nr="manual">בכל זאת היו פועלים — רישום הגעה</button></div></div>`;
+  return "";
+}
+function nrManualDlg(){
+  if(!NR)return;
+  const ws=NR.workers||[];
+  $("#dlgBody").innerHTML=`<div class="row sp"><h2 style="margin:0">רישום הגעה ידני · ${pwD(NR.today)}</h2><button class="btn sq" data-x aria-label="סגור">×</button></div>
+  <p class="sub">${esc(NR.siteName||NR.site)} · בחר את הפועלים שהיו היום. נשמר ל«${esc(NR.manualVia)}» כמו דיווח בוקר (בלי שעת יציאה, בלי לגעת בנוסחאות), עם תיעוד. פועל שכבר רשום היום — לא נרשם פעמיים.</p>
+  ${ws.length?`<div class="nr-ws" id="nr-ws">${ws.map((w,i)=>`<label class="nr-w"><input type="checkbox" data-nr-w value="${esc(w)}" id="nr-w-${i}"><span>${esc(w)}</span></label>`).join("")}</div>
+  <div class="row" style="margin:6px 0"><button class="btn sm" type="button" data-nr="all">בחר את כולם</button></div>`:`<p class="empty">אין פועלים פעילים בלשונית «פועלים» של האתר.</p>`}
+  <label class="f" style="max-width:220px"><span>שעת הגעה</span><input id="nr-start" type="time" value="${esc(NR.defStart||"07:00")}" dir="ltr"></label>
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-nr="save"${ws.length?"":" disabled"}>שמור הגעה</button><button class="btn" type="button" data-x>ביטול</button></div>`;
+  $("#dlg").showModal();
+}
+async function nrAct(kind){
+  if(NRbusy)return;
+  if(kind==="reload"){NRerr="";nrLoad();return}
+  if(kind==="manual"){nrManualDlg();return}
+  if(kind==="all"){document.querySelectorAll("[data-nr-w]").forEach(x=>x.checked=true);return}
+  const s=SITE;let fn,args;
+  if(kind==="no"){fn="noRepClose";args={date:NR.today}}
+  else if(kind==="save"){
+    const w=[...document.querySelectorAll("[data-nr-w]:checked")].map(x=>x.value);
+    const st=String(($("#nr-start")||{}).value||"07:00").slice(0,5);
+    if(!w.length){toast("לא נבחרו פועלים",true);return}
+    if(!/^\d{2}:\d{2}$/.test(st)){toast("שעת הגעה לא תקינה",true);return}
+    fn="noRepManual";args={date:NR.today,workers:w,start:st};
+  }else return;
+  NRbusy=true;
+  const btns=[...document.querySelectorAll('[data-nr="'+kind+'"]')];btns.forEach(b=>{b.disabled=true;b.setAttribute("aria-busy","true")});
+  try{
+    const r=fn==="noRepClose"?await run("noRepClose",args):await run("noRepManual",args);
+    if(SITE!==s)return;
+    NR=r;NRt=Date.now();toast(r.message||"נשמר");
+    if(kind==="save"){try{$("#dlg").close()}catch(e){}isLedger()?loadLedger(true):load(true,false)}
+  }catch(e){toast(errHe(e),true)}
+  finally{NRbusy=false;btns.forEach(b=>{b.disabled=false;b.removeAttribute("aria-busy")});if(view==="dash"||view==="today")render()}
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-nr]");if(!b)return;e.preventDefault();nrAct(b.getAttribute("data-nr"))});
+
+/* ----- דף התשלום ----- */
+function pwDashCard(){
+  if(!canPw())return "";
+  const P=PW;
+  if(!P)return `<div class="pw-card" id="pw-card"><div class="row sp"><h3>📄 דף תשלום שבועי</h3><button class="btn sm pri" type="button" data-pw="open">פתח</button></div><p class="sub">${PWerr?esc(PWerr):"טוען…"}</p></div>`;
+  const pd=P.payDate;
+  const when=P.isPayDay?`<b>היום יום תשלום</b> · ${esc(P.payDow)} ${pwD(pd)}`:P.beforePayDay?`יום התשלום: ${esc(P.payDow)} ${pwD(pd)}`:`יום התשלום היה ${esc(P.payDow)} ${pwD(pd)}`;
+  const early=P.payDateSrc!=="regular"?` <span class="tag warn">יום תשלום ${P.early?"מוקדם":"שהוזז"} לשבוע הזה</span>`:"";
+  const st=P.status==="final"?`<span class="tag ok">סופי</span>`:`<span class="tag warn">כולל צפי</span>`;
+  return `<div class="pw-card${P.isPayDay?" hot":""}" id="pw-card"><div class="row sp"><h3>📄 דף תשלום שבועי</h3>${st}</div>
+    <p class="sub">${when}${early} · שבוע ${pwDs(P.start)}–${pwD(pd)}</p>
+    <div class="pw-big">${ils(P.totals.due)}</div><p class="sub">${P.totals.workers} פועלים · ${P.totals.days} ימי עבודה${P.totals.open>0?` · מזה ${ils(P.totals.open)} צפי (יום בלי שעת יציאה)`:""}</p>
+    <div class="row nr-btns"><button class="btn pri" type="button" data-pw="open">פתח את דף התשלום</button><button class="btn" type="button" data-pw="setday">📅 שינוי יום תשלום</button></div></div>`;
+}
+function pwDashCards(){
+  if(!canPw())return "";
+  pwEnsure();nrEnsure();
+  return nrCard()+pwDashCard();
+}
+function pwRateTxt(w){
+  if(!w.rates||!w.rates.length)return "אין מחיר יומי ידוע";
+  return w.rates.length===1?ils(w.rates[0])+" ליום":"ליום: "+w.rates.map(ils).join(" / ");
+}
+function pwDayRow(x,P){
+  const d=x.date,lbl=`<span class="pw-dn">${PW_DOWS[pwDow(d)]} ${pwDs(d)}</span>`;
+  if(x.kind==="none")return `<div class="pw-day none">${lbl}<span class="pw-dt">${d>P.today?"עוד לא הגיע":"לא עבד"}</span><span class="pw-da">—</span></div>`;
+  const tm=x.start||x.end?`<span dir="ltr">${esc(x.start||"?")}–${esc(x.end||"")}</span>`:"";
+  if(x.kind==="final")return `<div class="pw-day">${lbl}<span class="pw-dt">${tm||"עבד"}</span><span class="pw-da">${ils(x.amount)}</span></div>`;
+  const why=x.src&&x.src.indexOf("appmark")>=0?"הגעה נרשמה ידנית":"הגיע"+(x.start?" "+esc(x.start):"");
+  return `<div class="pw-day open">${lbl}<span class="pw-dt">${why} · <b>אין עדיין שעת יציאה</b>${x.final>0?" · סגור "+ils(x.final):""}</span><span class="pw-da">${ils(x.amount)} <span class="tag warn">צפי</span></span></div>`;
+}
+function pwWorkerCard(w,P){
+  const parts=[w.nFinal?w.nFinal+" ימים סגורים":"",w.nOpen?w.nOpen+" "+(w.nOpen===1?"יום":"ימים")+" צפי (בלי יציאה)":""].filter(Boolean).join(" + ");
+  return `<section class="pw-w"><div class="pw-wh"><div><h3>${esc(w.name)}</h3><p class="sub">${pwRateTxt(w)} · ${w.nDays} ימי עבודה${parts?" ("+parts+")":""}</p></div><div class="pw-wt">${ils(w.due)}</div></div>
+    <div class="pw-days">${w.days.map(x=>pwDayRow(x,P)).join("")}</div>
+    ${w.bonus>0?`<div class="pw-day extra"><span class="pw-dn">בונוס</span><span class="pw-dt">${(w.bonusRows||[]).map(b=>pwDs(b.date)+(b.id?" ("+esc(b.id)+")":"")).join(" · ")}</span><span class="pw-da">${ils(w.bonus)}</span></div>`:""}
+    ${w.advance>0?`<div class="pw-day extra"><span class="pw-dn">מקדמות</span><span class="pw-dt">מ«שכר שבועי»</span><span class="pw-da">−${ils(w.advance)}</span></div>`:""}
+    <div class="pw-wsum"><span>מגיע ל${esc(w.name)}</span><b>${ils(w.due)}</b></div></section>`;
+}
+function pwText(P){
+  const L=["דף תשלום שבועי — "+(P.siteName||P.site),"שבוע "+pwD(P.start)+"–"+pwD(P.payDate)+" · יום תשלום: "+P.payDow+" "+pwD(P.payDate),""];
+  P.workers.forEach(w=>{L.push(w.name+": "+w.nDays+" ימים × "+(w.rates&&w.rates.length===1?w.rates[0]+" ₪":"")+" = "+num(w.due)+" ₪"+(w.open>0?" (כולל "+num(w.open)+" ₪ צפי — אין עדיין שעת יציאה)":""))});
+  L.push("","סה״כ לכל הפועלים: "+num(P.totals.due)+" ₪"+(P.totals.open>0?" (מזה "+num(P.totals.open)+" ₪ צפי)":""));
+  L.push("C.T Projects");
+  return L.join("\n");
+}
+function pwHtml(){
+  const P=PW;
+  const logo0=String((document.querySelector(".brand-logo")||{}).src||""),logo=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo0)||/^https?:/.test(logo0)?logo0:"";
+  const top=`<div class="pw-bar pw-noprint"><button class="btn sq" type="button" data-pw="close" aria-label="סגור">✕</button><div class="pw-acts"><button class="btn sm" type="button" data-pw="print">🖨️ הדפסה / PDF</button><button class="btn sm" type="button" data-pw="share">📤 שיתוף</button><button class="btn sm" type="button" data-pw="setday">📅 יום תשלום</button><button class="btn sm" type="button" data-pw="reload">רענון</button></div></div>`;
+  if(!P)return top+`<div class="pw-page"><p class="sub">${PWload?"מפיק את דף התשלום מהגיליון…":esc(PWerr||"")}</p>${PWerr?'<button class="btn" type="button" data-pw="reload">נסה שוב</button>':""}</div>`;
+  const wkSel=`<label class="pw-wk pw-noprint"><span>שבוע</span><select id="pw-wk" aria-label="שבוע">${(P.weeks||[]).slice().reverse().map(w=>`<option value="${esc(w.sunday)}"${w.sunday===P.week?" selected":""}>${pwDs(w.sunday)} · תשלום ${PW_DOWS[pwDow(w.payDate)]} ${pwD(w.payDate)}</option>`).join("")}</select></label>`;
+  const banner=P.status==="final"?`<div class="pw-st ok">✓ סופי — כל הימים עם שעת יציאה, הסכומים מהגיליון.</div>`
+    :`<div class="pw-st warn"><b>כולל צפי:</b> ${P.workers.flatMap(w=>w.days.filter(x=>x.kind==="open"||x.kind==="mixed")).map(x=>x.date).filter((v,i,a)=>a.indexOf(v)===i).map(d=>PW_DOWL[pwDow(d)]+" "+pwDs(d)).join(", ")} — נרשמה הגעה ועדיין אין שעת יציאה. היום הזה נספר כיום מלא לפי המחיר היומי ומסומן «צפי». אחרי רישום היציאה הסכום יילקח מהגיליון והדף יהיה «סופי».</div>`;
+  const setday=PWset?pwSetDayHtml(P):"";
+  const sumRows=P.workers.map(w=>`<tr><td>${esc(w.name)}</td><td class="num">${w.nDays}${w.nOpen?`<span class="pw-o">*</span>`:""}</td><td class="num">${w.rates&&w.rates.length?w.rates.map(ils).join(" / "):"—"}</td><td class="num"><b>${ils(w.due)}</b></td></tr>`).join("");
+  return top+`<div class="pw-page" id="pw-page">
+    <header class="pw-head">${logo?`<img class="pw-logo" src="${esc(logo)}" alt="C.T Projects">`:""}<div><h1>דף תשלום שבועי</h1><p>${esc(P.siteName||P.site)} (${esc(P.site)})</p></div></header>
+    <div class="pw-meta"><div><span>שבוע</span><b>${pwD(P.start)} – ${pwD(P.payDate)}</b></div><div><span>יום תשלום</span><b>${esc(P.payDow)} ${pwD(P.payDate)}</b>${P.payDateSrc!=="regular"?`<em>${P.payDateSrc==="sheet"?"לפי «תאריך תשלום» ב«שכר שבועי»":"נקבע באפליקציה"}${P.payDateBy?" · "+esc(P.payDateBy.split(" (")[0]):""} · היום הרגיל: ${esc(P.regularDow)} ${pwD(P.regularPayDate)}</em>`:""}</div>${wkSel}</div>
+    ${setday}${banner}
+    <div class="pw-total"><span>סה״כ לתשלום לכל הפועלים</span><b>${ils(P.totals.due)}</b>${P.totals.open>0?`<small>סגור ${ils(P.totals.final+P.totals.bonus-P.totals.advance)} + צפי ${ils(P.totals.open)}</small>`:""}</div>
+    ${P.workers.length?P.workers.map(w=>pwWorkerCard(w,P)).join(""):'<p class="empty">אין ימי עבודה בשבוע הזה.</p>'}
+    ${P.workers.length?`<section class="pw-sum"><h3>סיכום</h3><table><thead><tr><th>פועל</th><th class="num">ימים</th><th class="num">מחיר יומי</th><th class="num">מגיע</th></tr></thead><tbody>${sumRows}</tbody>
+      <tfoot><tr><td><b>סה״כ</b></td><td class="num"><b>${P.totals.days}</b></td><td></td><td class="num"><b>${ils(P.totals.due)}</b></td></tr></tfoot></table>${P.totals.openDays?`<p class="sub"><span class="pw-o">*</span> כולל יום «צפי» (אין עדיין שעת יציאה).</p>`:""}</section>`:""}
+    ${(P.notes||[]).length?`<div class="pw-notes">${P.notes.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`:""}
+    <footer class="pw-foot">הופק ${pwD(P.today)} ${esc(P.now)} · נתונים חיים מהגיליון · C.T Projects · למנהל בלבד</footer></div>`;
+}
+function pwSetDayHtml(P){
+  const days=[];for(let i=0;i<6;i++)days.push(addD(P.week,i));
+  return `<div class="pw-set pw-noprint" id="pw-set"><h3>יום תשלום לשבוע ${pwDs(P.week)}–${pwDs(addD(P.week,6))}</h3>
+    <p class="sub">למשל רביעי כשיש חג בחמישי. הדף יופק ויוצג כבר ביום שבוחרים. עבודה אחרי יום התשלום עוברת לתשלום הבא. נשמר ב«תיעוד שינויים – אפליקציה» של האתר — לא נוגע בנוסחאות.</p>
+    <div class="pw-chips">${days.map(d=>`<button type="button" class="chip${d===P.payDate?" on":""}" data-pw-day="${d}" aria-pressed="${d===P.payDate}">${PW_DOWS[pwDow(d)]} ${pwDs(d)}${d===P.regularPayDate?" (רגיל)":""}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px">${P.payDateSrc==="app"?`<button class="btn sm" type="button" data-pw-day="">חזרה ליום הרגיל (${esc(P.regularDow)})</button>`:""}<button class="btn sm" type="button" data-pw="setday">סגור</button></div></div>`;
+}
+function pwPaint(){const ov=document.getElementById("pw-ov");if(ov&&!ov.hidden)ov.innerHTML=pwHtml()}
+function pwOpen(){
+  if(!canPw())return;
+  let ov=document.getElementById("pw-ov");
+  if(!ov){ov=document.createElement("div");ov.id="pw-ov";ov.className="pw-ov";ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label","דף תשלום שבועי");document.body.appendChild(ov)}
+  ov.hidden=false;document.body.classList.add("pw-on");ov.innerHTML=pwHtml();ov.scrollTop=0;
+  pwReset();if(!PW&&!PWload)pwLoad();
+}
+function pwClose(){const ov=document.getElementById("pw-ov");if(ov){ov.hidden=true;ov.innerHTML=""}document.body.classList.remove("pw-on");PWset=false}
+async function pwSetDay(d){
+  if(PWbusy||!PW)return;
+  PWbusy=true;const s=SITE;
+  try{const r=await run("payWeekSetDay",{week:PW.week,payDate:d});if(SITE!==s)return;PW=r;PWset=false;toast(r.message||"נשמר")}
+  catch(e){toast(errHe(e),true)}
+  finally{PWbusy=false;pwPaint();if(view==="dash")softRender()}
+}
+async function pwShare(){
+  if(!PW)return;const t=pwText(PW);
+  try{if(navigator.share){await navigator.share({title:"דף תשלום שבועי",text:t});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(t);toast("הסיכום הועתק — אפשר להדביק בוואטסאפ")}catch(e){toast("לא הצלחתי להעתיק",true)}
+}
+document.addEventListener("click",e=>{
+  const dd=e.target.closest("[data-pw-day]");if(dd){e.preventDefault();pwSetDay(dd.getAttribute("data-pw-day"));return}
+  const b=e.target.closest("[data-pw]");if(!b)return;e.preventDefault();
+  const k=b.getAttribute("data-pw");
+  if(k==="open"){pwOpen();return}
+  if(k==="close"){pwClose();return}
+  if(k==="print"){document.body.classList.add("pw-printing");setTimeout(()=>{try{window.print()}finally{setTimeout(()=>document.body.classList.remove("pw-printing"),500)}},50);return}
+  if(k==="share"){pwShare();return}
+  if(k==="reload"){pwLoad(PW&&PW.week,true,true);return}
+  if(k==="setday"){const ov=document.getElementById("pw-ov");if(!ov||ov.hidden){PWset=true;pwOpen();return}PWset=!PWset;pwPaint();return}
+});
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="pw-wk"){PW=null;pwLoad(e.target.value,true);pwPaint()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const ov=document.getElementById("pw-ov");if(ov&&!ov.hidden&&!(document.getElementById("dlg")||{}).open)pwClose()}});
 function render(){
   renderWanted=false;
   try{if(ME&&!ME.blocked)nav()}catch(e){}
