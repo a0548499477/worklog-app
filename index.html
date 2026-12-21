@@ -66,7 +66,7 @@ try{const j=JSON.stringify(e);if(j&&j!=="{}")return j}catch(x){}
 return String(e);}
 return String(e);}
 function errHe(e){const m=errText(e);if(/^timeout:/.test(m))return"השרת לא ענה בזמן. ייתכן שהפעולה עוד תישמר — רענן ובדוק לפני שמנסים שוב";if(/NetworkError|Failed to fetch|network|רשת/i.test(m)&&!/[א-ת]/.test(m))return"אין חיבור לרשת — לא נשמר";if(/Script function not found/i.test(m))return"גרסת השרת לא מעודכנת (חסרה פונקציה). רענן את הדף";return m;}
-const CLIENT_VER="v3.47.1";function checkClientVer(v){try{if(!v||v===CLIENT_VER)return false;const k="wl-reload-"+v;let done=false;try{done=sessionStorage.getItem(k)==="1"}catch(e){}
+const CLIENT_VER="v3.47.2";function checkClientVer(v){try{if(!v||v===CLIENT_VER)return false;const k="wl-reload-"+v;let done=false;try{done=sessionStorage.getItem(k)==="1"}catch(e){}
 if(done){try{$("#meta").textContent="גרסה ישנה בדפדפן ("+CLIENT_VER+") — רענן את הדף"}catch(e){}return true}
 try{sessionStorage.setItem(k,"1")}catch(e){return false}
 try{$("#meta").textContent="יוצאה גרסה חדשה ("+v+") — טוען מחדש…"}catch(e){}
